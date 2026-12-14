@@ -224,7 +224,8 @@ assert.equal(malformedTrackingIp.status, 503, 'Tracking must reject malformed cl
 
 // V952 : validation stricte des formats IPv4/IPv6.
 for (const invalidIp of ['256.1.2.3', '192.168.001.1', '1.2.3', '2001:::1',
-  '2001:db8::gggg', '2001:db8:0:0:0:0:0:0:1', 'fe80::1%eth0']) {
+  '2001:db8::gggg', '2001:db8:0:0:0:0:0:0:1', 'fe80::1%eth0',
+  ':2001:db8:0:0:0:0:0:1', '2001:db8:0:0:0:0:0:1:']) {
   const response = await workerModule.default.fetch(new Request(
     `https://melova.test/api/services/track?reference=${createdService.reference}`,
     { headers: { 'cf-connecting-ip': invalidIp } }

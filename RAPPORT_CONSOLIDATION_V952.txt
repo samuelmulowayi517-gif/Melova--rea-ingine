@@ -22,3 +22,7 @@ Les résultats sont consignés dans RAPPORT_TESTS_V952.json.
 LIMITES
 Validation locale avec D1 simulée uniquement. Aucun déploiement Cloudflare,
 test D1 réel, test de charge, audit d'intrusion ou test matériel n'a été effectué.
+
+CORRECTION DE CONTRÔLE COMPLÉMENTAIRE
+- Rejet explicite des adresses IPv6 avec un deux-points isolé en première ou dernière position.
+- Deux cas négatifs supplémentaires sont couverts par tests/validate.mjs.

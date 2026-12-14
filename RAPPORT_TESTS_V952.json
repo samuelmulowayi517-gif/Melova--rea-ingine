@@ -37,8 +37,8 @@
   "release": "V952",
   "progression": 30,
   "ipValidationCases": {
-    "invalid": 7,
+    "invalid": 9,
     "valid": 4,
-    "coverage": "IPv4, IPv6, IPv4-mapped IPv6"
+    "coverage": "IPv4, IPv6, IPv4-mapped IPv6; isolated leading/trailing colon rejection"
   }
 }

@@ -45,3 +45,7 @@ test D1 réel, test de charge, audit d'intrusion ou test matériel n'a été eff
 Les intégrations IA/audio/vidéo, paiement, SMS/GSM et sauvegarde cloud restent
 à raccorder et tester. La validation IPv4/IPv6 est syntaxique et ne confirme pas
 qu'une adresse est routable ou réellement attribuée au visiteur.
+
+CORRECTION DE CONTRÔLE COMPLÉMENTAIRE
+- Rejet explicite des adresses IPv6 avec un deux-points isolé en première ou dernière position.
+- Deux cas négatifs supplémentaires sont couverts par tests/validate.mjs.

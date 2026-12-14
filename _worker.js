@@ -108,6 +108,10 @@ function isValidIPv4(value) {
 }
 function isValidIPv6(value) {
   if (!value || value.includes("%") || value.includes("[") || value.includes("]")) return false;
+  // Un seul séparateur en bordure n'est jamais une compression IPv6 valide.
+  // La compression correcte doit être exactement "::".
+  if ((value.startsWith(":") && !value.startsWith("::")) ||
+      (value.endsWith(":") && !value.endsWith("::"))) return false;
   let address = value;
   if (address.includes(".")) {
     const lastColon = address.lastIndexOf(":");
