@@ -655,7 +655,7 @@ audio{width:100%;margin-top:8px;height:40px}.compare{display:grid;grid-template-
 <div class="row" style="margin-top:8px"><button class="btn" id="melovaSeparateButton" type="button">🧠 SÉPARER VOIX / INSTRUMENTS</button><button class="btn secondary" id="melovaClearSeparation" type="button">Réinitialiser</button></div>
 <div class="status" id="melovaSeparationStatus" role="status">Prêt. Charge un fichier audio dans le nettoyeur.</div>
 <div class="grid" id="melovaSeparationStems" style="margin-top:8px"></div>
-<p class="hint warning">Limite provisoire : 8 Mo. Demucs peut retourner jusqu’à six pistes : voix, batterie, basse, autres instruments, guitare et piano. Le traitement réel dépend de FAL.ai et des crédits disponibles.</p>
+<p class="hint warning">Téléversement direct sécurisé vers FAL.ai : fichiers jusqu’à 90 Mo par sélection. Demucs peut retourner jusqu’à six pistes : voix, batterie, basse, autres instruments, guitare et piano. La durée et le format réellement acceptés, ainsi que le traitement, dépendent de FAL.ai et des crédits disponibles. Le fichier original n’est jamais écrasé.</p>
 </div>
 <div class="card" style="margin-top:12px;background:#15130f">
 <label for="noiseStrength"><strong>🎯 Intensité de suppression ciblée</strong> — <span id="noiseStrengthLabel">Prudente</span></label>
@@ -1672,11 +1672,21 @@ function clearMelovaSeparation(){
 $('melovaClearSeparation').addEventListener('click',clearMelovaSeparation);
 $('melovaSeparateButton').addEventListener('click',async()=>{
  if(!cleanVoiceFile){$('melovaSeparationStatus').textContent='Charge d’abord une chanson dans le nettoyeur.';return;}
- if(cleanVoiceFile.size>8*1024*1024){$('melovaSeparationStatus').textContent='Fichier trop volumineux : limite provisoire de 8 Mo.';return;}
- const btn=$('melovaSeparateButton');btn.disabled=true;$('melovaSeparationStatus').textContent='Envoi sécurisé au serveur MELOVA, puis traitement par FAL.ai…';
+ const maxAudioSize=90*1024*1024;
+ if(cleanVoiceFile.size>maxAudioSize){$('melovaSeparationStatus').textContent='Fichier supérieur à 90 Mo. Réduis ou compresse la chanson avant le téléversement.';return;}
+ const btn=$('melovaSeparateButton');btn.disabled=true;
+ const sizeLabel=(cleanVoiceFile.size/1024/1024).toFixed(1)+' Mo';
+ $('melovaSeparationStatus').textContent='Préparation du téléversement sécurisé ('+sizeLabel+')…';
  try{
-  const form=new FormData();form.append('file',cleanVoiceFile,cleanVoiceFile.name);
-  const response=await fetch('/api/audio/separate',{method:'POST',body:form});
+  const contentType=cleanVoiceFile.type||'application/octet-stream';
+  const initResponse=await fetch('/api/audio/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({file_name:cleanVoiceFile.name,content_type:contentType})});
+  const init=await initResponse.json().catch(()=>({}));
+  if(!initResponse.ok||!init.ok)throw new Error(init.error||('Préparation FAL.ai : HTTP '+initResponse.status));
+  $('melovaSeparationStatus').textContent='Téléversement direct vers le stockage FAL.ai : '+sizeLabel+'…';
+  const putResponse=await fetch(init.upload_url,{method:'PUT',headers:{'Content-Type':contentType},body:cleanVoiceFile,redirect:'error'});
+  if(!putResponse.ok)throw new Error('Téléversement FAL.ai refusé (HTTP '+putResponse.status+').');
+  $('melovaSeparationStatus').textContent='Fichier reçu. Demucs sépare maintenant la voix et les instruments…';
+  const response=await fetch('/api/audio/separate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio_url:init.file_url})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.ok)throw new Error(data.error||('MELOVA : HTTP '+response.status));
   const labels={vocals:'Voix isolée',drums:'Batterie',bass:'Basse',other:'Autres instruments',guitar:'Guitare',piano:'Piano'};

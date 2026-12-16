@@ -64,3 +64,12 @@ MISE A JOUR V08.1 — ECRIRE UN SCENARIO
 - Le bouton « Importer un scénario » conserve l’import TXT/MD/Fountain/FDX et charge le texte dans le même éditeur.
 - « Enregistrer le brouillon » conserve le texte dans le stockage local du navigateur sur cet appareil.
 - « Analyser le scénario » lance l’analyse REA existante.
+
+
+MISE A JOUR V954 — SEPARATION AUDIO FAL.AI
+- POST /api/audio/upload : demande au stockage FAL.ai une URL signée et une URL CDN.
+- Le navigateur téléverse les octets directement par PUT vers l'URL signée ; aucun FAL_KEY n'est envoyé au navigateur.
+- POST /api/audio/separate : reçoit uniquement l'URL CDN FAL.ai et lance fal-ai/demucs.
+- Limite d'interface : 90 Mio par fichier. Ce plafond n'est pas une garantie de durée ou de taille maximale côté Demucs ; les limites du fournisseur et les crédits s'appliquent.
+- Secret requis : FAL_KEY dans Cloudflare Pages > Settings > Variables and Secrets.
+- Le fichier original est conservé et n'est jamais écrasé.
