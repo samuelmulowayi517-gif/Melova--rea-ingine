@@ -1,0 +1,22 @@
+# MELOVA — correction API FAL
+
+Contenu :
+- functions/api/audio/upload.js  -> POST /api/audio/upload
+- functions/api/audio/separate.js -> POST /api/audio/separate
+
+Ces deux routes correspondent aux chemins appelés par le code actuel de index.html.
+Elles sont prévues pour Cloudflare Pages Functions.
+
+Configuration requise :
+- Variable secrète FAL_KEY dans les variables d'environnement du projet Pages (Production et Preview si nécessaire).
+- Le navigateur envoie aussi `file_size` à /api/audio/upload.
+  Dans index.html, modifier le corps JSON de l'initialisation comme suit :
+  JSON.stringify({file_name: cleanVoiceFile.name, content_type: contentType, file_size: cleanVoiceFile.size})
+
+IMPORTANT :
+- Le client doit faire le PUT vers upload_url avec les headers renvoyés par /api/audio/upload :
+  fetch(init.upload_url, { method: 'PUT', headers: init.headers, body: cleanVoiceFile, redirect: 'error' })
+- Ne pas ajouter Authorization au PUT.
+- Le second endpoint attend le résultat FAL en mode synchrone côté fonction (limite d'attente 110 s). Les chansons plus longues ou les files d'attente importantes peuvent dépasser cette fenêtre. Dans ce cas, il faut passer à une architecture asynchrone avec endpoints séparés submit/status/result et adaptation de l'interface.
+- Le modèle Demucs et ses champs ont été vérifiés dans le schéma FAL au 16/12/2026. Le déploiement et l'exécution réelle n'ont pas été testés.
+- Le fichier existant functions/api/separate.js n'est pas remplacé.
