@@ -20,7 +20,7 @@ export async function onRequestPost({ request, env }) {
   let audioUrl;
   try { audioUrl = new URL(input?.audio_url); }
   catch { return fail("Adresse du fichier audio invalide.", 400); }
-  if (audioUrl.protocol !== "https:" || audioUrl.hostname !== "v3.fal.media" ||
+  if (audioUrl.protocol !== "https:" || !["v3.fal.media", "v3b.fal.media"].includes(audioUrl.hostname) ||
       !audioUrl.pathname.startsWith("/files/")) {
     return fail("Le fichier doit d'abord être téléversé sur le stockage sécurisé FAL.ai.", 400);
   }

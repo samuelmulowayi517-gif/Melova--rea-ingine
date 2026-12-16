@@ -23,7 +23,7 @@ export async function onRequestPost({ request, env }) {
   }
 
   try {
-    const upstream = await fetch("https://rest.alpha.fal.ai/storage/upload/initiate", {
+    const upstream = await fetch("https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3", {
       method: "POST",
       headers: {
         "Authorization": `Key ${falKey}`,
@@ -38,8 +38,8 @@ export async function onRequestPost({ request, env }) {
     }
     const upload = new URL(result.upload_url);
     const file = new URL(result.file_url);
-    if (upload.protocol !== "https:" || !upload.hostname !== "v3-uploads.fal.media" ||
-        file.protocol !== "https:" || file.hostname !== "v3.fal.media") {
+    if (upload.protocol !== "https:" || !upload.hostname.endsWith(".fal.media") ||
+        file.protocol !== "https:" || !["v3.fal.media", "v3b.fal.media"].includes(file.hostname)) {
       return fail("FAL.ai a retourné une adresse de téléversement non autorisée.", 502);
     }
     return json({ ok: true, upload_url: result.upload_url, file_url: result.file_url });

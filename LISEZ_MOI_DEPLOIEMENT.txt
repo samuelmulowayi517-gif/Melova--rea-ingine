@@ -43,3 +43,11 @@ MISE À JOUR V954 — TÉLÉVERSEMENT AUDIO ADAPTÉ
 - FAL_KEY reste exclusivement côté serveur. Le fichier original n'est jamais modifié.
 - Déployer l'intégralité du ZIP à la racine du dépôt GitHub relié à Cloudflare Pages. Conserver le secret FAL_KEY existant.
 - Après déploiement, tester d'abord avec un fichier audio de taille moyenne ; confirmer ensuite les fichiers plus volumineux. Le ZIP n'est pas pré-déployé.
+
+
+CORRECTIF TECHNIQUE V954.1 — COMPATIBILITÉ FAL STORAGE
+- Endpoint d'initialisation aligné sur l'API Storage fal documentée : rest.fal.ai avec storage_type=fal-cdn-v3.
+- Correction du contrôle du domaine de l'URL signée (ancienne condition booléenne rejetait les URL valides).
+- Acceptation des hôtes CDN fal v3 et v3b pour l'URL audio transmise à Demucs.
+- Le modèle fal-ai/demucs et ses paramètres ont été vérifiés dans le schéma fal actuel.
+- Aucun appel de séparation payant n'a été exécuté pendant cette correction. Un test réel nécessite un fichier audio de test et le déploiement de ces fichiers avec le secret FAL_KEY.
