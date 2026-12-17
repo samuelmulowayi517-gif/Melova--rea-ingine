@@ -1,0 +1,12 @@
+name = "melova-rea-engine"
+main = "src/index.js"
+compatibility_date = "2026-12-17"
+workers_dev = true
+
+[vars]
+# Set this to the exact model endpoint selected in fal.ai.
+FAL_MODEL_ID = ""
+# Most audio-separation endpoints use audio_url; change only to match the model schema.
+FAL_AUDIO_INPUT_FIELD = "audio_url"
+# Restrict this to your MELOVA app origin after deployment, or leave * during initial tests.
+ALLOWED_ORIGIN = "*"
