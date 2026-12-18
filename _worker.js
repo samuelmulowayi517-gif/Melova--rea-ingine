@@ -225,6 +225,7 @@ function normalizeRecord(r) {
 const parseRecord = row => { try { return JSON.parse(row.record_json); } catch { return null; } };
 const ROUTE_METHODS = {
   "/api/version": ["GET"],
+  "/api/audio/upload-url": ["POST"],
   "/api/audio/separate": ["POST"],
   "/api/audio/clean": ["POST"],
   "/api/engines/status": ["GET"],
@@ -246,84 +247,80 @@ async function api(request, env, url) {
     return json({ ok: false, error: "Méthode HTTP non autorisée pour cette route" }, 405, { allow: allowedMethods.join(", ") });
   }
 
-  // V953 : séparation audio via fal.ai. La clé reste exclusivement côté Worker.
+  // Upload direct vers fal CDN : le fichier audio ne transite pas en Base64 par la mémoire du Worker.
+  if (path === "/api/audio/upload-url" && request.method === "POST") {
+    const falKey = env.FAL_KEY;
+    if (typeof falKey !== "string" || !falKey.trim()) return fail("Service IA non configuré : secret FAL_KEY absent", 503);
+    let input;
+    try { input = await bodyJson(request, 4000); } catch (e) { return fail(e.message || "JSON invalide", 400); }
+    const fileName = typeof input.file_name === "string" ? input.file_name.replace(/[^\w.() -]/g, "_").slice(0, 120) : "audio.mp3";
+    const contentType = typeof input.content_type === "string" && input.content_type.startsWith("audio/") ? input.content_type : "audio/mpeg";
+    const fileSize = Number(input.file_size);
+    if (!Number.isFinite(fileSize) || fileSize < 1 || fileSize > 90 * 1024 * 1024) return fail("Fichier trop volumineux : maximum 90 Mo par fichier", 413);
+    try {
+      const initiated = await fetch("https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3", {
+        method: "POST",
+        headers: { "Authorization": `Key ${falKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ file_name: fileName, content_type: contentType })
+      });
+      const data = await initiated.json().catch(() => ({}));
+      if (!initiated.ok || typeof data.upload_url !== "string" || typeof data.file_url !== "string") {
+        const detail = data?.detail || data?.error?.message || `fal.ai HTTP ${initiated.status}`;
+        return fail(typeof detail === "string" ? detail.slice(0, 300) : "Impossible de préparer le téléversement fal.ai", 502);
+      }
+      return json({ ok: true, upload_url: data.upload_url, file_url: data.file_url, headers: data.headers || {} });
+    } catch { return fail("Impossible de préparer le téléversement sécurisé fal.ai", 502); }
+  }
+
+  // V956 : les modèles reçoivent une URL fal CDN ; aucun audio en Base64 dans le Worker.
   if (path === "/api/audio/separate" && request.method === "POST") {
     const falKey = env.FAL_KEY;
     if (typeof falKey !== "string" || !falKey.trim()) return fail("Service IA non configuré : secret FAL_KEY absent", 503);
-    const contentType = (request.headers.get("content-type") || "").toLowerCase();
-    if (!contentType.startsWith("multipart/form-data")) return fail("Envoi multipart/form-data requis", 415);
-    let form;
-    try { form = await request.formData(); } catch { return fail("Formulaire audio illisible", 400); }
-    const file = form.get("file");
-    if (!(file instanceof File) || !file.size) return fail("Fichier audio manquant", 400);
-    if (file.size > 16 * 1024 * 1024) return fail("Fichier trop volumineux : limite provisoire de 16 Mo", 413);
-    const allowed = new Set(["audio/mpeg","audio/mp3","audio/wav","audio/x-wav","audio/mp4","audio/aac","audio/ogg","audio/flac"]);
-    if (file.type && !allowed.has(file.type.toLowerCase())) return fail("Format audio non pris en charge", 415);
+    let input;
+    try { input = await bodyJson(request, 12000); } catch (e) { return fail(e.message || "JSON invalide", 400); }
+    const audioUrl = input.audio_url;
+    try { const u = new URL(audioUrl); if (u.protocol !== "https:" || !u.hostname.endsWith("fal.media")) throw new Error(); }
+    catch { return fail("URL audio fal CDN invalide", 400); }
     try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      let binary = "";
-      for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + 0x8000, bytes.length)));
-      const audioUrl = `data:${file.type || "audio/mpeg"};base64,${btoa(binary)}`;
       const upstream = await fetch("https://fal.run/fal-ai/demucs", {
-        method: "POST",
-        headers: { "Authorization": `Key ${falKey}`, "Content-Type": "application/json" },
+        method: "POST", headers: { "Authorization": `Key ${falKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({ audio_url: audioUrl, model: "htdemucs_6s", stems: ["vocals","drums","bass","other","guitar","piano"], output_format: "mp3" })
       });
-      const raw = await upstream.text();
-      let result; try { result = JSON.parse(raw); } catch { result = null; }
-      if (!upstream.ok) {
-        const message = result?.detail || result?.error || `fal.ai HTTP ${upstream.status}`;
-        return fail(typeof message === "string" ? message.slice(0, 300) : `fal.ai HTTP ${upstream.status}`, 502);
-      }
+      const result = await upstream.json().catch(() => null);
+      if (!upstream.ok) return fail(result?.detail || result?.error || `fal.ai HTTP ${upstream.status}`, 502);
       const stems = {};
       for (const name of ["vocals","drums","bass","other","guitar","piano"]) {
         const item = result?.[name];
-        if (item && typeof item.url === "string" && item.url.startsWith("https://"))
-          stems[name] = { url: item.url, content_type: item.content_type || "audio/mpeg", file_name: item.file_name || `${name}.mp3` };
+        if (item && typeof item.url === "string" && item.url.startsWith("https://")) stems[name] = { url: item.url, content_type: item.content_type || "audio/mpeg", file_name: item.file_name || `${name}.mp3` };
       }
       if (!stems.vocals) return fail("fal.ai n'a pas retourné la piste vocale attendue", 502);
       return json({ ok: true, provider: "fal.ai", model: "fal-ai/demucs", stems });
     } catch { return fail("Échec de la séparation audio auprès de fal.ai", 502); }
   }
 
-
-  // V955 : restauration IA de la voix isolée via fal.ai. FAL_KEY reste côté Worker.
   if (path === "/api/audio/clean" && request.method === "POST") {
     const falKey = env.FAL_KEY;
     if (typeof falKey !== "string" || !falKey.trim()) return fail("Service de nettoyage IA non configuré : secret FAL_KEY absent", 503);
-    const contentType = (request.headers.get("content-type") || "").toLowerCase();
-    if (!contentType.startsWith("multipart/form-data")) return fail("Envoi multipart/form-data requis", 415);
-    let form;
-    try { form = await request.formData(); } catch { return fail("Formulaire audio illisible", 400); }
-    const file = form.get("file");
-    if (!(file instanceof File) || !file.size) return fail("Piste vocale manquante", 400);
-    if (file.size > 16 * 1024 * 1024) return fail("Piste trop volumineuse : limite provisoire de 16 Mo", 413);
-    const mime = (file.type || "audio/wav").toLowerCase();
-    if (!mime.startsWith("audio/")) return fail("Le moteur attend une piste audio isolée", 415);
+    let input;
+    try { input = await bodyJson(request, 12000); } catch (e) { return fail(e.message || "JSON invalide", 400); }
+    const audioUrl = input.audio_url;
+    try { const u = new URL(audioUrl); if (u.protocol !== "https:" || !u.hostname.endsWith("fal.media")) throw new Error(); }
+    catch { return fail("URL de piste vocale fal CDN invalide", 400); }
     try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      let binary = "";
-      for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + 0x8000, bytes.length)));
-      const audioUrl = `data:${mime};base64,${btoa(binary)}`;
       const upstream = await fetch("https://fal.run/veed/clean-audio", {
-        method: "POST",
-        headers: { "Authorization": `Key ${falKey}`, "Content-Type": "application/json" },
+        method: "POST", headers: { "Authorization": `Key ${falKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({ audio_url: audioUrl, strength: 0.874, target_lufs: null, output_format: "wav" })
       });
-      const raw = await upstream.text();
-      let result; try { result = JSON.parse(raw); } catch { result = null; }
-      if (!upstream.ok) {
-        const detail = result?.detail || result?.error || `fal.ai HTTP ${upstream.status}`;
-        return fail(typeof detail === "string" ? detail.slice(0, 300) : `fal.ai HTTP ${upstream.status}`, 502);
-      }
+      const result = await upstream.json().catch(() => null);
+      if (!upstream.ok) return fail(result?.detail || result?.error || `fal.ai HTTP ${upstream.status}`, 502);
       const cleanedUrl = result?.audio?.url;
       if (typeof cleanedUrl !== "string" || !cleanedUrl.startsWith("https://")) return fail("Réponse fal.ai incomplète : fichier audio nettoyé absent", 502);
       const cleaned = await fetch(cleanedUrl);
       if (!cleaned.ok || !cleaned.body) return fail("Impossible de récupérer le fichier audio nettoyé", 502);
       const headers = new Headers({ "content-type":"audio/wav", "content-disposition":'inline; filename="MELOVA_voix_restauree.wav"', "cache-control":"no-store", "x-content-type-options":"nosniff" });
-      const length=cleaned.headers.get("content-length");if(length)headers.set("content-length",length);
-      return new Response(cleaned.body,{status:200,headers});
-    } catch { return fail("Échec du nettoyage vocal auprès de fal.ai",502); }
+      const length = cleaned.headers.get("content-length"); if (length) headers.set("content-length", length);
+      return new Response(cleaned.body, { status: 200, headers });
+    } catch { return fail("Échec du nettoyage vocal auprès de fal.ai", 502); }
   }
 
   if (path === "/api/version" && request.method === "GET") {

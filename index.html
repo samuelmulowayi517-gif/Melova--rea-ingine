@@ -1053,7 +1053,7 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
 <div class="row" style="margin-top:8px"><button class="btn" id="melovaSeparateButton" type="button">🧠 SÉPARER VOIX / INSTRUMENTS</button><button class="btn secondary" id="melovaClearSeparation" type="button">Réinitialiser</button></div>
 <div class="status" id="melovaSeparationStatus" role="status">Prêt. Charge un fichier audio dans le nettoyeur.</div>
 <div class="grid" id="melovaSeparationStems" style="margin-top:8px"></div>
-<p class="hint warning">Limite provisoire : 16 Mo par fichier. Le moteur Demucs retourne les pistes vocales et instrumentales disponibles. Le traitement réel dépend de la disponibilité du service fal.ai et de crédits sur le compte connecté.</p>
+<p class="hint warning">Maximum : 90 Mo par fichier · durée maximale : 15 minutes. Le moteur Demucs retourne les pistes vocales et instrumentales disponibles. Le traitement réel dépend de la disponibilité du service fal.ai et de crédits sur le compte connecté.</p>
 <p class="hint">Après séparation, MELOVA charge la voix isolée pour la commande de nettoyage. « NETTOYER AVEC MELOVA IA » applique la restauration vocale FAL.ai, puis le Micro-Repair local.</p>
 </div>
 <div class="card" style="margin-top:12px;background:#15130f">
@@ -2422,15 +2422,24 @@ function clearMelovaSeparation(){
  $('melovaSeparationStatus').textContent='Séparation réinitialisée. Le fichier original est conservé.';
 }
 $('melovaClearSeparation').addEventListener('click',clearMelovaSeparation);
+async function uploadAudioToFal(file){
+ if(file.size>90*1024*1024)throw new Error('Maximum autorisé : 90 Mo.');
+ const init=await fetch('/api/audio/upload-url',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({file_name:file.name||'melova-audio.mp3',content_type:file.type||'audio/mpeg',file_size:file.size})});
+ const data=await init.json().catch(()=>({}));
+ if(!init.ok||!data.ok||!data.upload_url||!data.file_url)throw new Error(data.error||'Préparation du téléversement fal.ai impossible.');
+ const put=await fetch(data.upload_url,{method:'PUT',headers:data.headers||{},body:file});
+ if(!put.ok)throw new Error('Téléversement fal CDN échoué (HTTP '+put.status+').');
+ return data.file_url;
+}
 $('melovaSeparateButton').addEventListener('click',async()=>{
  if(!cleanVoiceFile){$('melovaSeparationStatus').textContent='Charge d’abord une chanson dans le nettoyeur.';return;}
- if(cleanVoiceFile.size>16*1024*1024){$('melovaSeparationStatus').textContent='Fichier trop volumineux : limite provisoire de 16 Mo.';return;}
+ if(cleanVoiceFile.size>90*1024*1024){$('melovaSeparationStatus').textContent='Fichier trop volumineux : maximum 90 Mo.';return;}
  const verifiedDuration=await readAudioDuration(cleanVoiceFile).catch(()=>NaN);
  if(!Number.isFinite(verifiedDuration)||verifiedDuration>MELOVA_MAX_AUDIO_DURATION_SECONDS){$('melovaSeparationStatus').textContent='Séparation refusée : la durée doit être vérifiable et ne pas dépasser 15 minutes.';return;}
  const btn=$('melovaSeparateButton');btn.disabled=true;$('melovaSeparationStatus').textContent='Envoi sécurisé au Worker MELOVA, puis traitement par fal.ai…';
  try{
-  const form=new FormData();form.append('file',cleanVoiceFile,cleanVoiceFile.name);
-  const response=await fetch('/api/audio/separate',{method:'POST',body:form});
+  const audioUrl=await uploadAudioToFal(cleanVoiceFile);
+  const response=await fetch('/api/audio/separate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio_url:audioUrl})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.ok)throw new Error(data.error||('Worker MELOVA : HTTP '+response.status));
   const labels={vocals:'Voix isolée',drums:'Batterie',bass:'Basse',other:'Autres instruments',guitar:'Guitare',piano:'Piano'};
@@ -2466,9 +2475,9 @@ async function runMelovaFalVoiceClean(vocalFile){
  if(!vocalFile||!vocalFile.size)throw new Error('Piste vocale isolée absente.');
  const verifiedDuration=await readAudioDuration(vocalFile).catch(()=>NaN);
  if(!Number.isFinite(verifiedDuration)||verifiedDuration>MELOVA_MAX_AUDIO_DURATION_SECONDS)throw new Error('Nettoyage IA refusé : durée audio non vérifiable ou supérieure à 15 minutes.');
- if(vocalFile.size>16*1024*1024)throw new Error('La piste vocale dépasse la limite provisoire de 16 Mo.');
- const form=new FormData();form.append('file',vocalFile,vocalFile.name||'MELOVA_voix_isolee.wav');
- const response=await fetch('/api/audio/clean',{method:'POST',body:form});
+ if(vocalFile.size>90*1024*1024)throw new Error('La piste vocale dépasse le maximum de 90 Mo.');
+ const audioUrl=await uploadAudioToFal(vocalFile);
+ const response=await fetch('/api/audio/clean',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio_url:audioUrl})});
  if(!response.ok){let message='Service de nettoyage IA : HTTP '+response.status;try{const data=await response.json();if(data.error)message=data.error;}catch(_){}throw new Error(message);}
  const blob=await response.blob();
  if(!blob.size||!(blob.type.includes('audio')||blob.type.includes('octet-stream')))throw new Error('Le moteur FAL.ai n’a pas retourné un fichier audio valide.');

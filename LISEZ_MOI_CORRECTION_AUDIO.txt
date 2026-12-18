@@ -1,0 +1,26 @@
+MELOVA RÉA ENGINE — CORRECTIF CIBLÉ AUDIO
+
+Fichiers à remplacer dans le dépôt GitHub :
+- index.html
+- _worker.js
+
+Corrections :
+- Durée maximale conservée à 900 secondes (15 minutes).
+- Limite de taille portée à 90 Mo.
+- Le navigateur demande au Worker une URL de téléversement signée.
+- Le fichier est envoyé directement au CDN fal.ai, sans encodage Base64 dans la mémoire du Worker.
+- Le Worker transmet ensuite l'URL fal CDN à Demucs ou au moteur de nettoyage.
+- FAL_KEY reste exclusivement dans les secrets Cloudflare ; aucune clé n'est ajoutée au code public.
+
+Installation :
+1. Décompresser ce ZIP.
+2. Copier les deux fichiers indiqués dans le dépôt Melova--rea-ingine-main en remplaçant les versions existantes.
+3. Commit/push vers GitHub pour déclencher le déploiement Cloudflare.
+4. Vérifier que le secret FAL_KEY existe toujours dans le Worker.
+5. Tester une chanson de 15 minutes et vérifier la séparation puis le nettoyage.
+
+Limites et validation :
+- Le plafond technique de ce correctif est 90 Mo par fichier ; ce n'est pas une taille illimitée.
+- La durée est contrôlée côté navigateur à 900 secondes maximum.
+- Le fonctionnement final dépend de la permission d'upload fal.ai sur FAL_KEY, du modèle disponible et des limites Cloudflare/fal.ai.
+- Le ZIP ne déploie rien automatiquement. Aucun déploiement Cloudflare ni traitement audio réel n'a été exécuté ici.
