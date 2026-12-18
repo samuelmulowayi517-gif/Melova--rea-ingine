@@ -1,4 +1,4 @@
-// MELOVA ENGINE HUB V954 — Cloudflare Pages Advanced Mode
+// MELOVA ENGINE HUB V955 — Cloudflare Pages Advanced Mode
 // Compatible avec le téléversement direct : _worker.js remplace le dossier functions/.
 const json = (data, status = 200, extraHeaders = {}) => new Response(JSON.stringify(data), {
   status, headers: {
@@ -98,7 +98,7 @@ async function protectPublicSubmission(request, env, url, route, limit = 8) {
     return fail("Protection anti-abus indisponible : soumission temporairement suspendue", 503);
   }
 }
-// V954 : validation stricte des adresses IPv4 et IPv6 fournies par Cloudflare.
+// V955 : validation stricte des adresses IPv4 et IPv6 fournies par Cloudflare.
 function isValidIPv4(value) {
   const parts = value.split(".");
   return parts.length === 4 && parts.every(part =>
@@ -256,7 +256,7 @@ async function api(request, env, url) {
     try { form = await request.formData(); } catch { return fail("Formulaire audio illisible", 400); }
     const file = form.get("file");
     if (!(file instanceof File) || !file.size) return fail("Fichier audio manquant", 400);
-    if (file.size > 8 * 1024 * 1024) return fail("Fichier trop volumineux : limite provisoire de 8 Mo", 413);
+    if (file.size > 16 * 1024 * 1024) return fail("Fichier trop volumineux : limite provisoire de 16 Mo", 413);
     const allowed = new Set(["audio/mpeg","audio/mp3","audio/wav","audio/x-wav","audio/mp4","audio/aac","audio/ogg","audio/flac"]);
     if (file.type && !allowed.has(file.type.toLowerCase())) return fail("Format audio non pris en charge", 415);
     try {
@@ -287,7 +287,7 @@ async function api(request, env, url) {
   }
 
 
-  // V954 : restauration IA de la voix isolée via fal.ai. FAL_KEY reste côté Worker.
+  // V955 : restauration IA de la voix isolée via fal.ai. FAL_KEY reste côté Worker.
   if (path === "/api/audio/clean" && request.method === "POST") {
     const falKey = env.FAL_KEY;
     if (typeof falKey !== "string" || !falKey.trim()) return fail("Service de nettoyage IA non configuré : secret FAL_KEY absent", 503);
@@ -297,7 +297,7 @@ async function api(request, env, url) {
     try { form = await request.formData(); } catch { return fail("Formulaire audio illisible", 400); }
     const file = form.get("file");
     if (!(file instanceof File) || !file.size) return fail("Piste vocale manquante", 400);
-    if (file.size > 8 * 1024 * 1024) return fail("Piste trop volumineuse : limite provisoire de 8 Mo", 413);
+    if (file.size > 16 * 1024 * 1024) return fail("Piste trop volumineuse : limite provisoire de 16 Mo", 413);
     const mime = (file.type || "audio/wav").toLowerCase();
     if (!mime.startsWith("audio/")) return fail("Le moteur attend une piste audio isolée", 415);
     try {
@@ -327,7 +327,7 @@ async function api(request, env, url) {
   }
 
   if (path === "/api/version" && request.method === "GET") {
-    return json({ ok: true, product: "MELOVA", release: "V954", service: "MELOVA_ENGINE_HUB_V954", api: 1, checkedAt: new Date().toISOString() });
+    return json({ ok: true, product: "MELOVA", release: "V955", service: "MELOVA_ENGINE_HUB_V955", api: 1, checkedAt: new Date().toISOString() });
   }
   if (path === "/api/engines/status" && request.method === "GET") {
     const dbConfigured = Boolean(env.MELOVA_DB);
@@ -347,8 +347,8 @@ async function api(request, env, url) {
     const operationalReady = allTablesReady && rateSecretConfigured && adminTokenConfigured;
     return json({
       ok: operationalReady,
-      service: "MELOVA_ENGINE_HUB_V954",
-      release: "V954",
+      service: "MELOVA_ENGINE_HUB_V955",
+      release: "V955",
       database: !dbConfigured ? "not_configured" : (allTablesReady ? "connected" : "partial_or_schema_incomplete"),
       security: { rateLimitSecretConfigured: rateSecretConfigured, adminTokenConfigured },
       schema: tables,
@@ -373,7 +373,7 @@ async function api(request, env, url) {
     }, operationalReady ? 200 : 503);
   }
   if (path === "/api/health" && request.method === "GET") {
-    const service = "MELOVA_ECOSYSTEME_V954";
+    const service = "MELOVA_ECOSYSTEME_V955";
     const required = {
       ecoute_records: "ecouteRecords",
       ecoute_audit: "ecouteAudit",

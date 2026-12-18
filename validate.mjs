@@ -25,10 +25,10 @@ assert.match(staticHeaders, /object-src 'none'/, 'Static CSP must disable plugin
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m => m[1]);
 assert.equal(ids.length, new Set(ids).size, 'Duplicate HTML id detected');
 
-// Validate Worker syntax and V954 release markers.
+// Validate Worker syntax and V955 release markers.
 execFileSync(process.execPath, ['--check', root + '_worker.js']);
-assert.match(workerText, /MELOVA_ENGINE_HUB_V954/);
-assert.match(workerText, /MELOVA_ECOSYSTEME_V954/);
+assert.match(workerText, /MELOVA_ENGINE_HUB_V955/);
+assert.match(workerText, /MELOVA_ECOSYSTEME_V955/);
 assert.match(workerText, /\/api\/version/);
 assert.match(workerText, /\/api\/audio\/clean/);
 assert.match(workerText, /veed\/clean-audio/);
@@ -44,11 +44,14 @@ assert.match(workerText, /La modification n'a pas été confirmée dans le journ
   'V31 Écoute updates must verify the audit write');
 assert.match(workerText, /fromStatus: currentRecord.status/,
   'V31 audit details must retain the previous and new status');
-assert.match(html, /version:'V954'/);
+assert.match(html, /version:'V955'/);
 assert.match(workerText, /x-request-id/);
 assert.match(workerText, /strict-transport-security/);
 assert.match(workerText, /cross-origin-resource-policy/);
 assert.match(html, /maximum 100 Mo/);
+assert.match(html, /16\s*\*\s*1024\s*\*\s*1024/);
+assert.match(workerText, /file\.size > 16 \* 1024 \* 1024/);
+assert.match(workerText, /Piste trop volumineuse : limite provisoire de 16 Mo/);
 assert.match(workerText, /request\.body\.getReader\(\)/, 'Request bodies must be read with a bounded stream');
 assert.match(workerText, /ROUTE_METHODS/, 'Known API routes must declare allowed methods');
 const routeBlock = workerText.match(/const ROUTE_METHODS = \{([\s\S]*?)\n\};/);
@@ -67,13 +70,13 @@ const env = { ASSETS: { fetch: async () => new Response('asset') } };
 const version = await workerModule.default.fetch(new Request('https://melova.test/api/version'), env);
 assert.equal(version.status, 200);
 const versionJson = await version.json();
-assert.equal(versionJson.release, 'V954');
+assert.equal(versionJson.release, 'V955');
 assert.match(version.headers.get('x-request-id') || '', /^[0-9a-f-]{36}$/i);
 assert.equal(version.headers.get('strict-transport-security'), 'max-age=31536000; includeSubDomains');
 assert.equal(version.headers.get('cache-control'), 'no-store');
 assert.equal(version.headers.get('content-security-policy'), "default-src 'none'; frame-ancestors 'none'");
 const cleanWithoutFalKey = await workerModule.default.fetch(new Request('https://melova.test/api/audio/clean', { method: 'POST' }), env);
-assert.equal(cleanWithoutFalKey.status, 503, 'V954 clean route must fail closed when FAL_KEY is absent');
+assert.equal(cleanWithoutFalKey.status, 503, 'V955 clean route must fail closed when FAL_KEY is absent');
 const health = await workerModule.default.fetch(new Request('https://melova.test/api/health'), env);
 assert.equal(health.status, 503, 'Health must fail closed without D1 configuration');
 const unsupported = await workerModule.default.fetch(new Request('https://melova.test/api/version', { method: 'POST' }), env);

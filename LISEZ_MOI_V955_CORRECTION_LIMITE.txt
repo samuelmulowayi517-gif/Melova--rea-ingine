@@ -1,0 +1,23 @@
+MELOVA — PROGRESSION 30 — V955 CORRECTION DE LIMITE AUDIO
+
+Base : MELOVA_PROGRESS30_V954_CLEAN_IA.zip fourni par l'utilisateur.
+
+CORRECTION
+- Limite du navigateur portée de 8 à 16 Mo pour la séparation.
+- Limite du Worker /api/audio/separate portée de 8 à 16 Mo.
+- Limite du Worker /api/audio/clean portée de 8 à 16 Mo.
+- Limite de la piste vocale isolée côté navigateur alignée sur 16 Mo.
+- Le secret FAL_KEY reste exclusivement côté Worker.
+- Le fichier original reste intact.
+
+IMPORTANT
+Cette version supprime le blocage à 8 Mo, mais ne prétend pas accepter des fichiers illimités.
+Le Worker V955 encode encore les fichiers en data URI Base64 et conserve les octets en mémoire.
+La limite de 16 Mo est donc volontairement conservatrice pour éviter de provoquer des dépassements de mémoire.
+Une évolution ultérieure vers un téléversement direct sécurisé vers le stockage fal.ai (ou un stockage temporaire privé) sera nécessaire pour des fichiers beaucoup plus volumineux.
+
+VALIDATION
+- Tests automatisés locaux à exécuter avec : node tests/validate.mjs
+- Aucun appel distant fal.ai, test audio réel ou déploiement Cloudflare n'a été effectué.
+- Déployer en préproduction et tester avec des fichiers de taille croissante.
+- Vérifier que le secret FAL_KEY est déjà configuré dans les secrets du Worker ; ne jamais l'ajouter au code public.

@@ -7,8 +7,8 @@
 <meta content="#10131d" name="theme-color"/>
 <meta content="yes" name="mobile-web-app-capable"/>
 <meta content="yes" name="apple-mobile-web-app-capable"/>
-<title>MELOVA — Écosystème intégré V954 | sécurité et fiabilité</title>
-<meta name="description" content="Écosystème MELOVA V954 : confidentialité des suivis publics, protection des API et fiabilité inter-départements.">
+<title>MELOVA — Écosystème intégré V955 | sécurité et fiabilité</title>
+<meta name="description" content="Écosystème MELOVA V955 : confidentialité des suivis publics, protection des API et fiabilité inter-départements.">
 <style>
 :root{--bg:#100e0b;--panel:#1b1812;--gold:#d7ad53;--gold2:#f3d78a;--muted:#b8b0a0;--line:#3d3220;--white:#fff8e8;--green:#8ce0b8}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -432,7 +432,7 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
   <div class="row"><input id="msTrackReference" maxlength="40" placeholder="Référence MS-…" aria-label="Référence de demande MELOVA SERVICES" style="flex:1;min-width:180px"><button class="btn secondary" id="msTrackButton" type="button">Rechercher</button></div>
   <div class="status" id="msTrackStatus" role="status" aria-live="polite">Le suivi interroge le registre MELOVA SERVICES. Il est actif lorsque la base Cloudflare D1 est configurée.</div>
  </div>
- <div class="status warning" style="margin-top:12px">État V954 : le formulaire transmet les demandes à /api/services/requests et le suivi consulte /api/services/track. La réception et le stockage exigent la base D1 configurée. Le devis, la commande, le paiement et les notifications restent des étapes séparées à développer.</div>
+ <div class="status warning" style="margin-top:12px">État V955 : le formulaire transmet les demandes à /api/services/requests et le suivi consulte /api/services/track. La réception et le stockage exigent la base D1 configurée. Le devis, la commande, le paiement et les notifications restent des étapes séparées à développer.</div>
 </section>
 
 
@@ -467,9 +467,9 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
  </div>
  
  <div class="card" id="melovaEcouteEngine" style="border-color:#397b68;background:#101b17;margin-top:14px">
-  <div class="eyebrow">MELOVA ÉCOUTE ENGINE V954 · Gestion centralisée</div>
+  <div class="eyebrow">MELOVA ÉCOUTE ENGINE V955 · Gestion centralisée</div>
   <h3>⚙️ Centre de gestion des demandes</h3>
-  <p>Le moteur V954 conserve le mode local et utilise l’API Cloudflare Pages Worker + D1 pour le registre partagé, le suivi par référence et une administration protégée. Le registre central devient actif après configuration de la base D1 et du secret administrateur.</p>
+  <p>Le moteur V955 conserve le mode local et utilise l’API Cloudflare Pages Worker + D1 pour le registre partagé, le suivi par référence et une administration protégée. Le registre central devient actif après configuration de la base D1 et du secret administrateur.</p>
   <div class="grid" id="meEngineStats">
    <div class="tile"><strong id="meCountTotal">0</strong><p>Total des demandes</p></div>
    <div class="tile"><strong id="meCountNew">0</strong><p>Nouvelles</p></div>
@@ -495,7 +495,7 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
     <div class="row"><button class="btn" id="meConnectServer" type="button">🔐 Connecter au registre central</button><button class="btn secondary" id="meDisconnectServer" type="button">Déconnecter</button></div>
    <div class="status" id="meAdminStatus" role="status">Mode local actif. Configurez D1 et le secret administrateur pour activer le registre partagé.</div>
   </div>
-  <p class="hint warning">V954 : le registre partagé exige la création de D1, l’exécution de schema.sql, le binding MELOVA_DB et le secret MELOVA_ADMIN_TOKEN. Sans ces réglages, le mode local reste disponible. Le diagnostic teste séparément /api/engines/status et /api/health.</p>
+  <p class="hint warning">V955 : le registre partagé exige la création de D1, l’exécution de schema.sql, le binding MELOVA_DB et le secret MELOVA_ADMIN_TOKEN. Sans ces réglages, le mode local reste disponible. Le diagnostic teste séparément /api/engines/status et /api/health.</p>
   <div id="meRegistry" aria-live="polite"><p class="hint">Aucune demande enregistrée dans ce navigateur.</p></div>
   <p class="hint warning">Mode local : données propres à cet appareil. Pour le partage entre responsables, l’authentification, les notifications SMS/e-mail et le suivi à distance, raccordez une API sécurisée. Les notifications préparées ici ne sont pas des messages envoyés.</p>
  </div>
@@ -1053,7 +1053,7 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
 <div class="row" style="margin-top:8px"><button class="btn" id="melovaSeparateButton" type="button">🧠 SÉPARER VOIX / INSTRUMENTS</button><button class="btn secondary" id="melovaClearSeparation" type="button">Réinitialiser</button></div>
 <div class="status" id="melovaSeparationStatus" role="status">Prêt. Charge un fichier audio dans le nettoyeur.</div>
 <div class="grid" id="melovaSeparationStems" style="margin-top:8px"></div>
-<p class="hint warning">Limite provisoire : 8 Mo par fichier. Le moteur Demucs retourne les pistes vocales et instrumentales disponibles. Le traitement réel dépend de la disponibilité du service fal.ai et de crédits sur le compte connecté.</p>
+<p class="hint warning">Limite provisoire : 16 Mo par fichier. Le moteur Demucs retourne les pistes vocales et instrumentales disponibles. Le traitement réel dépend de la disponibilité du service fal.ai et de crédits sur le compte connecté.</p>
 <p class="hint">Après séparation, MELOVA charge la voix isolée pour la commande de nettoyage. « NETTOYER AVEC MELOVA IA » applique la restauration vocale FAL.ai, puis le Micro-Repair local.</p>
 </div>
 <div class="card" style="margin-top:12px;background:#15130f">
@@ -1663,8 +1663,8 @@ Amina retrouve son frère devant la maison." style="width:100%;box-sizing:border
 <footer class="footer">MELOVA · Studio musical intelligent · Studio musical. Certaines fonctions avancées nécessitent encore des moteurs audio/vidéo spécialisés avant de pouvoir être validées.</footer>
 
 <section class="card" id="melovaEngineHub" style="margin-top:16px;border:1px solid #8a713b;background:linear-gradient(145deg,#211b11,#15130f)">
- <div class="eyebrow" style="color:#e6c77b">COUCHE TRANSVERSALE · V954</div>
- <h2>🧩 MELOVA ENGINE HUB — coordination V954</h2>
+ <div class="eyebrow" style="color:#e6c77b">COUCHE TRANSVERSALE · V955</div>
+ <h2>🧩 MELOVA ENGINE HUB — coordination V955</h2>
  <p>Centre de contrôle des moteurs disponibles dans le navigateur et des services externes à raccorder. Les moteurs locaux réalisent les opérations indiquées ci-dessous ; les connexions serveur, IA distante et transmissions réelles restent explicitement signalées comme non configurées.</p>
  <div class="grid" id="melovaEngineStatusGrid">
   <div class="filebox"><strong>🎚️ MELOVA AUDIO ENGINE</strong><p class="hint">Noyau audio Web Audio existant · tempo, bus principal et lecture des pistes.</p><span class="pill" id="hubAudioState">Vérification…</span></div>
@@ -1675,7 +1675,7 @@ Amina retrouve son frère devant la maison." style="width:100%;box-sizing:border
   <div class="filebox"><strong>🌐 MELOVA DIGITAL / SERVICES</strong><p class="hint">Interfaces présentes ; API commerciale disponible sous réserve de D1. Paiement et notifications à raccorder.</p><span class="pill" id="hubCloudState">API non configurée</span></div>
  </div>
  <div class="divider" style="height:1px;background:var(--line);margin:16px 0"></div>
- <h3>🔗 MELOVA V954 — coordination inter-moteurs</h3>
+ <h3>🔗 MELOVA V955 — coordination inter-moteurs</h3>
  <p class="hint">Couche de communication commune. Les statuts distinguent les modules présents dans cette page, les fonctions locales testables et les services distants qui exigent encore une configuration.</p>
  <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
   <button class="btn" id="hubRunIntegrationTests" type="button">▶ Tester les connexions</button>
@@ -1718,7 +1718,7 @@ Amina retrouve son frère devant la maison." style="width:100%;box-sizing:border
   <button class="btn secondary" id="hubRunIntegrity" type="button">Calculer SHA-256</button>
  </div>
  <div class="status" id="hubIntegrityReport" role="status" aria-live="polite">Aucun fichier vérifié.</div>
- <p class="hint warning" style="margin-top:14px">Limite importante : cette version V954 conserve les moteurs exécutables côté navigateur. Elle ne prétend pas activer des services distants. La séparation IA, nettoyage intelligent avancé, mastering professionnel, génération audiovisuelle, SMS GSM, authentification multi-utilisateur, chiffrement serveur, sauvegarde cloud et surveillance centralisée nécessitent leurs moteurs spécialisés, clés/API ou services backend et des tests dédiés.</p>
+ <p class="hint warning" style="margin-top:14px">Limite importante : cette version V955 conserve les moteurs exécutables côté navigateur. Elle ne prétend pas activer des services distants. La séparation IA, nettoyage intelligent avancé, mastering professionnel, génération audiovisuelle, SMS GSM, authentification multi-utilisateur, chiffrement serveur, sauvegarde cloud et surveillance centralisée nécessitent leurs moteurs spécialisés, clés/API ou services backend et des tests dédiés.</p>
 </section>
 </main>
 <script>
@@ -2409,7 +2409,7 @@ function clearMelovaSeparation(){
 $('melovaClearSeparation').addEventListener('click',clearMelovaSeparation);
 $('melovaSeparateButton').addEventListener('click',async()=>{
  if(!cleanVoiceFile){$('melovaSeparationStatus').textContent='Charge d’abord une chanson dans le nettoyeur.';return;}
- if(cleanVoiceFile.size>8*1024*1024){$('melovaSeparationStatus').textContent='Fichier trop volumineux : limite provisoire de 8 Mo.';return;}
+ if(cleanVoiceFile.size>16*1024*1024){$('melovaSeparationStatus').textContent='Fichier trop volumineux : limite provisoire de 16 Mo.';return;}
  const btn=$('melovaSeparateButton');btn.disabled=true;$('melovaSeparationStatus').textContent='Envoi sécurisé au Worker MELOVA, puis traitement par fal.ai…';
  try{
   const form=new FormData();form.append('file',cleanVoiceFile,cleanVoiceFile.name);
@@ -2447,7 +2447,7 @@ noiseStrength.addEventListener('input',updateNoiseLabel);updateNoiseLabel();
 
 async function runMelovaFalVoiceClean(vocalFile){
  if(!vocalFile||!vocalFile.size)throw new Error('Piste vocale isolée absente.');
- if(vocalFile.size>8*1024*1024)throw new Error('La piste vocale dépasse la limite provisoire de 8 Mo.');
+ if(vocalFile.size>16*1024*1024)throw new Error('La piste vocale dépasse la limite provisoire de 16 Mo.');
  const form=new FormData();form.append('file',vocalFile,vocalFile.name||'MELOVA_voix_isolee.wav');
  const response=await fetch('/api/audio/clean',{method:'POST',body:form});
  if(!response.ok){let message='Service de nettoyage IA : HTTP '+response.status;try{const data=await response.json();if(data.error)message=data.error;}catch(_){}throw new Error(message);}
@@ -4893,7 +4893,7 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
  const byId=id=>document.getElementById(id);
  const set=(id,msg)=>{const el=byId(id);if(el)el.textContent=msg;};
  const EngineHub={
-  version:'V954',
+  version:'V955',
   capabilities:{audioEngine:!!(window.MELOVA_ENGINE_SPEED),audioAnalysis:!!(window.AudioContext||window.webkitAudioContext),sha256:!!(window.crypto&&crypto.subtle),financeLocal:!!byId('melovaFinanceGuard'),securityUi:!!byId('melovaSecurityDashboardIntegration')||!!byId('melovaSecurityProtection'),servicesUi:!!byId('melovaServicesCard'),digitalUi:!!byId('melovaDigitalCard'),assistanceUi:!!byId('melovaAssistanceTechnique'),solutionsUi:!!byId('melovaSolutionsProfessionnelles'),ecouteUi:!!byId('melovaEcouteCard'),reaUi:!!byId('reaFilmProduction')},
   listeners:new Map(),
   history:[],
@@ -4904,7 +4904,7 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
    return ()=>this.listeners.get(topic)?.delete(handler);
   },
   emit(topic,payload={}){
-   const event={topic,payload,at:new Date().toISOString(),source:'MELOVA_ENGINE_HUB_V954'};
+   const event={topic,payload,at:new Date().toISOString(),source:'MELOVA_ENGINE_HUB_V955'};
    this.history.push(event);if(this.history.length>100)this.history.shift();
    (this.listeners.get(topic)||[]).forEach(fn=>{try{fn(event)}catch(err){console.error('MELOVA ENGINE HUB listener:',err)}});
    window.dispatchEvent(new CustomEvent('melova:engine-event',{detail:event}));

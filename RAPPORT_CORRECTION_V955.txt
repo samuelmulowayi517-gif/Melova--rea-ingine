@@ -1,0 +1,24 @@
+RAPPORT DE CORRECTION — MELOVA PROGRESSION 30 V955
+
+Problème identifié dans V954 :
+- index.html refusait les fichiers de plus de 8 Mo avant envoi.
+- _worker.js refusait les fichiers de plus de 8 Mo sur /api/audio/separate.
+- _worker.js refusait également les pistes vocales de plus de 8 Mo sur /api/audio/clean.
+- Le navigateur refusait aussi les pistes vocales de nettoyage au-delà de 8 Mo.
+
+Correction V955 :
+- Les quatre gardes sont alignées sur 16 Mo.
+- Le libellé d'interface indique 16 Mo.
+- Les marqueurs de version de l'application et du Worker passent à V955.
+- Les tests vérifient l'alignement des limites.
+- FAL_KEY reste côté serveur.
+- Aucun module Vitesse n'est modifié.
+
+Limitation technique résiduelle :
+Le Worker transforme encore l'audio en data URI Base64. La mémoire consommée augmente fortement avec la taille du fichier. 16 Mo est un plafond transitoire, pas une garantie de prise en charge de fichiers de 16 Mo pour tous les formats et toutes les durées. Pour des fichiers plus volumineux, il faut passer à un flux d'upload direct vers fal CDN ou à un stockage temporaire avec URL contrôlée, puis transmettre l'URL au modèle.
+
+État de publication :
+- Code modifié dans le ZIP.
+- Tests locaux à confirmer.
+- Aucun déploiement Cloudflare effectué.
+- Aucun test réel fal.ai effectué.
