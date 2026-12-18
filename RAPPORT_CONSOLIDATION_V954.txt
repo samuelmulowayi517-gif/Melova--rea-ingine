@@ -1,0 +1,25 @@
+RAPPORT DE CONSOLIDATION — MELOVA V954
+PROGRESSION 30 — INTÉGRATION DU NETTOYAGE VOCAL IA
+
+SOURCE : MELOVA_PROGRESS30_V953_FAL_AUDIO_PREPARE.zip.
+
+MODIFICATIONS
+1. Ajout de POST /api/audio/clean dans la liste blanche des routes Worker.
+2. Passerelle serveur fal.ai vers veed/clean-audio.
+3. Secret env.FAL_KEY utilisé exclusivement côté Worker.
+4. Liaison de la piste vocale Demucs avec le module de nettoyage existant.
+5. Réalignement de la sortie IA sur la fréquence et la durée de la piste vocale source.
+6. Conservation du Micro-Repair local comme étape complémentaire.
+7. Repli explicite vers le traitement local si FAL.ai est indisponible.
+8. Conservation du fichier original et de l'interface existante ; aucun module Vitesse n'est remplacé.
+
+LIMITES
+- Taille maximale provisoire : 8 Mo.
+- Disponibilité du modèle et crédits fal.ai dépendent du compte.
+- VEED Clean Audio ne garantit pas la détection parfaite de chaque claquement de lèvres.
+- Les stems doivent être écoutés pour contrôler leur synchronisation et leur équilibre.
+
+VALIDATION
+- Tests automatisés locaux avec node tests/validate.mjs.
+- Les tests ne remplacent pas un appel fal.ai réel, un essai d'écoute ou un déploiement Cloudflare.
+- Publication non effectuée.

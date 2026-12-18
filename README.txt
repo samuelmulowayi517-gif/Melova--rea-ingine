@@ -1,5 +1,5 @@
-MELOVA — ÉCOSYSTÈME INTÉGRÉ V952
-PROGRESSION 30 — PREMIÈRE CONSTRUCTION TECHNIQUE DE LA SÉRIE V952+
+MELOVA — ÉCOSYSTÈME INTÉGRÉ V954
+PROGRESSION 30 — INTÉGRATION DU NETTOYAGE VOCAL IA — SÉRIE V954
 
 BASE DE TRAVAIL
 Cette livraison reprend l'archive MELOVA V36 fournie pour la Progression 29.
@@ -49,3 +49,15 @@ qu'une adresse est routable ou réellement attribuée au visiteur.
 CORRECTION DE CONTRÔLE COMPLÉMENTAIRE
 - Rejet explicite des adresses IPv6 avec un deux-points isolé en première ou dernière position.
 - Deux cas négatifs supplémentaires sont couverts par tests/validate.mjs.
+
+
+ÉVOLUTION V954 — NETTOYAGE VOCAL IA
+- Ajout de POST /api/audio/clean dans le Worker Cloudflare.
+- Le Worker lit FAL_KEY exclusivement dans env.FAL_KEY et appelle veed/clean-audio via fal.ai.
+- La commande existante utilise la voix isolée Demucs comme entrée du moteur distant.
+- La sortie FAL.ai est réalignée sur la fréquence et la durée de la piste vocale source avant Micro-Repair.
+- En cas d'indisponibilité FAL.ai, le nettoyage local reste disponible et le rapport indique explicitement que le moteur distant n'a pas été exécuté.
+- Limite provisoire : 8 Mo par fichier audio. Le fichier original reste inchangé.
+- Conserver le secret Cloudflare Worker FAL_KEY ; aucun secret n'est inclus dans l'archive.
+- Les routes /api/audio/separate et /api/audio/clean sont hébergées par le même Worker.
+- Tests automatisés locaux : node tests/validate.mjs. Ils ne prouvent pas l'accès réel à fal.ai, les crédits ou la qualité sonore.

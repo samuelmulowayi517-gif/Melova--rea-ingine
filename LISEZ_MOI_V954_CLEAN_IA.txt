@@ -1,0 +1,21 @@
+MELOVA — PROGRESSION 30 — V954 NETTOYAGE VOCAL IA
+
+Base : archive MELOVA_PROGRESS30_V953_FAL_AUDIO_PREPARE.zip fournie par l'utilisateur.
+
+- La séparation Demucs reste accessible via POST /api/audio/separate.
+- La voix isolée est récupérée et rendue disponible au nettoyeur.
+- « NETTOYER AVEC MELOVA IA » appelle POST /api/audio/clean.
+- Le Worker transmet uniquement la piste vocale isolée à fal.ai / veed/clean-audio.
+- La sortie est réalignée sur la durée et la fréquence de la piste source, puis passe par Micro-Repair local.
+- En cas d'échec FAL.ai, le nettoyage local reste disponible et le rapport le signale.
+- Le fichier original n'est jamais écrasé.
+
+SÉCURITÉ
+- FAL_KEY est lu exclusivement dans env.FAL_KEY côté Worker Cloudflare.
+- Aucun secret FAL n'est présent dans index.html.
+- Taille maximale provisoire : 8 Mo.
+
+ÉTAT
+- Intégration de code V954, pas un déploiement Cloudflare.
+- Tests automatisés locaux ; aucun appel distant fal.ai, test audio réel ou déploiement n'a été exécuté.
+- Déployer d'abord en préproduction et tester un court fichier non sensible.
