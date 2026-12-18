@@ -1,0 +1,23 @@
+PROCÉDURE — TRANSFERT CONTRÔLÉ PAR MELOVA RÉA ENGINE
+
+1. Ouvrir MELOVA RÉA ENGINE et choisir son mécanisme d'import de fichiers/projet, s'il est disponible.
+2. Importer ce ZIP comme paquet source. Ne pas lancer de publication directe à ce stade.
+3. Vérifier que le paquet contient bien auto-config.js et manifest.json.
+4. Dans l'étape de destination, sélectionner le projet/dépôt MELOVA PROGRESSION 30 (branche de test, pas la production).
+5. Avant transfert, vérifier les conflits : ne remplacer aucun fichier existant sans comparaison et sauvegarde.
+6. Préparer l'ajout de auto-config.js à la racine publique de l'application, au même niveau que index.html.
+7. Préparer l'ajout de la ligne suivante juste avant </body> dans index.html :
+   <script src="/auto-config.js" defer></script>
+8. Examiner le diff, vérifier les chemins et tester les routes diagnostiquées par le module.
+9. Déployer uniquement après validation explicite. Vérifier ensuite l'interface et les journaux Cloudflare.
+
+SI RÉA ENGINE NE PROPOSE PAS D'IMPORT/TRANSFERT VERS UN DÉPÔT
+Ne pas supposer qu'il peut le faire. Utiliser son mécanisme de préparation/export disponible, puis transférer les fichiers manuellement via GitHub. Demander une capture de l'écran de RÉA ENGINE pour déterminer l'étape exacte.
+
+FONCTIONS DU MODULE
+- Vérifie /api/version, /api/engines/status et /api/health.
+- Affiche les secrets uniquement sous forme de présence/absence si le Worker les déclare ; aucune valeur secrète n'est lue ou affichée.
+- Ne crée pas de secrets, bindings, routes ou ressources Cloudflare.
+
+SÉCURITÉ
+Ne jamais placer FAL_KEY ou une autre clé API dans le ZIP, le dépôt GitHub ou le code JavaScript client. Les secrets restent configurés dans Cloudflare Worker Secrets.

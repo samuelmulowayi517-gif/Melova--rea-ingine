@@ -1,0 +1,23 @@
+{
+  "name": "MELOVA AUTO CONFIG ENGINE",
+  "version": "1.1",
+  "package_type": "integration-module",
+  "intended_source": "MELOVA AUTO CONFIG ENGINE",
+  "intended_transfer_via": "MELOVA REA ENGINE",
+  "intended_destination": "MELOVA PROGRESSION 30",
+  "deployment_status": "not_deployed",
+  "files": [
+    {
+      "path": "auto-config.js",
+      "target": "/auto-config.js",
+      "action": "add_without_overwrite"
+    }
+  ],
+  "html_integration": {
+    "file": "index.html",
+    "insert_before": "</body>",
+    "snippet": "<script src=\"/auto-config.js\" defer></script>"
+  },
+  "secrets_included": false,
+  "production_deployment_requires_explicit_validation": true
+}

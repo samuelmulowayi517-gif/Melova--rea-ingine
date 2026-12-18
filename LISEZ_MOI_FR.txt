@@ -1,0 +1,16 @@
+MELOVA AUTO CONFIG ENGINE — PAQUET DE PRÉPARATION POUR MELOVA RÉA ENGINE
+Version : 1.1
+
+OBJECTIF
+Préparer le module MELOVA AUTO CONFIG ENGINE pour un transfert contrôlé par MELOVA RÉA ENGINE vers MELOVA PROGRESSION 30.
+
+CONTENU
+- auto-config.js : module de diagnostic côté interface.
+- manifest.json : inventaire et destination logique du module.
+- DEPLOIEMENT_VIA_REA_ENGINE_FR.txt : procédure et contrôles avant transfert.
+
+IMPORTANT
+Ce ZIP n'est pas un déploiement et ne modifie aucun dépôt ou service à lui seul.
+Il ne contient aucune clé API ni aucun secret.
+La compatibilité de la passerelle MELOVA RÉA ENGINE et la méthode réelle d'import/transfert doivent être vérifiées dans son interface avant toute publication.
+Ne pas écraser de fichiers existants. Faire l'intégration sur une branche de test et conserver une sauvegarde.
