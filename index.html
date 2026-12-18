@@ -1044,7 +1044,7 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
 </section>
 <section class="card" id="cleanVoiceCard"><h2>⑦ Nettoyer la voix et le son</h2>
 <p>Le son original est protégé : MELOVA ne nettoie pas les fréquences musicales et ne modifie ni le timbre, ni le volume général, ni la dynamique.</p>
-<div class="filebox"><label for="cleanVoiceFile">🎧 Importer le son à nettoyer</label><input accept="audio/*" id="cleanVoiceFile" type="file"/><div class="hint" id="cleanVoiceName">Aucun fichier chargé</div>
+<div class="filebox"><label for="cleanVoiceFile">🎧 Importer le son à nettoyer (15 minutes maximum)</label><input accept="audio/*" id="cleanVoiceFile" type="file"/><div class="hint" id="cleanVoiceName">Aucun fichier chargé</div>
 <div class="card" id="sonFinEngine" style="margin-top:12px;background:#15130f;border:1px solid var(--gold)"><strong>✨ MELOVA — SON FIN ENGINE</strong><p class="hint">Analyse avant traitement : mesure le niveau, les pics, les écrêtages et la dynamique. Le moteur formule des recommandations sans modifier le fichier original.</p><button class="btn secondary" id="sonFinAnalyze" type="button">✨ ANALYSER LE SON FIN</button><div class="status" id="sonFinStatus" role="status">Importe un audio puis lance l’analyse.</div><div class="grid" id="sonFinMetrics" style="margin-top:8px"><div class="filebox"><strong>Niveau RMS</strong><div id="sonFinRms">—</div></div><div class="filebox"><strong>Pic maximal</strong><div id="sonFinPeak">—</div></div><div class="filebox"><strong>Écrêtage détecté</strong><div id="sonFinClip">—</div></div><div class="filebox"><strong>Dynamique (crest)</strong><div id="sonFinCrest">—</div></div></div><div class="hint" id="sonFinAdvice">Les recommandations apparaîtront après analyse.</div></div>
 </div>
 <div class="card" style="margin-top:12px;background:#15130f;border:1px solid var(--gold)">
@@ -2375,11 +2375,26 @@ setArrangementMode('auto');
 
 
 // Nettoyage sélectif MELOVA : aucune chaîne globale, aucun filtre, compresseur ou réduction de bruit de fond.
-let cleanVoiceFile=null, cleanVoiceResultUrl=null, cleanVoiceResultBlob=null, cleanVoiceSourceUrl=null;
-function loadCleanVoiceFile(f){
+const MELOVA_MAX_AUDIO_DURATION_SECONDS=15*60;
+let cleanVoiceFile=null, cleanVoiceResultUrl=null, cleanVoiceResultBlob=null, cleanVoiceSourceUrl=null, cleanVoiceDurationCheck=0;
+function readAudioDuration(file){
+ return new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(file),audio=new Audio();let settled=false;
+  const finish=(error,value)=>{if(settled)return;settled=true;audio.removeAttribute('src');audio.load();URL.revokeObjectURL(url);error?reject(error):resolve(value);};
+  audio.preload='metadata';audio.onloadedmetadata=()=>finish(null,audio.duration);audio.onerror=()=>finish(new Error('Impossible de vérifier la durée de ce fichier audio. Essaie un autre format audio.'));audio.src=url;
+ });
+}
+async function loadCleanVoiceFile(f){
  if(!f)return;
+ const checkId=++cleanVoiceDurationCheck;
  const looksAudio=(f.type||'').startsWith('audio/') || /\.(mp3|wav|m4a|aac|ogg|opus|webm|flac)$/i.test(f.name);
  if(!looksAudio){$('cleanVoiceFile').value='';cleanVoiceFile=null;$('cleanVoiceStatus').textContent='Fichier non audio. Choisis un MP3, WAV, M4A, AAC, OGG, OPUS, WEBM ou FLAC.';return;}
+ cleanVoiceFile=null;
+ $('cleanVoiceStatus').textContent='Vérification de la durée du fichier audio…';
+ let duration;try{duration=await readAudioDuration(f);}catch(err){if(checkId!==cleanVoiceDurationCheck)return;$('cleanVoiceFile').value='';$('cleanVoiceName').textContent='Aucun fichier chargé';$('cleanVoiceStatus').textContent=err.message;return;}
+ if(checkId!==cleanVoiceDurationCheck)return;
+ if(!Number.isFinite(duration)||duration<=0){$('cleanVoiceFile').value='';$('cleanVoiceStatus').textContent='Durée audio invalide ou impossible à lire.';return;}
+ if(duration>MELOVA_MAX_AUDIO_DURATION_SECONDS){$('cleanVoiceFile').value='';$('cleanVoiceName').textContent='Fichier refusé · '+(duration/60).toFixed(2)+' minutes';$('cleanVoiceStatus').textContent='Fichier refusé : durée maximale autorisée de 15 minutes. La chanson dure '+(duration/60).toFixed(2)+' minutes.';return;}
  cleanVoiceFile=f;
  // Un nouvel audio invalide les stems précédemment séparés pour éviter de nettoyer la mauvaise chanson.
  melovaVocalStemBlob=null;melovaBackingStemBlob=null;melovaVocalStemUrl=null;melovaBackingStemUrl=null;
@@ -2394,7 +2409,7 @@ function loadCleanVoiceFile(f){
 
  $('cleanResultPreview').removeAttribute('src');$('cleanResultPreview').load();
  $('cleanVoiceName').textContent=f.name+' · '+(f.size/1048576).toFixed(2)+' Mo';
- $('cleanVoiceStatus').textContent='Fichier chargé. Le son original restera disponible et ne sera jamais écrasé.';
+ $('cleanVoiceStatus').textContent='Fichier chargé · '+(duration/60).toFixed(2)+' min. Limite : 15 minutes. Le son original restera disponible et ne sera jamais écrasé.';
  $('cleanDetectionReport').textContent='Aucune analyse effectuée.';$('downloadCleanVoice').disabled=true;
 }
 $('cleanVoiceFile').addEventListener('change',()=>loadCleanVoiceFile($('cleanVoiceFile').files?.[0]));
@@ -2410,6 +2425,8 @@ $('melovaClearSeparation').addEventListener('click',clearMelovaSeparation);
 $('melovaSeparateButton').addEventListener('click',async()=>{
  if(!cleanVoiceFile){$('melovaSeparationStatus').textContent='Charge d’abord une chanson dans le nettoyeur.';return;}
  if(cleanVoiceFile.size>16*1024*1024){$('melovaSeparationStatus').textContent='Fichier trop volumineux : limite provisoire de 16 Mo.';return;}
+ const verifiedDuration=await readAudioDuration(cleanVoiceFile).catch(()=>NaN);
+ if(!Number.isFinite(verifiedDuration)||verifiedDuration>MELOVA_MAX_AUDIO_DURATION_SECONDS){$('melovaSeparationStatus').textContent='Séparation refusée : la durée doit être vérifiable et ne pas dépasser 15 minutes.';return;}
  const btn=$('melovaSeparateButton');btn.disabled=true;$('melovaSeparationStatus').textContent='Envoi sécurisé au Worker MELOVA, puis traitement par fal.ai…';
  try{
   const form=new FormData();form.append('file',cleanVoiceFile,cleanVoiceFile.name);
@@ -2447,6 +2464,8 @@ noiseStrength.addEventListener('input',updateNoiseLabel);updateNoiseLabel();
 
 async function runMelovaFalVoiceClean(vocalFile){
  if(!vocalFile||!vocalFile.size)throw new Error('Piste vocale isolée absente.');
+ const verifiedDuration=await readAudioDuration(vocalFile).catch(()=>NaN);
+ if(!Number.isFinite(verifiedDuration)||verifiedDuration>MELOVA_MAX_AUDIO_DURATION_SECONDS)throw new Error('Nettoyage IA refusé : durée audio non vérifiable ou supérieure à 15 minutes.');
  if(vocalFile.size>16*1024*1024)throw new Error('La piste vocale dépasse la limite provisoire de 16 Mo.');
  const form=new FormData();form.append('file',vocalFile,vocalFile.name||'MELOVA_voix_isolee.wav');
  const response=await fetch('/api/audio/clean',{method:'POST',body:form});
