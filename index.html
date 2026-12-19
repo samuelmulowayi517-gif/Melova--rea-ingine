@@ -849,14 +849,26 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
 <p class="hint warning">La sélection des instruments prépare ton idée musicale. Le mixage audio réel n’est pas encore actif dans cette maquette.</p>
 <section class="card" id="melovaInstrumentLibrary" style="margin-top:16px;border:1px solid var(--gold)">
  <div class="percussion-head"><h2>🎼 MELOVA — Bibliothèque instrumentale</h2><span class="pill">V1 · stockage local</span></div>
- <p>Ajoute des instruments depuis ton appareil ou enregistre ici les pistes obtenues après extraction MELOVA (batterie, basse, guitare, piano et autres instruments). Classe, préécoute et réutilise les échantillons autorisés dans tes compositions.</p>
+ <p>Joue directement avec le clavier virtuel, importe des instruments depuis ton appareil ou enregistre une source audio avec Recorder. Tu peux aussi conserver ici les pistes obtenues après extraction MELOVA (batterie, basse, guitare, piano et autres instruments). Classe, préécoute et réutilise les échantillons autorisés dans tes compositions.</p>
  <div class="grid">
   <div class="filebox"><label for="milSampleName">Nom de l’échantillon</label><input id="milSampleName" type="text" maxlength="100" placeholder="Ex. Piano doux — MARIA" style="width:100%;padding:9px"/></div>
   <div class="filebox"><label for="milInstrumentType">Famille instrumentale</label><select id="milInstrumentType" style="width:100%;padding:9px"><option value="piano">Piano / clavier</option><option value="guitar">Guitare</option><option value="bass">Basse</option><option value="drums">Batterie / percussions</option><option value="strings">Cordes</option><option value="brass">Cuivres</option><option value="synth">Synthétiseur</option><option value="other">Autres instruments</option></select></div>
   <div class="filebox"><label for="milStyle">Style / rythme associé</label><select id="milStyle" style="width:100%;padding:9px"><option>Polyvalent</option><option>Pop</option><option>Pop romantique</option><option>Rumba congolaise</option><option>Soukous</option><option>Ndombolo</option><option>Gospel</option><option>Afrobeat</option><option>Amapiano</option><option>Kompa</option><option>Zouk</option><option>Jazz</option><option>Reggae</option><option>Hip-hop</option></select></div>
   <div class="filebox"><label for="milSource">Source / provenance</label><input id="milSource" type="text" maxlength="140" value="MARIA — chanson source" placeholder="Ex. MARIA — production MELOVA" style="width:100%;padding:9px"/></div>
  </div>
- <div class="filebox"><label for="milSampleFile">Ajouter un instrument depuis un fichier audio</label><input id="milSampleFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.opus,.webm,.flac" style="width:100%;padding:9px"/></div>
+ <div class="filebox" style="margin-top:10px">
+  <strong>🎹 Jouer directement dans MELOVA</strong>
+  <p class="hint">Clavier virtuel tactile — son de synthèse intégré. Appuie sur les touches pour jouer une mélodie.</p>
+  <div id="milVirtualKeyboard" class="row" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">
+   <button class="btn secondary mil-key" data-note="60" type="button">C</button><button class="btn secondary mil-key" data-note="62" type="button">D</button><button class="btn secondary mil-key" data-note="64" type="button">E</button><button class="btn secondary mil-key" data-note="65" type="button">F</button><button class="btn secondary mil-key" data-note="67" type="button">G</button><button class="btn secondary mil-key" data-note="69" type="button">A</button><button class="btn secondary mil-key" data-note="71" type="button">B</button><button class="btn secondary mil-key" data-note="72" type="button">C5</button>
+  </div>
+  <div class="row"><button class="btn secondary" id="milStopNotes" type="button">■ Arrêter les notes</button></div>
+  <div class="status" id="milPlayStatus" role="status">Prêt à jouer. Le son démarre au premier toucher.</div>
+ </div>
+ <div class="grid" style="margin-top:10px">
+  <div class="filebox"><strong>📁 Importer un instrument</strong><p class="hint">Choisis un fichier audio depuis ton téléphone ou ordinateur.</p><input id="milSampleFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.opus,.webm,.flac" style="width:100%;padding:9px"/><button class="btn" id="milChooseFile" type="button" style="margin-top:8px">Choose File</button></div>
+  <div class="filebox"><strong>🎙️ Recorder</strong><p class="hint">Enregistre un instrument ou une source audio avec le microphone.</p><div class="row"><button class="btn" id="milRecordStart" type="button">● Démarrer</button><button class="btn secondary" id="milRecordStop" type="button" disabled>■ Arrêter</button></div><div class="status" id="milRecordStatus" role="status">Enregistreur prêt.</div></div>
+ </div>
  <label style="display:flex;align-items:flex-start;gap:9px;margin:10px 0"><input id="milRightsConfirmed" type="checkbox" style="margin-top:3px"/><span>Je confirme que MELOVA est autorisée à conserver cet échantillon et à le réutiliser dans les compositions des utilisateurs, selon les droits applicables.</span></label>
  <div class="row"><button class="btn" id="milSaveSample" type="button">＋ Enregistrer dans la bibliothèque instrumentale</button><button class="btn secondary" id="milRefresh" type="button">↻ Actualiser</button></div>
  <div class="status" id="milStatus" role="status">Bibliothèque prête. Les fichiers sont conservés dans ce navigateur sur cet appareil.</div>
@@ -5197,6 +5209,43 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
    }
   }catch(e){$('milStatus').textContent='Bibliothèque indisponible : '+e.message;}
  }
+ // Clavier virtuel Web Audio : synthèse simple, sans banque sonore externe.
+ let audioCtx=null, activeNotes=new Map(), mediaRecorder=null, micStream=null, recordedChunks=[];
+ function getAudioContext(){const C=window.AudioContext||window.webkitAudioContext;if(!C)throw new Error('Audio Web indisponible sur ce navigateur.');if(!audioCtx)audioCtx=new C();if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx;}
+ function noteOn(midi){
+  try{const ctx=getAudioContext();if(activeNotes.has(midi))return;const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='triangle';osc.frequency.value=440*Math.pow(2,(midi-69)/12);gain.gain.setValueAtTime(0.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.18,ctx.currentTime+.025);osc.connect(gain);gain.connect(ctx.destination);osc.start();activeNotes.set(midi,{osc,gain});$('milPlayStatus').textContent='Lecture — note MIDI '+midi+'.';}catch(e){$('milPlayStatus').textContent=e.message;}
+ }
+ function noteOff(midi){const item=activeNotes.get(midi);if(!item)return;try{const t=getAudioContext().currentTime;item.gain.gain.cancelScheduledValues(t);item.gain.gain.setTargetAtTime(.0001,t,.04);item.osc.stop(t+.2);}catch(_){}activeNotes.delete(midi);}
+ function stopNotes(){[...activeNotes.keys()].forEach(noteOff);$('milPlayStatus').textContent='Lecture arrêtée.';}
+ document.querySelectorAll('.mil-key').forEach(key=>{
+  const n=Number(key.dataset.note);
+  key.addEventListener('pointerdown',e=>{e.preventDefault();key.setPointerCapture?.(e.pointerId);noteOn(n);});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>key.addEventListener(ev,()=>noteOff(n)));
+ });
+ $('milStopNotes')?.addEventListener('click',stopNotes);
+ $('milChooseFile')?.addEventListener('click',()=>$('milSampleFile')?.click());
+ $('milSampleFile')?.addEventListener('change',()=>{
+  const file=$('milSampleFile').files?.[0];if(file)$('milStatus').textContent='Fichier sélectionné : '+file.name+'. Confirme les droits puis enregistre-le dans la bibliothèque.';
+ });
+ $('milRecordStart')?.addEventListener('click',async()=>{
+  try{
+   if(!$('milRightsConfirmed').checked)throw new Error('Confirme d’abord les droits de conservation et de réutilisation.');
+   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Enregistrement audio non pris en charge. Utilise un navigateur récent en HTTPS.');
+   micStream=await navigator.mediaDevices.getUserMedia({audio:true});
+   const preferred=['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported?.(t));
+   mediaRecorder=new MediaRecorder(micStream,preferred?{mimeType:preferred}:{});
+   recordedChunks=[];mediaRecorder.ondataavailable=e=>{if(e.data?.size)recordedChunks.push(e.data);};
+   mediaRecorder.onstop=async()=>{
+    micStream?.getTracks().forEach(t=>t.stop());micStream=null;
+    const type=mediaRecorder.mimeType||'audio/webm',blob=new Blob(recordedChunks,{type});
+    try{const ext=type.includes('ogg')?'ogg':'webm';const file=new File([blob],'MELOVA-enregistrement-'+Date.now()+'.'+ext,{type});const item=await addSample(file);$('milRecordStatus').textContent='Enregistrement ajouté à la bibliothèque : '+item.name+'.';}
+    catch(err){$('milRecordStatus').textContent='Enregistrement créé mais ajout impossible : '+err.message;}
+    $('milRecordStart').disabled=false;$('milRecordStop').disabled=true;
+   };
+   mediaRecorder.start();$('milRecordStart').disabled=true;$('milRecordStop').disabled=false;$('milRecordStatus').textContent='Enregistrement en cours…';
+  }catch(e){$('milRecordStatus').textContent=e.message;}
+ });
+ $('milRecordStop')?.addEventListener('click',()=>{if(mediaRecorder?.state==='recording'){mediaRecorder.stop();$('milRecordStatus').textContent='Finalisation de l’enregistrement…';}});
  async function importRemoteStem(key,url,fileName){
   const status=$('milStatus');
   if(!$('milRightsConfirmed').checked){status.textContent='Confirme d’abord les droits de conservation et de réutilisation de cet échantillon.';return;}

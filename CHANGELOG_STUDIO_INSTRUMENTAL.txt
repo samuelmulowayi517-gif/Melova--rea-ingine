@@ -9,3 +9,11 @@ MELOVA STUDIO INSTRUMENTAL V1
 - Ajout du raccourci « Gestion des instruments » vers la bibliothèque.
 - Signature d'accueil remplacée par « Tes idées. Ton œuvre. ».
 - Libellés clarifiés pour l'ajout externe et l'enregistrement des pistes extraites.
+
+
+ÉVOLUTION — JOUER / IMPORTER / RECORDER
+- Ajout d’un clavier virtuel tactile (synthèse Web Audio) avec arrêt des notes.
+- Ajout du bouton Choose File pour ouvrir le sélecteur audio.
+- Ajout de Recorder via microphone et MediaRecorder ; l’enregistrement est ajouté à la bibliothèque IndexedDB locale après confirmation des droits.
+- Conservation de l’import audio existant et du chargement des échantillons dans Studio Pro.
+- Limite : le clavier utilise une synthèse simple, pas encore une banque d’instruments acoustiques réalistes ; bibliothèque toujours locale à l’appareil.
