@@ -5,3 +5,7 @@ MELOVA STUDIO INSTRUMENTAL V1
 - Ajout direct des stems instrumentaux de Demucs si l'URL est accessible en CORS.
 - Chargement d'un échantillon de la bibliothèque dans les pistes instrumentales Studio Pro.
 - _worker.js conservé inchangé : aucune persistance multi-utilisateurs côté serveur n'est prétendue.
+
+- Ajout du raccourci « Gestion des instruments » vers la bibliothèque.
+- Signature d'accueil remplacée par « Tes idées. Ton œuvre. ».
+- Libellés clarifiés pour l'ajout externe et l'enregistrement des pistes extraites.

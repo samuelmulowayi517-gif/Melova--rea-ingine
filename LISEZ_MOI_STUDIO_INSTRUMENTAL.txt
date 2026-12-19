@@ -46,3 +46,10 @@ CE QUI N'A PAS ÉTÉ FAIT
 - Aucun test fal.ai réel ni traitement de chanson n'a été lancé.
 - Aucun stockage central R2/D1 n'est configuré.
 - Le Worker original n'a pas été modifié.
+
+
+MISE À JOUR UI — RACCOURCI STUDIO
+- Ajout du raccourci « GESTION DES INSTRUMENTS » dans la liste des raccourcis MELOVA.
+- Le raccourci ouvre directement la Bibliothèque instrumentale.
+- La page d'accueil affiche désormais « Tes idées. Ton œuvre. ».
+- La bibliothèque distingue l'ajout de fichiers depuis l'appareil et l'enregistrement de pistes issues d'une extraction MELOVA.

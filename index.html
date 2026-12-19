@@ -82,7 +82,7 @@ audio{width:100%;margin-top:8px;height:40px}.compare{display:grid;grid-template-
 </head>
 <body><main class="app">
 <header class="top"><div class="brand">MELOVA<span>LA CRÉATIVITÉ MUSICALE À PORTÉE DE MAIN</span></div><div class="pill">Studio musical · Création · Arrangement · Production</div></header>
-<section class="hero"><div class="eyebrow">Ton studio, partout avec toi</div><h1>MELOVA — studio musical.<br/><em>Tes idées. Ton son.</em></h1><p>Un seul espace pour importer une chanson, explorer des instruments et des rythmes, écouter l’original et la version modifiée, puis exporter le fichier choisi.</p></section>
+<section class="hero"><div class="eyebrow">Ton studio, partout avec toi</div><h1>MELOVA — studio musical.<br/><em>Tes idées. Ton œuvre.</em></h1><p>Un seul espace pour importer une chanson, explorer des instruments et des rythmes, écouter l’original et la version modifiée, puis exporter le fichier choisi.</p></section>
 <section class="melova-services-entry" aria-label="Accès à MELOVA SERVICES">
   <div class="melova-services-entry-copy">
     <span class="melova-services-entry-icon">🤝</span>
@@ -99,6 +99,7 @@ audio{width:100%;margin-top:8px;height:40px}.compare{display:grid;grid-template-
 <button class="tile" onclick="document.getElementById('melovaIntelligenceCard').scrollIntoView({behavior:'smooth',block:'start'})" type="button"><span class="icon">🧠</span><strong>MELOVA IA</strong><p>Ouvrir l'espace intelligent</p></button>
 <button class="tile" onclick="document.getElementById('sonFinEngine').scrollIntoView({behavior:'smooth',block:'start'})" type="button"><span class="icon">✨</span><strong>MELOVA ENGINE — SON FIN</strong><p>Accéder à l'analyse Son Fin</p></button>
 <button class="tile" onclick="document.getElementById('percussionPanel').scrollIntoView({behavior:'smooth',block:'start'})" type="button"><span class="icon">🥁</span><strong>PERCUSSIONS</strong><p>Ouvrir le module percussions</p></button>
+<button class="tile" onclick="document.getElementById('melovaInstrumentLibrary').scrollIntoView({behavior:'smooth',block:'start'})" type="button"><span class="icon">🎼</span><strong>GESTION DES INSTRUMENTS</strong><p>Ajouter, enregistrer les instruments extraits et gérer la bibliothèque</p></button>
 </div></div>
 <div class="grid">
 <button class="tile" onclick="document.getElementById('originalFile').click()"><span class="icon">🎧</span><strong>Importer une chanson</strong><p>Charger la piste originale</p></button>
@@ -848,16 +849,16 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
 <p class="hint warning">La sélection des instruments prépare ton idée musicale. Le mixage audio réel n’est pas encore actif dans cette maquette.</p>
 <section class="card" id="melovaInstrumentLibrary" style="margin-top:16px;border:1px solid var(--gold)">
  <div class="percussion-head"><h2>🎼 MELOVA — Bibliothèque instrumentale</h2><span class="pill">V1 · stockage local</span></div>
- <p>Conserve des échantillons instrumentaux autorisés et réutilise-les dans tes compositions. Les pistes séparées (batterie, basse, guitare, piano, autres instruments) peuvent être ajoutées directement ici.</p>
+ <p>Ajoute des instruments depuis ton appareil ou enregistre ici les pistes obtenues après extraction MELOVA (batterie, basse, guitare, piano et autres instruments). Classe, préécoute et réutilise les échantillons autorisés dans tes compositions.</p>
  <div class="grid">
   <div class="filebox"><label for="milSampleName">Nom de l’échantillon</label><input id="milSampleName" type="text" maxlength="100" placeholder="Ex. Piano doux — MARIA" style="width:100%;padding:9px"/></div>
   <div class="filebox"><label for="milInstrumentType">Famille instrumentale</label><select id="milInstrumentType" style="width:100%;padding:9px"><option value="piano">Piano / clavier</option><option value="guitar">Guitare</option><option value="bass">Basse</option><option value="drums">Batterie / percussions</option><option value="strings">Cordes</option><option value="brass">Cuivres</option><option value="synth">Synthétiseur</option><option value="other">Autres instruments</option></select></div>
   <div class="filebox"><label for="milStyle">Style / rythme associé</label><select id="milStyle" style="width:100%;padding:9px"><option>Polyvalent</option><option>Pop</option><option>Pop romantique</option><option>Rumba congolaise</option><option>Soukous</option><option>Ndombolo</option><option>Gospel</option><option>Afrobeat</option><option>Amapiano</option><option>Kompa</option><option>Zouk</option><option>Jazz</option><option>Reggae</option><option>Hip-hop</option></select></div>
   <div class="filebox"><label for="milSource">Source / provenance</label><input id="milSource" type="text" maxlength="140" value="MARIA — chanson source" placeholder="Ex. MARIA — production MELOVA" style="width:100%;padding:9px"/></div>
  </div>
- <div class="filebox"><label for="milSampleFile">Importer un échantillon audio</label><input id="milSampleFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.opus,.webm,.flac" style="width:100%;padding:9px"/></div>
+ <div class="filebox"><label for="milSampleFile">Ajouter un instrument depuis un fichier audio</label><input id="milSampleFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.opus,.webm,.flac" style="width:100%;padding:9px"/></div>
  <label style="display:flex;align-items:flex-start;gap:9px;margin:10px 0"><input id="milRightsConfirmed" type="checkbox" style="margin-top:3px"/><span>Je confirme que MELOVA est autorisée à conserver cet échantillon et à le réutiliser dans les compositions des utilisateurs, selon les droits applicables.</span></label>
- <div class="row"><button class="btn" id="milSaveSample" type="button">＋ Ajouter à la bibliothèque</button><button class="btn secondary" id="milRefresh" type="button">↻ Actualiser</button></div>
+ <div class="row"><button class="btn" id="milSaveSample" type="button">＋ Enregistrer dans la bibliothèque instrumentale</button><button class="btn secondary" id="milRefresh" type="button">↻ Actualiser</button></div>
  <div class="status" id="milStatus" role="status">Bibliothèque prête. Les fichiers sont conservés dans ce navigateur sur cet appareil.</div>
  <div class="filebox" style="margin-top:12px"><div class="percussion-head"><strong>Échantillons enregistrés</strong><span class="pill" id="milCount">0 échantillon</span></div><div id="milList" class="grid"></div></div>
  <p class="hint warning">Important : cette V1 conserve les échantillons dans IndexedDB sur cet appareil et ce navigateur. Elle ne synchronise pas encore une bibliothèque commune entre les utilisateurs ou les appareils. Le stockage central de production nécessitera un bucket Cloudflare R2 et un registre de métadonnées D1. Les échantillons provenant de MARIA ne doivent être ajoutés que si les droits sur les enregistrements, arrangements et contributions concernées permettent cette réutilisation.</p>
