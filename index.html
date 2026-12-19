@@ -867,7 +867,7 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
  </div>
  <div class="grid" style="margin-top:10px">
   <div class="filebox"><strong>📁 Importer un instrument</strong><p class="hint">Choisis un fichier audio depuis ton téléphone ou ordinateur.</p><input id="milSampleFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.opus,.webm,.flac" style="width:100%;padding:9px"/><button class="btn" id="milChooseFile" type="button" style="margin-top:8px">Choose File</button></div>
-  <div class="filebox"><strong>🎙️ Recorder</strong><p class="hint">Enregistre un instrument ou une source audio avec le microphone.</p><div class="row"><button class="btn" id="milRecordStart" type="button">● Démarrer</button><button class="btn secondary" id="milRecordStop" type="button" disabled>■ Arrêter</button></div><div class="status" id="milRecordStatus" role="status">Enregistreur prêt.</div></div>
+  <div class="filebox"><strong>🎙️ Recorder</strong><p class="hint">Enregistre un instrument ou une source audio avec le microphone.</p><div class="row"><button class="btn" id="milRecordStart" type="button">● Démarrer</button><button class="btn secondary" id="milRecordStop" type="button" disabled>■ Arrêter</button><button class="btn secondary" id="milRecordCancel" type="button" disabled>✕ Annuler</button></div><div class="status" id="milRecordStatus" role="status">Enregistreur prêt.</div></div>
  </div>
  <label style="display:flex;align-items:flex-start;gap:9px;margin:10px 0"><input id="milRightsConfirmed" type="checkbox" style="margin-top:3px"/><span>Je confirme que MELOVA est autorisée à conserver cet échantillon et à le réutiliser dans les compositions des utilisateurs, selon les droits applicables.</span></label>
  <div class="row"><button class="btn" id="milSaveSample" type="button">＋ Enregistrer dans la bibliothèque instrumentale</button><button class="btn secondary" id="milRefresh" type="button">↻ Actualiser</button></div>
@@ -5210,7 +5210,7 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
   }catch(e){$('milStatus').textContent='Bibliothèque indisponible : '+e.message;}
  }
  // Clavier virtuel Web Audio : synthèse simple, sans banque sonore externe.
- let audioCtx=null, activeNotes=new Map(), mediaRecorder=null, micStream=null, recordedChunks=[];
+ let audioCtx=null, activeNotes=new Map(), mediaRecorder=null, micStream=null, recordedChunks=[], milCancelRecording=false;
  function getAudioContext(){const C=window.AudioContext||window.webkitAudioContext;if(!C)throw new Error('Audio Web indisponible sur ce navigateur.');if(!audioCtx)audioCtx=new C();if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx;}
  function noteOn(midi){
   try{const ctx=getAudioContext();if(activeNotes.has(midi))return;const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='triangle';osc.frequency.value=440*Math.pow(2,(midi-69)/12);gain.gain.setValueAtTime(0.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.18,ctx.currentTime+.025);osc.connect(gain);gain.connect(ctx.destination);osc.start();activeNotes.set(midi,{osc,gain});$('milPlayStatus').textContent='Lecture — note MIDI '+midi+'.';}catch(e){$('milPlayStatus').textContent=e.message;}
@@ -5235,17 +5235,30 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
    const preferred=['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported?.(t));
    mediaRecorder=new MediaRecorder(micStream,preferred?{mimeType:preferred}:{});
    recordedChunks=[];mediaRecorder.ondataavailable=e=>{if(e.data?.size)recordedChunks.push(e.data);};
+   milCancelRecording=false;
    mediaRecorder.onstop=async()=>{
     micStream?.getTracks().forEach(t=>t.stop());micStream=null;
-    const type=mediaRecorder.mimeType||'audio/webm',blob=new Blob(recordedChunks,{type});
-    try{const ext=type.includes('ogg')?'ogg':'webm';const file=new File([blob],'MELOVA-enregistrement-'+Date.now()+'.'+ext,{type});const item=await addSample(file);$('milRecordStatus').textContent='Enregistrement ajouté à la bibliothèque : '+item.name+'.';}
-    catch(err){$('milRecordStatus').textContent='Enregistrement créé mais ajout impossible : '+err.message;}
-    $('milRecordStart').disabled=false;$('milRecordStop').disabled=true;
+    if(milCancelRecording){
+     recordedChunks=[];
+     $('milRecordStatus').textContent='Enregistrement annulé. Aucun instrument n’a été ajouté à la bibliothèque.';
+     milCancelRecording=false;
+    }else{
+     const type=mediaRecorder.mimeType||'audio/webm',blob=new Blob(recordedChunks,{type});
+     try{const ext=type.includes('ogg')?'ogg':'webm';const file=new File([blob],'MELOVA-enregistrement-'+Date.now()+'.'+ext,{type});const item=await addSample(file);$('milRecordStatus').textContent='Enregistrement ajouté à la bibliothèque : '+item.name+'.';}
+     catch(err){$('milRecordStatus').textContent='Enregistrement créé mais ajout impossible : '+err.message;}
+    }
+    $('milRecordStart').disabled=false;$('milRecordStop').disabled=true;$('milRecordCancel').disabled=true;
    };
-   mediaRecorder.start();$('milRecordStart').disabled=true;$('milRecordStop').disabled=false;$('milRecordStatus').textContent='Enregistrement en cours…';
+   mediaRecorder.start();$('milRecordStart').disabled=true;$('milRecordStop').disabled=false;$('milRecordCancel').disabled=false;$('milRecordStatus').textContent='Enregistrement en cours…';
   }catch(e){$('milRecordStatus').textContent=e.message;}
  });
- $('milRecordStop')?.addEventListener('click',()=>{if(mediaRecorder?.state==='recording'){mediaRecorder.stop();$('milRecordStatus').textContent='Finalisation de l’enregistrement…';}});
+ $('milRecordStop')?.addEventListener('click',()=>{if(mediaRecorder?.state==='recording'){milCancelRecording=false;mediaRecorder.stop();$('milRecordStatus').textContent='Finalisation de l’enregistrement…';}});
+  $('milRecordCancel')?.addEventListener('click',()=>{
+   if(mediaRecorder?.state==='recording'){
+    milCancelRecording=true;mediaRecorder.stop();$('milRecordStop').disabled=true;$('milRecordCancel').disabled=true;
+    $('milRecordStatus').textContent='Annulation de l’enregistrement…';
+   }
+  });
  async function importRemoteStem(key,url,fileName){
   const status=$('milStatus');
   if(!$('milRightsConfirmed').checked){status.textContent='Confirme d’abord les droits de conservation et de réutilisation de cet échantillon.';return;}
