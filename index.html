@@ -845,7 +845,25 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
 <div class="row"><button class="btn" id="orchAuto">✨ Proposer une orchestration</button><button class="btn secondary" id="orchManual">🎚️ Confirmer mes choix manuels</button><button class="btn secondary" id="orchAddSelection">＋ Ajouter à ma sélection d’instruments</button></div>
 <div class="filebox" style="margin-top:12px"><strong>Plan d’orchestration</strong><div aria-live="polite" class="status" id="orchSummary">Choisis un style puis demande une proposition, ou règle chaque rôle manuellement.</div><ul class="audit-list" id="orchPlanList"></ul><p class="hint warning">Cette étape prépare et sauvegarde les choix d’orchestration. Le remplacement sonore réel, la création de nouvelles pistes et leur mixage sur la chanson exigent encore un moteur audio et une bibliothèque de sons dédiés.</p></div>
 </div>
-<p class="hint warning">La sélection des instruments prépare ton idée musicale. Le mixage audio réel n’est pas encore actif dans cette maquette.</p></section>
+<p class="hint warning">La sélection des instruments prépare ton idée musicale. Le mixage audio réel n’est pas encore actif dans cette maquette.</p>
+<section class="card" id="melovaInstrumentLibrary" style="margin-top:16px;border:1px solid var(--gold)">
+ <div class="percussion-head"><h2>🎼 MELOVA — Bibliothèque instrumentale</h2><span class="pill">V1 · stockage local</span></div>
+ <p>Conserve des échantillons instrumentaux autorisés et réutilise-les dans tes compositions. Les pistes séparées (batterie, basse, guitare, piano, autres instruments) peuvent être ajoutées directement ici.</p>
+ <div class="grid">
+  <div class="filebox"><label for="milSampleName">Nom de l’échantillon</label><input id="milSampleName" type="text" maxlength="100" placeholder="Ex. Piano doux — MARIA" style="width:100%;padding:9px"/></div>
+  <div class="filebox"><label for="milInstrumentType">Famille instrumentale</label><select id="milInstrumentType" style="width:100%;padding:9px"><option value="piano">Piano / clavier</option><option value="guitar">Guitare</option><option value="bass">Basse</option><option value="drums">Batterie / percussions</option><option value="strings">Cordes</option><option value="brass">Cuivres</option><option value="synth">Synthétiseur</option><option value="other">Autres instruments</option></select></div>
+  <div class="filebox"><label for="milStyle">Style / rythme associé</label><select id="milStyle" style="width:100%;padding:9px"><option>Polyvalent</option><option>Pop</option><option>Pop romantique</option><option>Rumba congolaise</option><option>Soukous</option><option>Ndombolo</option><option>Gospel</option><option>Afrobeat</option><option>Amapiano</option><option>Kompa</option><option>Zouk</option><option>Jazz</option><option>Reggae</option><option>Hip-hop</option></select></div>
+  <div class="filebox"><label for="milSource">Source / provenance</label><input id="milSource" type="text" maxlength="140" value="MARIA — chanson source" placeholder="Ex. MARIA — production MELOVA" style="width:100%;padding:9px"/></div>
+ </div>
+ <div class="filebox"><label for="milSampleFile">Importer un échantillon audio</label><input id="milSampleFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.opus,.webm,.flac" style="width:100%;padding:9px"/></div>
+ <label style="display:flex;align-items:flex-start;gap:9px;margin:10px 0"><input id="milRightsConfirmed" type="checkbox" style="margin-top:3px"/><span>Je confirme que MELOVA est autorisée à conserver cet échantillon et à le réutiliser dans les compositions des utilisateurs, selon les droits applicables.</span></label>
+ <div class="row"><button class="btn" id="milSaveSample" type="button">＋ Ajouter à la bibliothèque</button><button class="btn secondary" id="milRefresh" type="button">↻ Actualiser</button></div>
+ <div class="status" id="milStatus" role="status">Bibliothèque prête. Les fichiers sont conservés dans ce navigateur sur cet appareil.</div>
+ <div class="filebox" style="margin-top:12px"><div class="percussion-head"><strong>Échantillons enregistrés</strong><span class="pill" id="milCount">0 échantillon</span></div><div id="milList" class="grid"></div></div>
+ <p class="hint warning">Important : cette V1 conserve les échantillons dans IndexedDB sur cet appareil et ce navigateur. Elle ne synchronise pas encore une bibliothèque commune entre les utilisateurs ou les appareils. Le stockage central de production nécessitera un bucket Cloudflare R2 et un registre de métadonnées D1. Les échantillons provenant de MARIA ne doivent être ajoutés que si les droits sur les enregistrements, arrangements et contributions concernées permettent cette réutilisation.</p>
+</section>
+
+</section>
 <section class="card" id="syncCard"><h2>⑤ Synchroniser voix, rythme et instruments</h2>
 <p>Prépare un plan commun pour que les différentes parties commencent ensemble. Tu peux charger des pistes séparées si tu en possèdes déjà.</p>
 <div class="row">
@@ -2460,7 +2478,13 @@ $('melovaSeparateButton').addEventListener('click',async()=>{
    const title=document.createElement('strong');title.textContent='🎧 '+(labels[name]||name);
    const audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.src=stem.url;audio.style.width='100%';
    const link=document.createElement('a');link.href=stem.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Ouvrir / télécharger la piste';
-   card.append(title,audio,link);container.append(card);
+   card.append(title,audio,link);
+   if(name!=='vocals'){
+    const saveStem=document.createElement('button');saveStem.type='button';saveStem.className='btn secondary';saveStem.textContent='＋ Enregistrer cet instrument dans la bibliothèque';
+    saveStem.addEventListener('click',()=>window.MelovaInstrumentLibrary?.importRemoteStem(name,stem.url,stem.file_name||(`${name}.mp3`)));
+    card.append(saveStem);
+   }
+   container.append(card);
   }
   const vocalStem=data.stems?.vocals;
   if(!vocalStem?.url)throw new Error('La piste vocale isolée est absente de la réponse Demucs.');
@@ -5108,4 +5132,100 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
  set('hubCloudState',initialBackend.reachable?'Worker accessible · D1 '+(initialBackend.data?.database||'état inconnu')+' · ÉCOUTE '+(initialBackend.ecoute?.reachable?'API accessible':'non validée'):'API distante non accessible · vérifier le déploiement');
 })();
 </script>
+
+<script>
+/* MELOVA STUDIO INSTRUMENTAL — bibliothèque locale V1.
+   Les blobs sont conservés dans IndexedDB; aucune piste n'est envoyée à un serveur par ce module. */
+(()=>{
+ const DB_NAME='melova_instrument_library_v1', STORE='samples';
+ const $=id=>document.getElementById(id);
+ let dbPromise;
+ function db(){
+  if(!('indexedDB' in window)) return Promise.reject(new Error('IndexedDB indisponible dans ce navigateur.'));
+  if(!dbPromise) dbPromise=new Promise((resolve,reject)=>{
+   const req=indexedDB.open(DB_NAME,1);
+   req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(STORE)){const s=d.createObjectStore(STORE,{keyPath:'id'});s.createIndex('createdAt','createdAt');s.createIndex('instrumentType','instrumentType');}};
+   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('Ouverture de la bibliothèque impossible.'));
+  });
+  return dbPromise;
+ }
+ async function all(){const d=await db();return new Promise((resolve,reject)=>{const r=d.transaction(STORE,'readonly').objectStore(STORE).getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);});}
+ async function put(item){const d=await db();return new Promise((resolve,reject)=>{const r=d.transaction(STORE,'readwrite').objectStore(STORE).put(item);r.onsuccess=()=>resolve(item);r.onerror=()=>reject(r.error);});}
+ async function remove(id){const d=await db();return new Promise((resolve,reject)=>{const r=d.transaction(STORE,'readwrite').objectStore(STORE).delete(id);r.onsuccess=resolve;r.onerror=()=>reject(r.error);});}
+ const labels={piano:'Piano / clavier',guitar:'Guitare',bass:'Basse',drums:'Batterie / percussions',strings:'Cordes',brass:'Cuivres',synth:'Synthétiseur',other:'Autres instruments'};
+ function safeText(value){return String(value??'').replace(/[<>]/g,'').trim();}
+ function formatSize(bytes){return bytes<1024*1024?(bytes/1024).toFixed(0)+' Ko':(bytes/1024/1024).toFixed(1)+' Mo';}
+ async function addSample(file,overrides={}){
+  if(!file||!file.size)throw new Error('Aucun fichier audio valide.');
+  if(file.size>90*1024*1024)throw new Error('Échantillon trop volumineux : maximum 90 Mo.');
+  if(!file.type.startsWith('audio/')&&!/\.(wav|mp3|m4a|aac|ogg|opus|webm|flac)$/i.test(file.name||''))throw new Error('Format audio non reconnu.');
+  const name=safeText(overrides.name||$('milSampleName').value||file.name||'Échantillon sans nom');
+  const item={
+   id:crypto.randomUUID(),name,instrumentType:overrides.instrumentType||$('milInstrumentType').value,
+   style:overrides.style||$('milStyle').value,source:safeText(overrides.source||$('milSource').value||'Source non précisée'),
+   fileName:file.name||name+'.audio',mimeType:file.type||'audio/mpeg',size:file.size,blob:file,
+   rightsConfirmed:true,createdAt:new Date().toISOString()
+  };
+  await put(item);await render();return item;
+ }
+ async function render(){
+  const host=$('milList');if(!host)return;
+  try{
+   const items=(await all()).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+   $('milCount').textContent=items.length+' échantillon'+(items.length>1?'s':'');
+   host.replaceChildren();
+   if(!items.length){const p=document.createElement('p');p.className='hint';p.textContent='La bibliothèque est vide. Importe un son ou enregistre une piste instrumentale séparée.';host.append(p);return;}
+   for(const item of items){
+    const card=document.createElement('div');card.className='filebox';
+    const title=document.createElement('strong');title.textContent=item.name;
+    const meta=document.createElement('p');meta.className='hint';meta.textContent=(labels[item.instrumentType]||item.instrumentType)+' · '+item.style+' · '+formatSize(item.size)+' · '+item.source;
+    const player=document.createElement('audio');player.controls=true;player.preload='none';player.src=URL.createObjectURL(item.blob);player.style.width='100%';
+    player.addEventListener('emptied',()=>{if(player.src.startsWith('blob:'))URL.revokeObjectURL(player.src);},{once:true});
+    const controls=document.createElement('div');controls.className='row';
+    const lane=document.createElement('select');lane.style.padding='8px';lane.innerHTML='<option value="1">Piste 1</option><option value="2">Piste 2</option><option value="3">Piste 3</option>';
+    const use=document.createElement('button');use.type='button';use.className='btn';use.textContent='Charger dans Studio Pro';
+    use.addEventListener('click',()=>{
+     const n=Number(lane.value);
+     if(typeof window.setInstrumentTake==='function')window.setInstrumentTake(n,new File([item.blob],item.fileName,{type:item.mimeType}),item.name,performance.now());
+     else {const input=$('studioInstrumentImport'+n);const dt=new DataTransfer();dt.items.add(new File([item.blob],item.fileName,{type:item.mimeType}));input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));}
+     $('studioInstrumentStatus').textContent='Échantillon « '+item.name+' » chargé depuis la bibliothèque dans la piste '+n+'.';
+    });
+    const del=document.createElement('button');del.type='button';del.className='btn secondary';del.textContent='Supprimer';
+    del.addEventListener('click',async()=>{if(!confirm('Supprimer cet échantillon de cette bibliothèque locale ?'))return;await remove(item.id);render();});
+    controls.append(lane,use,del);card.append(title,meta,player,controls);host.append(card);
+   }
+  }catch(e){$('milStatus').textContent='Bibliothèque indisponible : '+e.message;}
+ }
+ async function importRemoteStem(key,url,fileName){
+  const status=$('milStatus');
+  if(!$('milRightsConfirmed').checked){status.textContent='Confirme d’abord les droits de conservation et de réutilisation de cet échantillon.';return;}
+  status.textContent='Récupération de la piste '+key+' pour la bibliothèque…';
+  try{
+   const response=await fetch(url);if(!response.ok)throw new Error('Téléchargement de la piste impossible (HTTP '+response.status+').');
+   const blob=await response.blob();if(!blob.size)throw new Error('La piste reçue est vide.');
+   const map={piano:'piano',guitar:'guitar',bass:'bass',drums:'drums',other:'other'};
+   const type=map[key]||'other';
+   const item=await addSample(new File([blob],fileName,{type:blob.type||'audio/mpeg'}),{
+    name:(safeText($('milSource').value)||'Source audio')+' — '+(labels[type]||key),
+    instrumentType:type,source:safeText($('milSource').value||'Piste séparée — source à confirmer')
+   });
+   status.textContent='Échantillon ajouté à la bibliothèque locale : '+item.name+'.';
+  }catch(e){status.textContent='Ajout impossible : '+e.message+'. Tu peux télécharger la piste puis l’importer depuis ton appareil.';}
+ }
+ $('milSaveSample')?.addEventListener('click',async()=>{
+  const file=$('milSampleFile').files?.[0];
+  if(!file){$('milStatus').textContent='Choisis d’abord un fichier audio.';return;}
+  if(!$('milRightsConfirmed').checked){$('milStatus').textContent='Confirme les droits de conservation et de réutilisation avant l’ajout.';return;}
+  try{
+   const item=await addSample(file);$('milSampleFile').value='';$('milSampleName').value='';
+   $('milRightsConfirmed').checked=false;$('milStatus').textContent='Échantillon enregistré localement : '+item.name+'.';
+  }catch(e){$('milStatus').textContent='Enregistrement impossible : '+e.message;}
+ });
+ $('milRefresh')?.addEventListener('click',render);
+ window.MelovaInstrumentLibrary={importRemoteStem,refresh:render};
+ document.addEventListener('DOMContentLoaded',render);
+ render();
+})();
+</script>
+
 </body></html>

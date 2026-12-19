@@ -1,0 +1,48 @@
+MELOVA STUDIO INSTRUMENTAL — BIBLIOTHÈQUE V1
+================================================
+
+CONTENU
+- index.html : interface MELOVA avec bibliothèque instrumentale V1.
+- _worker.js : Worker d'origine conservé, y compris les routes audio et AUTO CONFIG.
+- LISEZ_MOI_STUDIO_INSTRUMENTAL.txt : cette notice.
+
+FONCTIONS AJOUTÉES
+1. Bibliothèque locale persistante via IndexedDB.
+2. Import d'échantillons audio depuis l'appareil.
+3. Classement par famille instrumentale et style/rythme.
+4. Fiche de provenance/source et confirmation de droits.
+5. Bouton d'ajout direct des pistes instrumentales séparées (batterie, basse,
+   guitare, piano, autres) à la bibliothèque, lorsque le navigateur autorise
+   le téléchargement depuis l'URL fal.ai.
+6. Préécoute, suppression et chargement d'un échantillon dans l'une des
+   trois pistes instrumentales existantes de Studio Pro.
+
+LIMITATION IMPORTANTE — PAS ENCORE UNE BIBLIOTHÈQUE CENTRALE MULTI-UTILISATEURS
+Cette V1 stocke les fichiers dans le navigateur et sur l'appareil qui les ajoute.
+Elle ne synchronise pas les échantillons entre plusieurs utilisateurs, appareils
+ou navigateurs. Elle ne crée pas non plus de banque commerciale partagée.
+Pour le stockage central de production, il faudra configurer un bucket Cloudflare
+R2 et un registre de métadonnées D1, puis ajouter l'authentification et les
+autorisations d'accès. Aucun binding R2/D1 n'est inventé ou déclaré configuré
+dans cette livraison.
+
+DROITS
+N'ajouter que les échantillons dont MELOVA SARL U possède les droits ou une
+autorisation suffisante pour leur conservation et leur réutilisation dans les
+compositions des utilisateurs. La case de confirmation est une protection
+d'interface, pas une vérification juridique automatique.
+
+INSTALLATION
+1. Décompresser le ZIP.
+2. Remplacer index.html dans le dépôt MELOVA RÉA Engine par celui du dossier.
+3. Conserver _worker.js (il est fourni inchangé dans ce ZIP).
+4. Commit/push sur GitHub pour déclencher le déploiement Cloudflare Pages.
+5. Ouvrir l'application dans Chrome et accéder à « Bibliothèque instrumentale ».
+6. Tester l'import d'un échantillon, la préécoute et le chargement dans une piste
+   Studio Pro. Tester aussi l'ajout d'une piste issue de la séparation.
+
+CE QUI N'A PAS ÉTÉ FAIT
+- Aucun déploiement GitHub/Cloudflare n'a été exécuté.
+- Aucun test fal.ai réel ni traitement de chanson n'a été lancé.
+- Aucun stockage central R2/D1 n'est configuré.
+- Le Worker original n'a pas été modifié.

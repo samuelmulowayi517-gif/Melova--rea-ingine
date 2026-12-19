@@ -1,0 +1,7 @@
+MELOVA STUDIO INSTRUMENTAL V1
+- Ajout de la bibliothèque locale IndexedDB.
+- Ajout des métadonnées : nom, famille, style, source.
+- Confirmation explicite des droits de réutilisation.
+- Ajout direct des stems instrumentaux de Demucs si l'URL est accessible en CORS.
+- Chargement d'un échantillon de la bibliothèque dans les pistes instrumentales Studio Pro.
+- _worker.js conservé inchangé : aucune persistance multi-utilisateurs côté serveur n'est prétendue.
