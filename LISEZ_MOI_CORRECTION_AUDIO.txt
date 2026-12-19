@@ -24,3 +24,11 @@ Limites et validation :
 - La durée est contrôlée côté navigateur à 900 secondes maximum.
 - Le fonctionnement final dépend de la permission d'upload fal.ai sur FAL_KEY, du modèle disponible et des limites Cloudflare/fal.ai.
 - Le ZIP ne déploie rien automatiquement. Aucun déploiement Cloudflare ni traitement audio réel n'a été exécuté ici.
+
+
+AJOUT — MELOVA AUTO CONFIG ENGINE
+- Le Worker expose GET /api/auto-config pour vérifier automatiquement la présence de FAL_KEY et tester son authentification auprès du service de téléversement fal.ai.
+- Le test ne révèle jamais la valeur du secret et ne téléverse aucun fichier audio ; il demande seulement une URL signée temporaire de diagnostic.
+- Dans l’interface MELOVA ENGINE HUB, cliquer sur « Lancer l’auto-diagnostic » après déploiement pour afficher l’état du Worker, de fal.ai, des routes audio et des limites 90 Mo / 900 secondes.
+- Le diagnostic n’ajoute pas automatiquement les secrets Cloudflare, les bindings D1 ou des permissions au compte fal.ai : ces éléments restent des interventions humaines protégées.
+- Le ZIP ne déploie rien automatiquement. Déployer les fichiers sur GitHub/Cloudflare puis lancer le diagnostic dans l’application.

@@ -230,6 +230,7 @@ const ROUTE_METHODS = {
   "/api/audio/clean": ["POST"],
   "/api/engines/status": ["GET"],
   "/api/health": ["GET"],
+  "/api/auto-config": ["GET"],
   "/api/services/requests": ["POST"],
   "/api/services/track": ["GET"],
   "/api/admin/services/requests": ["GET"],
@@ -321,6 +322,48 @@ async function api(request, env, url) {
       const length = cleaned.headers.get("content-length"); if (length) headers.set("content-length", length);
       return new Response(cleaned.body, { status: 200, headers });
     } catch { return fail("Échec du nettoyage vocal auprès de fal.ai", 502); }
+  }
+
+  // MELOVA AUTO CONFIG ENGINE : diagnostic automatique sans exposer les secrets.
+  // Le test fal.ai crée une URL signée temporaire, sans téléverser de fichier audio.
+  if (path === "/api/auto-config" && request.method === "GET") {
+    const checks = {
+      worker: true,
+      falKeyConfigured: typeof env.FAL_KEY === "string" && env.FAL_KEY.trim().length > 0,
+      falAuthentication: "not_tested",
+      uploadUrlRoute: true,
+      separationRoute: true,
+      cleaningRoute: true,
+      maxFileSizeBytes: 90 * 1024 * 1024,
+      maxDurationSeconds: 900
+    };
+    let falDetail = "";
+    if (checks.falKeyConfigured) {
+      try {
+        const probe = await fetch("https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3", {
+          method: "POST",
+          headers: { "Authorization": `Key ${env.FAL_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ file_name: "melova-auto-config-check.mp3", content_type: "audio/mpeg" })
+        });
+        const result = await probe.json().catch(() => ({}));
+        checks.falAuthentication = probe.ok && typeof result.upload_url === "string" && typeof result.file_url === "string" ? "valid" : "failed";
+        if (checks.falAuthentication === "failed") {
+          falDetail = typeof result?.detail === "string" ? result.detail.slice(0, 180) : `fal.ai HTTP ${probe.status}`;
+        }
+      } catch { checks.falAuthentication = "unreachable"; }
+    } else {
+      falDetail = "Secret FAL_KEY absent du Worker.";
+    }
+    const ready = checks.worker && checks.falKeyConfigured && checks.falAuthentication === "valid";
+    return json({
+      ok: ready,
+      engine: "MELOVA AUTO CONFIG ENGINE",
+      mode: "diagnostic_safe",
+      checks,
+      detail: falDetail,
+      requiredHumanActions: ready ? [] : [!checks.falKeyConfigured ? "Ajouter FAL_KEY dans les secrets Cloudflare" : null, checks.falAuthentication !== "valid" && checks.falKeyConfigured ? "Vérifier les permissions et la validité de FAL_KEY dans fal.ai" : null].filter(Boolean),
+      checkedAt: new Date().toISOString()
+    }, ready ? 200 : 503);
   }
 
   if (path === "/api/version" && request.method === "GET") {

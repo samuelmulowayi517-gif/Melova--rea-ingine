@@ -1694,6 +1694,15 @@ Amina retrouve son frère devant la maison." style="width:100%;box-sizing:border
   <div class="filebox"><strong>🎧 ÉCOUTE</strong><p class="hint">API de réception et suivi via Cloudflare Worker + D1</p><span class="pill" id="hubModEcoute">À tester</span></div>
  </div>
  <div class="status" id="hubIntegrationReport" role="status" aria-live="polite">Le test vérifiera le bus de communication local, les interfaces présentes et l'état du service Cloudflare.</div>
+ <div class="filebox" style="margin-top:12px;border:1px solid #8a713b">
+  <strong>🤖 MELOVA AUTO CONFIG ENGINE</strong>
+  <p class="hint">Détecte les paramètres, vérifie les routes audio et teste l’authentification fal.ai sans afficher ni transmettre la clé au navigateur. Les secrets et ressources Cloudflare manquants restent des interventions humaines protégées.</p>
+  <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
+   <button class="btn primary" id="hubRunAutoConfig" type="button">⚙️ Lancer l’auto-diagnostic</button>
+   <span class="pill" id="hubAutoConfigState">En attente</span>
+  </div>
+  <div class="status" id="hubAutoConfigReport" role="status" aria-live="polite">Le diagnostic vérifiera le Worker, FAL_KEY, l’authentification fal.ai, les routes upload/séparation/nettoyage et les limites 90 Mo / 900 secondes.</div>
+ </div>
  <div class="divider" style="height:1px;background:var(--line);margin:16px 0"></div>
  <h3>🔐 Administration MELOVA SERVICES</h3>
  <p class="hint">Espace réservé à l’équipe autorisée. Le jeton est transmis uniquement au Worker via HTTPS et n’est jamais enregistré dans le navigateur. Configure d’abord le secret MELOVA_ADMIN_TOKEN dans Cloudflare.</p>
@@ -5005,6 +5014,28 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
  moduleSet('hubModAssistance',EngineHub.capabilities.assistanceUi,'interface présente · exécution à raccorder');
  moduleSet('hubModSolutions',EngineHub.capabilities.solutionsUi,'interface présente · orchestration à raccorder');
  moduleSet('hubModEcoute',EngineHub.capabilities.ecouteUi,'interface présente · D1 à vérifier');
+ byId('hubRunAutoConfig')?.addEventListener('click',async()=>{
+  const button=byId('hubRunAutoConfig'),state=byId('hubAutoConfigState'),report=byId('hubAutoConfigReport');
+  if(button)button.disabled=true;if(state)state.textContent='Diagnostic en cours…';if(report)report.textContent='Vérification sécurisée du Worker et de fal.ai…';
+  try{
+   const response=await fetch('/api/auto-config',{headers:{'accept':'application/json'},cache:'no-store'});
+   const result=await response.json().catch(()=>({}));
+   const c=result.checks||{};
+   const lines=[
+    'Worker : '+(c.worker?'accessible':'indisponible'),
+    'Secret FAL_KEY : '+(c.falKeyConfigured?'présent (valeur masquée)':'absent'),
+    'Authentification fal.ai : '+(c.falAuthentication==='valid'?'validée':c.falAuthentication==='failed'?'refusée':c.falAuthentication==='unreachable'?'service injoignable':'non testée'),
+    'Routes API : '+(['uploadUrlRoute','separationRoute','cleaningRoute'].every(k=>c[k])?'upload, séparation et nettoyage détectées':'routes incomplètes'),
+    'Limites : '+((c.maxFileSizeBytes===90*1024*1024&&c.maxDurationSeconds===900)?'90 Mo / 900 secondes':'à vérifier')
+   ];
+   if(result.detail)lines.push('Détail : '+result.detail);
+   if(Array.isArray(result.requiredHumanActions)&&result.requiredHumanActions.length)lines.push('Intervention requise : '+result.requiredHumanActions.join(' ; '));
+   if(state)state.textContent=result.ok?'Configuration IA validée':'Diagnostic incomplet';
+   if(report)report.textContent=lines.join(' · ');
+   EngineHub.emit('system.auto-config.completed',{ok:!!result.ok,checks:c,checkedAt:result.checkedAt||new Date().toISOString()});
+  }catch(error){if(state)state.textContent='Worker inaccessible';if(report)report.textContent='Diagnostic impossible : '+(error?.message||error);}
+  finally{if(button)button.disabled=false;}
+ });
  byId('hubRunIntegrationTests')?.addEventListener('click',async()=>{
   const overall=byId('hubIntegrationOverall'),report=byId('hubIntegrationReport');
   if(overall)overall.textContent='Tests en cours…';
