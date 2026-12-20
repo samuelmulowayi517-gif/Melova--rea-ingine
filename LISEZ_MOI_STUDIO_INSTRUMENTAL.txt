@@ -53,3 +53,9 @@ MISE À JOUR UI — RACCOURCI STUDIO
 - Le raccourci ouvre directement la Bibliothèque instrumentale.
 - La page d'accueil affiche désormais « Tes idées. Ton œuvre. ».
 - La bibliothèque distingue l'ajout de fichiers depuis l'appareil et l'enregistrement de pistes issues d'une extraction MELOVA.
+
+
+MISE À JOUR — CLAVIER « JOUER LES INSTRUMENTS »
+- Le bouton « ✕ Annuler » est placé à côté de « Arrêter les notes ».
+- Il coupe immédiatement toutes les notes actives du clavier virtuel et affiche « Lecture annulée ».
+- L’annulation de l’enregistrement du Recorder reste disponible séparément.

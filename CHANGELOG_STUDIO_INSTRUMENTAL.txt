@@ -17,3 +17,9 @@ MELOVA STUDIO INSTRUMENTAL V1
 - Ajout de Recorder via microphone et MediaRecorder ; l’enregistrement est ajouté à la bibliothèque IndexedDB locale après confirmation des droits.
 - Conservation de l’import audio existant et du chargement des échantillons dans Studio Pro.
 - Limite : le clavier utilise une synthèse simple, pas encore une banque d’instruments acoustiques réalistes ; bibliothèque toujours locale à l’appareil.
+
+
+CORRECTION — COMMANDE JOUER LES INSTRUMENTS
+- Ajout du bouton « ✕ Annuler » à côté de « Arrêter les notes ».
+- Annuler coupe immédiatement toutes les notes actuellement actives et affiche un état distinct.
+- Le bouton Annuler du Recorder reste indépendant et conserve sa fonction d’annulation de prise.

@@ -862,7 +862,7 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
   <div id="milVirtualKeyboard" class="row" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">
    <button class="btn secondary mil-key" data-note="60" type="button">C</button><button class="btn secondary mil-key" data-note="62" type="button">D</button><button class="btn secondary mil-key" data-note="64" type="button">E</button><button class="btn secondary mil-key" data-note="65" type="button">F</button><button class="btn secondary mil-key" data-note="67" type="button">G</button><button class="btn secondary mil-key" data-note="69" type="button">A</button><button class="btn secondary mil-key" data-note="71" type="button">B</button><button class="btn secondary mil-key" data-note="72" type="button">C5</button>
   </div>
-  <div class="row"><button class="btn secondary" id="milStopNotes" type="button">■ Arrêter les notes</button></div>
+  <div class="row"><button class="btn secondary" id="milStopNotes" type="button">■ Arrêter les notes</button><button class="btn secondary" id="milCancelNotes" type="button">✕ Annuler</button></div>
   <div class="status" id="milPlayStatus" role="status">Prêt à jouer. Le son démarre au premier toucher.</div>
  </div>
  <div class="grid" style="margin-top:10px">
@@ -5216,13 +5216,14 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
   try{const ctx=getAudioContext();if(activeNotes.has(midi))return;const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='triangle';osc.frequency.value=440*Math.pow(2,(midi-69)/12);gain.gain.setValueAtTime(0.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.18,ctx.currentTime+.025);osc.connect(gain);gain.connect(ctx.destination);osc.start();activeNotes.set(midi,{osc,gain});$('milPlayStatus').textContent='Lecture — note MIDI '+midi+'.';}catch(e){$('milPlayStatus').textContent=e.message;}
  }
  function noteOff(midi){const item=activeNotes.get(midi);if(!item)return;try{const t=getAudioContext().currentTime;item.gain.gain.cancelScheduledValues(t);item.gain.gain.setTargetAtTime(.0001,t,.04);item.osc.stop(t+.2);}catch(_){}activeNotes.delete(midi);}
- function stopNotes(){[...activeNotes.keys()].forEach(noteOff);$('milPlayStatus').textContent='Lecture arrêtée.';}
+ function stopNotes(message='Lecture arrêtée.'){[...activeNotes.keys()].forEach(noteOff);$('milPlayStatus').textContent=message;}
  document.querySelectorAll('.mil-key').forEach(key=>{
   const n=Number(key.dataset.note);
   key.addEventListener('pointerdown',e=>{e.preventDefault();key.setPointerCapture?.(e.pointerId);noteOn(n);});
   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>key.addEventListener(ev,()=>noteOff(n)));
  });
- $('milStopNotes')?.addEventListener('click',stopNotes);
+ $('milStopNotes')?.addEventListener('click',()=>stopNotes('Lecture arrêtée.'));
+ $('milCancelNotes')?.addEventListener('click',()=>stopNotes('Lecture annulée. Toutes les notes actives ont été coupées.'));
  $('milChooseFile')?.addEventListener('click',()=>$('milSampleFile')?.click());
  $('milSampleFile')?.addEventListener('change',()=>{
   const file=$('milSampleFile').files?.[0];if(file)$('milStatus').textContent='Fichier sélectionné : '+file.name+'. Confirme les droits puis enregistre-le dans la bibliothèque.';
