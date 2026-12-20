@@ -59,3 +59,12 @@ MISE À JOUR — CLAVIER « JOUER LES INSTRUMENTS »
 - Le bouton « ✕ Annuler » est placé à côté de « Arrêter les notes ».
 - Il coupe immédiatement toutes les notes actives du clavier virtuel et affiche « Lecture annulée ».
 - L’annulation de l’enregistrement du Recorder reste disponible séparément.
+
+
+CORRECTION — SOLFEGE AUDIBLE
+- Les boutons Do, Do#/Reb, Re, Re#/Mib, Mi, Fa, Fa#/Solb, Sol, Sol#/Lab, La, La#/Sib et Si jouent maintenant une note immédiatement au toucher.
+- Synthese sonore locale via Web Audio API (oscillateur triangle), sans appel FAL AI ni envoi de fichier.
+- La selection des notes pour l'analyse de gamme est conservee.
+- Le son est active au toucher/clic, ce qui respecte les restrictions d'activation audio des navigateurs mobiles.
+- « Annuler / Effacer » coupe aussi les notes de solfege encore actives.
+- Verification syntaxique JavaScript : reussie avec node --check.
