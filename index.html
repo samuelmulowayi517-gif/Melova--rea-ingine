@@ -856,7 +856,7 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
   <p class="hint">Sélectionne plusieurs notes. Tu peux aussi cliquer sur les notes du clavier virtuel de la gestion des instruments puis les reporter ici.</p>
   <div id="melSolfegeNoteButtons" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(66px,1fr));gap:7px;margin-top:10px"></div>
   <div class="filebox" style="margin-top:10px">
-   <strong>Gamme de référence — DO MAJEUR</strong>
+   <strong>Gamme de référence — DO MAJEUR (raccourci)</strong>
    <p class="hint">Sélection directe de la gamme complète, sans devoir saisir les notes une par une.</p>
    <div class="row">
     <button class="btn" id="melSolfegeDoMajor" type="button">🎼 Charger DO majeur</button>
@@ -864,6 +864,15 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
    </div>
    <div class="hint" style="margin-top:8px">Notes : DO · RÉ · MI · FA · SOL · LA · SI · DO</div>
    <div class="hint">Accords : DO (C) · RÉ mineur (Dm) · MI mineur (Em) · FA (F) · SOL (G) · LA mineur (Am) · SI diminué (Bdim)</div>
+  </div>
+  <div class="filebox" style="margin-top:12px">
+   <strong>Gamme et tonalité à appliquer aux instruments</strong>
+   <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">
+    <label>Note fondamentale <select id="melScaleRoot" class="input"><option value="0">DO</option><option value="1">DO♯ / RÉ♭</option><option value="2">RÉ</option><option value="3">MI♭</option><option value="4">MI</option><option value="5">FA</option><option value="6">FA♯ / SOL♭</option><option value="7">SOL</option><option value="8">LA♭</option><option value="9">LA</option><option value="10">SI♭</option><option value="11">SI</option></select></label>
+    <label>Type de gamme <select id="melScaleType" class="input"><option value="majeur">Majeur</option><option value="mineur naturel">Mineur naturel</option><option value="mineur harmonique">Mineur harmonique</option><option value="mineur mélodique">Mineur mélodique (ascendant)</option></select></label>
+   </div>
+   <div class="row" style="margin-top:8px"><button class="btn" id="melScaleApply" type="button">✓ Appliquer aux instruments</button><button class="btn secondary" id="melScalePlay" type="button">▶ Écouter la gamme</button></div>
+   <p class="hint" id="melScaleSyncStatus">Choisis une tonalité : elle sera transmise à Studio Pro et à la gestion instrumentale.</p>
   </div>
   <div class="row" style="margin-top:10px"><button class="btn" id="melSolfegeAnalyzeManual" type="button">🔎 Trouver la gamme</button><button class="btn secondary" id="melSolfegeClear" type="button">↶ Annuler / Effacer</button></div>
   <div class="hint" id="melSolfegeSelectedNotes" aria-live="polite">Aucune note sélectionnée.</div>
@@ -888,6 +897,14 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
 </section>
 <section class="card" id="melovaInstrumentLibrary" style="margin-top:16px;border:1px solid var(--gold)">
  <div class="percussion-head"><h2>🎼 MELOVA — Bibliothèque instrumentale</h2><span class="pill">V1 · stockage local</span></div>
+ <div class="filebox" id="melInstrumentScaleBanner" style="margin:10px 0">
+  <strong>🎼 Tonalité active des instruments</strong>
+  <div id="melInstrumentScaleValue" class="hint">Aucune gamme synchronisée. Applique une gamme depuis MELOVA SOLFÈGE INTELLIGENT.</div>
+ </div>
+ <script>
+  window.addEventListener('melova:scale-detected',e=>{const s=e.detail||{};const el=document.getElementById('melInstrumentScaleValue');if(el)el.textContent=(s.key||'')+' '+(s.scale||'')+' · Notes autorisées comme référence : '+(s.notes||[]).join(' · ');});
+  try{const s=window.MELOVA_ACTIVE_SCALE;if(s){const el=document.getElementById('melInstrumentScaleValue');if(el)el.textContent=s.key+' '+s.scale+' · '+s.notes.join(' · ');}}catch(e){}
+ </script>
  <p>Joue directement avec le clavier virtuel, importe des instruments depuis ton appareil ou enregistre une source audio avec Recorder. Tu peux aussi conserver ici les pistes obtenues après extraction MELOVA (batterie, basse, guitare, piano et autres instruments). Classe, préécoute et réutilise les échantillons autorisés dans tes compositions.</p>
  <div class="grid">
   <div class="filebox"><label for="milSampleName">Nom de l’échantillon</label><input id="milSampleName" type="text" maxlength="100" placeholder="Ex. Piano doux — MARIA" style="width:100%;padding:9px"/></div>
@@ -5345,6 +5362,7 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
   'majeur':[0,2,4,5,7,9,11],
   'mineur naturel':[0,2,3,5,7,8,10],
   'mineur harmonique':[0,2,3,5,7,8,11],
+  'mineur mélodique':[0,2,3,5,7,9,11],
   'pentatonique majeur':[0,2,4,7,9],
   'pentatonique mineur':[0,3,5,7,10]
  };
@@ -5393,12 +5411,28 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
  async function analyzeAudio(){if(!audioFile)return;abort=false;$('melSolfegeAnalyzeAudio').disabled=true;$('melSolfegeCancelAudio').disabled=false;$('melSolfegeStatus').textContent='Lecture et analyse du fichier…';let ctx;try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw new Error('Web Audio API non disponible dans ce navigateur.');ctx=new Ctx();const data=await audioFile.arrayBuffer();if(abort)throw new Error('Analyse annulée.');const buffer=await ctx.decodeAudioData(data);const sr=22050,ratio=buffer.sampleRate/sr,mono=new Float32Array(Math.floor(buffer.length/ratio));const channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i));for(let i=0;i<mono.length;i++){const ix=Math.floor(i*ratio);let v=0;for(const ch of channels)v+=ch[ix]||0;mono[i]=v/channels.length;}const N=4096,hop=11025,re=new Float32Array(N),im=new Float32Array(N),chroma=new Float64Array(12);let frames=0;for(let start=0;start+N<mono.length;start+=hop){if(abort)throw new Error('Analyse annulée.');re.fill(0);im.fill(0);let energy=0;for(let j=0;j<N;j++){const v=mono[start+j];energy+=v*v;re[j]=v*(0.5-0.5*Math.cos(2*Math.PI*j/(N-1)));}if(energy/N<0.000002)continue;fft(re,im);for(let midi=40;midi<=88;midi++){const f=440*Math.pow(2,(midi-69)/12);let sum=0;for(let h=1;h<=3;h++){const bin=Math.round(f*h*N/sr);if(bin>1&&bin<N/2-1){const mag=Math.hypot(re[bin-1],im[bin-1])+Math.hypot(re[bin],im[bin])+Math.hypot(re[bin+1],im[bin+1]);sum+=mag/h;}}chroma[((midi%12)+12)%12]+=sum;}frames++;if(frames%30===0)$('melSolfegeStatus').textContent='Analyse en cours… '+Math.min(99,Math.round(start/Math.max(1,mono.length-N)*100))+' %';}
  if(!frames)throw new Error('Aucun contenu sonore exploitable détecté.');const found=detectKey(chroma),root=found.best.root,mode=found.best.mode,steps=mode==='majeur'?scales['majeur']:scales['mineur naturel'];const sorted=[...chroma].map((v,i)=>({i,v})).sort((a,b)=>b.v-a.v);const scalePitches=steps.map(x=>(root+x)%12);const result={key:short[root],scale:mode,notes:scalePitches.map(x=>short[x]),detail:'Analyse spectrale sur '+frames+' fenêtres. Notes dominantes détectées : '+sorted.slice(0,5).map(x=>short[x.i]).join(', ')+'. Indice de distinction entre les deux meilleures tonalités : '+(found.margin*100).toFixed(1)+' % (indicateur interne, pas une probabilité certifiée).'};renderResult(result,'analyse audio');$('melSolfegeStatus').textContent='Analyse terminée. Vérifie la proposition à l’oreille et avec les accords du morceau.';
  }catch(err){$('melSolfegeStatus').textContent=err.message||'Erreur pendant l’analyse.';}finally{if(ctx)try{await ctx.close();}catch{}$('melSolfegeAnalyzeAudio').disabled=!audioFile;$('melSolfegeCancelAudio').disabled=true;}}
+ function buildSelectedScale(){
+  const root=Number($('melScaleRoot').value),type=$('melScaleType').value,steps=scales[type]||scales['majeur'];
+  const rootName=short[root],notes=steps.map(x=>short[(root+x)%12]);
+  return {key:rootName,scale:type,notes,root,steps,detail:'Gamme '+rootName+' '+type+'. Les instruments utilisent ces classes de notes comme référence.'};
+ }
+ function applyScaleToInstruments(result){
+  const payload={key:result.key,scale:result.scale,notes:result.notes,root:result.root??short.indexOf(result.key),steps:result.steps||scales[result.scale]||[],source:'melova-solfege-intelligent',updatedAt:new Date().toISOString(),transpositionAware:true};
+  window.MELOVA_ACTIVE_SCALE=payload;
+  document.documentElement.dataset.melovaScale=(payload.key+'-'+payload.scale).toLowerCase().replace(/[^a-z0-9-]/g,'-');
+  try{if(window.MELOVA_PROJECT&&typeof window.MELOVA_PROJECT.set==='function')window.MELOVA_PROJECT.set('detectedScale',payload,'solfege');}catch(e){}
+  window.dispatchEvent(new CustomEvent('melova:scale-detected',{detail:payload}));
+  $('melScaleSyncStatus').textContent='✓ '+payload.key+' '+payload.scale+' transmis à Studio Pro et à la gestion instrumentale. Les notes de la gamme sont la référence harmonique.';
+  return payload;
+ }
  const doMajorResult={key:'Do',scale:'majeur',notes:['Do','Ré','Mi','Fa','Sol','La','Si'],detail:'Gamme de référence chargée : 7 notes naturelles, sans dièses ni bémols. Accords diatoniques : C, Dm, Em, F, G, Am et Bdim.'};
  $('melSolfegeDoMajor').addEventListener('click',()=>{selected=new Set([0,2,4,5,7,9,11]);buttons.querySelectorAll('button').forEach(b=>{const active=selected.has(Number(b.dataset.pitch));b.classList.toggle('primary',active);b.setAttribute('aria-pressed',String(active));});$('melSolfegeSelectedNotes').textContent='Notes choisies : Do · Ré · Mi · Fa · Sol · La · Si';renderResult(doMajorResult,'gamme de référence sélectionnée');$('melSolfegeStatus').textContent='DO majeur chargé. Tu peux écouter les notes ou transmettre la gamme à Studio Pro.';});
  $('melSolfegeDoMajorPlay').addEventListener('click',async()=>{stopSolfegeSound();for(const pitch of [0,2,4,5,7,9,11,12]){await playSolfegeNote(pitch);await new Promise(resolve=>setTimeout(resolve,430));}});
+ $('melScaleApply').addEventListener('click',()=>{const result=buildSelectedScale();renderResult(result,'sélection manuelle');applyScaleToInstruments(result);$('melSolfegeStatus').textContent='Tonalité appliquée. Les instruments peuvent suivre la gamme sélectionnée.';});
+ $('melScalePlay').addEventListener('click',async()=>{const result=buildSelectedScale();stopSolfegeSound();const root=result.root;for(const step of result.steps.concat([12])){await playSolfegeNote(root+step);await new Promise(resolve=>setTimeout(resolve,430));}});
  $('melSolfegeAnalyzeManual').addEventListener('click',manualAnalyze);$('melSolfegeClear').addEventListener('click',()=>{stopSolfegeSound();selected.clear();buttons.querySelectorAll('button').forEach(b=>{b.classList.remove('primary');b.setAttribute('aria-pressed','false');});$('melSolfegeSelectedNotes').textContent='Aucune note sélectionnée.';$('melSolfegeKeyResult').textContent='La tonalité et la gamme détectées apparaîtront ici.';$('melSolfegeScaleNotes').replaceChildren();$('melSolfegeChords').textContent='';$('melSolfegeConfidence').textContent='';$('melSolfegeUseInStudio').disabled=true;lastResult=null;$('melSolfegeStatus').textContent='Sélection effacée.';});
  $('melSolfegeAudio').addEventListener('change',e=>{audioFile=e.target.files?.[0]||null;$('melSolfegeFileName').textContent=audioFile?audioFile.name+' · '+(audioFile.size/1048576).toFixed(1)+' Mo':'Aucun fichier importé.';$('melSolfegeAnalyzeAudio').disabled=!audioFile;});$('melSolfegeAnalyzeAudio').addEventListener('click',analyzeAudio);$('melSolfegeCancelAudio').addEventListener('click',()=>{abort=true;$('melSolfegeStatus').textContent='Annulation demandée…';});
- $('melSolfegeUseInStudio').addEventListener('click',()=>{if(!lastResult)return;const payload={key:lastResult.key,scale:lastResult.scale,notes:lastResult.notes,source:'melova-solfege-intelligent',updatedAt:new Date().toISOString()};try{if(window.MELOVA_PROJECT&&typeof window.MELOVA_PROJECT.set==='function')window.MELOVA_PROJECT.set('detectedScale',payload,'solfege');window.dispatchEvent(new CustomEvent('melova:scale-detected',{detail:payload}));$('melSolfegeStatus').textContent='Gamme transmise à l’espace projet MELOVA. Les modules qui écoutent l’événement melova:scale-detected peuvent la récupérer.';}catch(e){$('melSolfegeStatus').textContent='Gamme calculée ; liaison au projet indisponible dans cette version.';}});
+ $('melSolfegeUseInStudio').addEventListener('click',()=>{if(!lastResult)return;const payload=applyScaleToInstruments(lastResult);try{$('melSolfegeStatus').textContent='Gamme transmise à l’espace projet MELOVA. Les modules qui écoutent l’événement melova:scale-detected peuvent la récupérer.';}catch(e){$('melSolfegeStatus').textContent='Gamme calculée ; liaison au projet indisponible dans cette version.';}});
 })();
 </script>
 

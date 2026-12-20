@@ -32,3 +32,10 @@ CORRECTION — SOLFEGE AUDIBLE
 - Le son est active au toucher/clic, ce qui respecte les restrictions d'activation audio des navigateurs mobiles.
 - « Annuler / Effacer » coupe aussi les notes de solfege encore actives.
 - Verification syntaxique JavaScript : reussie avec node --check.
+
+
+V3 — GAMMES MAJEURES ET MINEURES
+- Ajout du choix de la fondamentale et des gammes majeure, mineure naturelle, harmonique et mélodique ascendante.
+- Écoute de la gamme sélectionnée et transmission via l’événement melova:scale-detected.
+- Publication de la tonalité active dans MELOVA_ACTIVE_SCALE et MELOVA_PROJECT lorsque disponible.
+- Ajout d’un indicateur de tonalité synchronisée dans la bibliothèque instrumentale.
