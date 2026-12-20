@@ -805,6 +805,18 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
 <div aria-live="polite" class="status" id="smartAnalysisResult" role="status">Charge une voix ou une chanson, puis lance l’analyse. Tu pourras modifier toutes les propositions.</div>
 </div>
 </div>
+<div class="filebox" id="styleInstrumentLibraryPanel" style="margin:12px 0;border-color:var(--green,#6eaa8b)">
+<strong>🔗 Bibliothèque centrale — Gestion instruments</strong>
+<p class="hint">Cette rubrique puise dans les échantillons réellement enregistrés dans « Gestion des instruments ». Le style choisi filtre les instruments associés ; aucune seconde bibliothèque n’est créée.</p>
+<div class="row" style="align-items:end">
+ <div class="filebox"><label for="styleLibraryFilter">Style musical</label><select id="styleLibraryFilter" style="width:100%;padding:9px"><option value="__all">Tous les styles</option><option>Polyvalent</option><option>Pop</option><option>Pop romantique</option><option>Rumba congolaise</option><option>Soukous</option><option>Ndombolo</option><option>Gospel</option><option>Afrobeat</option><option>Amapiano</option><option>Kompa</option><option>Zouk</option><option>Jazz</option><option>Reggae</option><option>Hip-hop</option></select></div>
+ <button class="btn secondary" id="styleLibraryRefresh" type="button">↻ Actualiser</button>
+</div>
+<div class="status" id="styleLibraryStatus" role="status">Lecture de la bibliothèque centrale…</div>
+<div id="styleLibraryItems" class="grid"></div>
+<div class="row"><button class="btn" id="styleLibraryApply" type="button">✓ Utiliser les instruments sélectionnés</button><button class="btn secondary" id="styleLibraryClear" type="button">Effacer la sélection</button></div>
+<p class="hint" id="styleLibrarySelectionStatus">Aucun échantillon sélectionné.</p>
+</div>
 <div class="choices" id="instrumentChoices"></div><button class="btn" id="saveChoices">Enregistrer ma sélection</button>
 <div class="status" id="choiceStatus"></div>
 <div aria-labelledby="percussionTitle" class="percussion-panel" id="percussionPanel">
@@ -5235,7 +5247,7 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
    fileName:file.name||name+'.audio',mimeType:file.type||'audio/mpeg',size:file.size,blob:file,
    rightsConfirmed:true,createdAt:new Date().toISOString()
   };
-  await put(item);await render();return item;
+  await put(item);await render();window.dispatchEvent(new CustomEvent('melova:instrument-library-updated'));return item;
  }
  async function render(){
   const host=$('milList');if(!host)return;
@@ -5260,7 +5272,7 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
      $('studioInstrumentStatus').textContent='Échantillon « '+item.name+' » chargé depuis la bibliothèque dans la piste '+n+'.';
     });
     const del=document.createElement('button');del.type='button';del.className='btn secondary';del.textContent='Supprimer';
-    del.addEventListener('click',async()=>{if(!confirm('Supprimer cet échantillon de cette bibliothèque locale ?'))return;await remove(item.id);render();});
+    del.addEventListener('click',async()=>{if(!confirm('Supprimer cet échantillon de cette bibliothèque locale ?'))return;await remove(item.id);render();window.dispatchEvent(new CustomEvent('melova:instrument-library-updated'));});
     controls.append(lane,use,del);card.append(title,meta,player,controls);host.append(card);
    }
   }catch(e){$('milStatus').textContent='Bibliothèque indisponible : '+e.message;}
@@ -5342,9 +5354,54 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
   }catch(e){$('milStatus').textContent='Enregistrement impossible : '+e.message;}
  });
  $('milRefresh')?.addEventListener('click',render);
- window.MelovaInstrumentLibrary={importRemoteStem,refresh:render};
+ window.MelovaInstrumentLibrary={importRemoteStem,refresh:render,list:all};
  document.addEventListener('DOMContentLoaded',render);
  render();
+})();
+</script>
+<script>
+/* PONT ENTRE « GESTION INSTRUMENTS » ET « INSTRUMENTS ET STYLES ».
+   La source de vérité reste l'IndexedDB de Gestion instruments. */
+(()=>{
+ const $=id=>document.getElementById(id);
+ const selectedIds=new Set();
+ const familyNames={piano:'Piano / clavier',guitar:'Guitare',bass:'Basse',drums:'Batterie / percussions',strings:'Cordes',brass:'Cuivres',synth:'Synthétiseur',other:'Autres instruments'};
+ const safe=v=>String(v||'').replace(/[<>]/g,'');
+ let libraryItems=[];
+ function matchesStyle(item,style){return style==='__all'||!style||item.style===style||item.style==='Polyvalent';}
+ function render(){
+  const host=$('styleLibraryItems'),filter=$('styleLibraryFilter');if(!host)return;
+  host.replaceChildren();
+  const style=filter?.value||'__all',items=libraryItems.filter(x=>matchesStyle(x,style));
+  $('styleLibraryStatus').textContent=libraryItems.length
+   ? libraryItems.length+' échantillon(s) dans Gestion instruments · '+items.length+' correspondant(s) au filtre « '+(style==='__all'?'Tous les styles':style)+' ».'
+   : 'La bibliothèque centrale est vide. Ajoute ou enregistre d’abord des instruments dans la rubrique Gestion instruments.';
+  if(!items.length){const p=document.createElement('p');p.className='hint';p.textContent=libraryItems.length?'Aucun échantillon associé à ce style. Choisis « Tous les styles » ou ajoute un échantillon compatible dans Gestion instruments.':'Aucun instrument audio disponible pour le moment.';host.append(p);}
+  items.forEach(item=>{
+   const card=document.createElement('label');card.className='filebox';card.style.display='flex';card.style.gap='9px';card.style.alignItems='flex-start';
+   const cb=document.createElement('input');cb.type='checkbox';cb.checked=selectedIds.has(item.id);cb.addEventListener('change',()=>{cb.checked?selectedIds.add(item.id):selectedIds.delete(item.id);updateSelection();});
+   const info=document.createElement('span');info.innerHTML='<strong></strong><br><span class="hint"></span>';
+   info.querySelector('strong').textContent=safe(item.name);
+   info.querySelector('.hint').textContent=(familyNames[item.instrumentType]||item.instrumentType||'Instrument')+' · '+safe(item.style||'Polyvalent')+' · '+Math.round((item.size||0)/1024)+' Ko';
+   card.append(cb,info);host.append(card);
+  });
+  updateSelection();
+ }
+ function updateSelection(){const names=libraryItems.filter(x=>selectedIds.has(x.id)).map(x=>x.name);$('styleLibrarySelectionStatus').textContent=names.length?'Sélection : '+names.join(' · '):'Aucun échantillon sélectionné.';}
+ async function refresh(){try{if(!window.MelovaInstrumentLibrary?.list)throw new Error('Gestion instruments ne répond pas encore. Actualise après le chargement de la page.');libraryItems=await window.MelovaInstrumentLibrary.list();render();}catch(e){$('styleLibraryStatus').textContent='Bibliothèque indisponible : '+e.message;}}
+ $('styleLibraryFilter')?.addEventListener('change',render);
+ $('styleLibraryRefresh')?.addEventListener('click',refresh);
+ $('styleLibraryClear')?.addEventListener('click',()=>{selectedIds.clear();render();});
+ $('styleLibraryApply')?.addEventListener('click',()=>{
+  const chosen=libraryItems.filter(x=>selectedIds.has(x.id));
+  if(!chosen.length){$('styleLibrarySelectionStatus').textContent='Sélectionne au moins un échantillon de la bibliothèque.';return;}
+  const names=chosen.map(x=>x.name);
+  if(typeof selected!=='undefined'&&selected.instruments){selected.instruments=[...new Set([...selected.instruments,...names])];if(typeof renderChoices==='function')renderChoices('instruments');}
+  window.melovaStyleInstrumentSelection=chosen.map(x=>({id:x.id,name:x.name,instrumentType:x.instrumentType,style:x.style,fileName:x.fileName}));
+  $('styleLibrarySelectionStatus').textContent='✓ '+names.length+' instrument(s) de la bibliothèque centrale ajouté(s) à la sélection de style. Les échantillons restent gérés dans Gestion instruments.';
+ });
+ $('orchStyle')?.addEventListener('change',()=>{const f=$('styleLibraryFilter');if(f){const opt=[...f.options].find(o=>o.value===$('orchStyle').value);if(opt){f.value=opt.value;render();}}});
+ window.addEventListener('melova:instrument-library-updated',refresh);refresh();
 })();
 </script>
 
