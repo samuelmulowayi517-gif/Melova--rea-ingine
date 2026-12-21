@@ -1,12 +1,11 @@
 # MELOVA RÉA ENGINE — API unifiée corrigée
 
-Version : `unified-v2`
+Version : `unified-v3`
 
 ## Contenu
 - `src/index.js` : Cloudflare Worker.
 - `wrangler.toml` : configuration minimale de déploiement.
-- Routes audio d'upload, séparation Demucs et suivi de tâche fal.ai.
-- Diagnostic en lecture seule pour MELOVA AUTO CONFIG ENGINE.
+- Routes d’upload audio, séparation fal.ai/Demucs, suivi de tâche et diagnostic en lecture seule pour MELOVA AUTO CONFIG ENGINE.
 
 ## Routes
 - `GET /health`
@@ -18,46 +17,27 @@ Version : `unified-v2`
 - `GET /api/audio/separate/status?status_url=...`
 - `GET /api/audio/separate/status?response_url=...`
 
-## Secrets et variables Cloudflare
-Configurer dans les secrets/variables du Worker :
-- `FAL_KEY` : secret obligatoire, ne jamais l'inscrire dans le code.
-- `FAL_MODEL_ID` : variable facultative, valeur par défaut `fal-ai/demucs`.
-- `ALLOWED_ORIGIN` : variable à configurer pour l'utilisation depuis le navigateur, exactement `https://melova-progression-30.pages.dev`. Sans cette variable, les requêtes navigateur sont refusées et aucun CORS générique `*` n'est émis.
-
-Le diagnostic ne révèle jamais la valeur de `FAL_KEY` et ne tente pas de modifier les secrets.
+## Configuration Cloudflare
+- Ajouter `FAL_KEY` comme **Secret** du Worker (jamais dans le code, GitHub ou le ZIP).
+- `FAL_MODEL_ID` est facultatif, valeur par défaut : `fal-ai/demucs`.
+- Ajouter `ALLOWED_ORIGIN` comme variable avec la valeur exacte `https://melova-progression-30.pages.dev`.
+- Sans `ALLOWED_ORIGIN`, les requêtes navigateur sont refusées. Aucun CORS générique `*` n’est activé.
 
 ## Flux de séparation
-1. Le client demande une URL d'upload avec `POST /api/audio/upload-url`.
-2. Le client envoie les octets audio vers `upload_url` en utilisant les en-têtes retournés.
-3. Le client transmet `file_url` à `POST /api/audio/separate` (le Worker accepte aussi `audio_url`).
-4. Une réponse `state: queued` fournit `status_url` et `response_url`.
-5. Le client interroge `status_url` jusqu'à `COMPLETED`, puis appelle le statut avec `response_url` pour récupérer les pistes.
-
-Une réponse `state: completed` peut aussi être retournée directement si le fournisseur livre immédiatement les pistes.
+1. `POST /api/audio/upload-url` avec `file_name`, `content_type`, `file_size`.
+2. Envoyer les octets audio vers l’`upload_url` retournée avec les en-têtes fournis.
+3. `POST /api/audio/separate` avec `file_url` (ou `audio_url`).
+4. Si l’état est `queued`, interroger `status_url` jusqu’à la fin.
+5. Appeler le statut avec `response_url` pour récupérer les pistes.
 
 ## Déploiement
-Depuis la racine du projet :
-```bash
-npx wrangler deploy
-```
+Depuis la racine : `npx wrangler deploy`. Tester ensuite `/health`, `/api/version`, `/api/autoconfig/diagnostics` et `/api/engines/status`.
 
-Après déploiement, vérifier :
-```text
-GET https://<worker-domain>/health
-GET https://<worker-domain>/api/autoconfig/diagnostics
-GET https://<worker-domain>/api/engines/status
-```
+## Sécurité et limites
+- Le diagnostic est en lecture seule : il vérifie la présence des paramètres et les routes déclarées, mais ne valide pas la clé auprès de fal.ai.
+- CORS n’est **pas** une authentification. Avant ouverture publique, configurer une authentification applicative, des limites de débit et des règles WAF Cloudflare.
+- Les appels audio peuvent consommer des crédits fal.ai. Aucun secret n’est créé ou modifié automatiquement.
+- Le raccordement dans l’interface Progression 30 et le déploiement effectif du Worker ne sont pas réalisés par cette archive.
 
-## Limites connues
-- Le diagnostic est une première brique en lecture seule : il vérifie la présence des paramètres et la déclaration des routes, mais ne teste pas la validité du secret auprès de fal.ai.
-- Le contrôle CORS limite les appels navigateur à `ALLOWED_ORIGIN`. Il ne remplace pas une authentification serveur, une limitation de débit ou les règles WAF Cloudflare : configure ces protections avant d'ouvrir le traitement payant au public.
-- Aucun secret n'est créé ou modifié automatiquement.
-- Les tests de traitement audio réels doivent être effectués avec un fichier de test et peuvent consommer des crédits fal.ai. Le Worker envoie `X-Fal-Store-IO: 0` pour désactiver la conservation du payload dans l'historique des requêtes fal.ai ; cela ne supprime pas les fichiers du CDN, qui peuvent rester accessibles par URL selon les règles de rétention du compte.
-- Le déploiement sur Cloudflare et le branchement côté interface Progression 30 restent à effectuer et à valider.
-
-## Sécurité avant ouverture publique
-- Ne jamais placer `FAL_KEY` dans Progression 30, GitHub ou un fichier ZIP public.
-- Configurer `ALLOWED_ORIGIN` avec l'origine exacte du site.
-- Activer une règle de limitation de débit / WAF Cloudflare sur `/api/audio/upload-url` et `/api/audio/separate`.
-- Ne pas considérer le contrôle CORS comme une authentification : les appels serveur à serveur peuvent omettre l'en-tête `Origin`.
-- Les routes `/api/audio/*` peuvent consommer des crédits fal.ai. Ne pas les exposer publiquement avant d'avoir mis en place ces protections.
+## Intégration Progression 30
+Le ZIP contenant le code source de MELOVA Progression 30 est nécessaire pour raccorder les appels API dans l’interface et préserver les composants existants. Cette archive contient uniquement le Worker RÉA ENGINE.

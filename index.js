@@ -12,6 +12,7 @@ const JSON_HEADERS = {
   "cache-control": "no-store"
 };
 const DEFAULT_MODEL = "fal-ai/demucs";
+const API_VERSION = "unified-v3";
 const MAX_FILE_SIZE = 90 * 1024 * 1024;
 const STEMS = ["vocals", "drums", "bass", "other", "guitar", "piano"];
 const ROUTES = {
@@ -302,7 +303,7 @@ function diagnostics(env) {
   };
   const warnings = [];
   if (!checks.falKeyPresent) warnings.push("Ajouter FAL_KEY comme secret Cloudflare Worker.");
-  if (!checks.allowedOriginConfigured) warnings.push("ALLOWED_ORIGIN absent : CORS utilise actuellement *.");
+  if (!checks.allowedOriginConfigured) warnings.push("ALLOWED_ORIGIN absent : les appels navigateur sont refusés (aucune origine CORS autorisée).");
   warnings.push("La présence de FAL_KEY ne prouve pas que l'authentification fal.ai est valide.");
   return {
     ok: checks.falKeyPresent && checks.falModelConfigured,
@@ -341,14 +342,14 @@ export default {
     } else if (path === "/api/autoconfig/diagnostics" && request.method === "GET") {
       response = json(diagnostics(env), env.FAL_KEY ? 200 : 503, env);
     } else if ((path === "/health" || path === "/api/health") && request.method === "GET") {
-      response = json({ ok: true, service: "MELOVA RÉA ENGINE", api: "unified-v2" }, 200, env);
+      response = json({ ok: true, service: "MELOVA RÉA ENGINE", api: API_VERSION }, 200, env);
     } else if (path === "/api/version" && request.method === "GET") {
-      response = json({ ok: true, service: "MELOVA RÉA ENGINE", api: "unified-v2" }, 200, env);
+      response = json({ ok: true, service: "MELOVA RÉA ENGINE", api: API_VERSION }, 200, env);
     } else if (path === "/api/engines/status" && request.method === "GET") {
       response = json({
         ok: Boolean(env.FAL_KEY),
         service: "MELOVA RÉA ENGINE",
-        api: "unified-v2",
+        api: API_VERSION,
         routes: ROUTES,
         falKeyConfigured: Boolean(env.FAL_KEY),
         model: env.FAL_MODEL_ID || DEFAULT_MODEL,
