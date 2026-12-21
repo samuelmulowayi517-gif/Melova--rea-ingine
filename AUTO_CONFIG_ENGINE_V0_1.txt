@@ -1,0 +1,49 @@
+MELOVA AUTO CONFIG ENGINE — V0.1
+================================
+
+OBJECTIF
+Prototype de diagnostic automatique en lecture seule intégré à MELOVA.
+Il vérifie les éléments réellement accessibles et produit une liste d'actions
+humaines nécessaires. Il ne modifie aucun fichier, ne crée aucun secret et ne
+déclenche aucun déploiement.
+
+CONTRÔLES EFFECTUÉS
+1. Disponibilité du Worker.
+2. Accessibilité de l'asset principal index.html via le binding ASSETS.
+3. Présence des routes API et de leurs méthodes déclarées dans le Worker.
+4. Présence du binding D1 MELOVA_DB, connexion D1 et présence des tables :
+   ecoute_records, ecoute_audit, services_requests, services_audit,
+   public_rate_limits.
+5. Présence de FAL_KEY (la valeur n'est jamais retournée).
+6. Test d'authentification fal.ai par demande d'URL signée temporaire ; aucun
+   fichier audio n'est envoyé.
+7. Présence des secrets MELOVA_ADMIN_TOKEN et MELOVA_RATE_LIMIT_SECRET.
+8. Rappel des limites audio : 90 Mo et 900 secondes.
+
+UTILISATION
+Après déploiement du Worker et de index.html, ouvrir MELOVA, aller dans
+MELOVA ENGINE HUB et cliquer sur « Lancer l'auto-diagnostic ».
+L'endpoint GET /api/auto-config renvoie un rapport structuré, un état de
+préparation à la production et les actions qui exigent une intervention humaine.
+
+SÉCURITÉ ET LIMITES
+- Diagnostic en lecture seule.
+- Aucun secret n'est renvoyé au navigateur.
+- Aucun fichier, binding ou secret n'est créé automatiquement.
+- Aucun déploiement n'est lancé.
+- Le test fal.ai crée une URL signée temporaire ; cette URL n'est pas renvoyée
+  dans le rapport et aucun média n'est téléversé.
+- Le diagnostic ne prouve pas que chaque moteur métier fonctionne de bout en
+  bout ; il vérifie les prérequis et connexions spécifiés ci-dessus.
+- Les bindings R2 ne sont pas testés car aucun nom de binding R2 n'est déclaré
+  dans le Worker de départ.
+
+FICHIERS MODIFIÉS
+- _worker.js : endpoint /api/auto-config enrichi.
+- index.html : affichage du rapport V0.1 dans MELOVA ENGINE HUB.
+- AUTO_CONFIG_ENGINE_V0_1.txt : présente notice.
+
+DÉPLOIEMENT
+Remplacer index.html et _worker.js dans le dépôt correspondant, puis déployer
+selon le processus habituel Cloudflare Pages/Workers. Le ZIP ne déploie rien.
+Ne jamais placer FAL_KEY ou les autres secrets dans le dépôt GitHub.

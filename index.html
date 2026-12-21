@@ -1795,12 +1795,12 @@ Amina retrouve son frère devant la maison." style="width:100%;box-sizing:border
  <div class="status" id="hubIntegrationReport" role="status" aria-live="polite">Le test vérifiera le bus de communication local, les interfaces présentes et l'état du service Cloudflare.</div>
  <div class="filebox" style="margin-top:12px;border:1px solid #8a713b">
   <strong>🤖 MELOVA AUTO CONFIG ENGINE</strong>
-  <p class="hint">Détecte les paramètres, vérifie les routes audio et teste l’authentification fal.ai sans afficher ni transmettre la clé au navigateur. Les secrets et ressources Cloudflare manquants restent des interventions humaines protégées.</p>
+  <p class="hint">V0.1 — inventorie les interfaces, vérifie les routes API, l’asset principal, D1, les secrets requis et l’authentification fal.ai. Diagnostic en lecture seule : aucune modification ni aucun déploiement automatique.</p>
   <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
    <button class="btn primary" id="hubRunAutoConfig" type="button">⚙️ Lancer l’auto-diagnostic</button>
    <span class="pill" id="hubAutoConfigState">En attente</span>
   </div>
-  <div class="status" id="hubAutoConfigReport" role="status" aria-live="polite">Le diagnostic vérifiera le Worker, FAL_KEY, l’authentification fal.ai, les routes upload/séparation/nettoyage et les limites 90 Mo / 900 secondes.</div>
+  <div class="status" id="hubAutoConfigReport" role="status" aria-live="polite">Le diagnostic vérifiera le Worker, l’application, les routes, D1, les secrets, fal.ai et les limites 90 Mo / 900 secondes.</div>
  </div>
  <div class="divider" style="height:1px;background:var(--line);margin:16px 0"></div>
  <h3>🔐 Administration MELOVA SERVICES</h3>
@@ -5121,24 +5121,35 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
  moduleSet('hubModEcoute',EngineHub.capabilities.ecouteUi,'interface présente · D1 à vérifier');
  byId('hubRunAutoConfig')?.addEventListener('click',async()=>{
   const button=byId('hubRunAutoConfig'),state=byId('hubAutoConfigState'),report=byId('hubAutoConfigReport');
-  if(button)button.disabled=true;if(state)state.textContent='Diagnostic en cours…';if(report)report.textContent='Vérification sécurisée du Worker et de fal.ai…';
+  if(button)button.disabled=true;if(state)state.textContent='Diagnostic V0.1 en cours…';if(report)report.textContent='Audit en lecture seule : application, routes, D1, sécurité et services IA…';
   try{
    const response=await fetch('/api/auto-config',{headers:{'accept':'application/json'},cache:'no-store'});
    const result=await response.json().catch(()=>({}));
-   const c=result.checks||{};
+   if(!response.ok&&!result.diagnosticCompleted)throw new Error(result.error||('HTTP '+response.status));
+   const c=result.checks||{},summary=result.summary||{},routeChecks=c.routeChecks||{};
+   const routeCount=Object.values(routeChecks).filter(Boolean).length;
    const lines=[
-    'Worker : '+(c.worker?'accessible':'indisponible'),
-    'Secret FAL_KEY : '+(c.falKeyConfigured?'présent (valeur masquée)':'absent'),
+    'Diagnostic : '+(result.diagnosticCompleted?'terminé':'incomplet'),
+    'Application index.html : '+(c.appAsset?'accessible':'non vérifiée / absente'),
+    'Worker : '+(c.worker?'actif':'indisponible'),
+    'Routes API : '+routeCount+'/'+Object.keys(routeChecks).length+' déclarées correctement',
+    'D1 : '+(summary.databaseReady?'connexion et schéma validés':c.databaseConnection==='connected'?'connectée, schéma incomplet':c.databaseBinding?'indisponible':'binding absent'),
+    'FAL_KEY : '+(c.falKeyConfigured?'présente (valeur masquée)':'absente'),
     'Authentification fal.ai : '+(c.falAuthentication==='valid'?'validée':c.falAuthentication==='failed'?'refusée':c.falAuthentication==='unreachable'?'service injoignable':'non testée'),
-    'Routes API : '+(['uploadUrlRoute','separationRoute','cleaningRoute'].every(k=>c[k])?'upload, séparation et nettoyage détectées':'routes incomplètes'),
-    'Limites : '+((c.maxFileSizeBytes===90*1024*1024&&c.maxDurationSeconds===900)?'90 Mo / 900 secondes':'à vérifier')
+    'Sécurité : '+(summary.securityReady?'secrets administrateur et limitation configurés':'configuration de sécurité incomplète'),
+    'Limites audio : '+((c.maxFileSizeBytes===90*1024*1024&&c.maxDurationSeconds===900)?'90 Mo / 900 secondes':'à vérifier'),
+    'Prêt pour production : '+(result.productionReady?'oui':'non')
    ];
-   if(result.detail)lines.push('Détail : '+result.detail);
-   if(Array.isArray(result.requiredHumanActions)&&result.requiredHumanActions.length)lines.push('Intervention requise : '+result.requiredHumanActions.join(' ; '));
-   if(state)state.textContent=result.ok?'Configuration IA validée':'Diagnostic incomplet';
-   if(report)report.textContent=lines.join(' · ');
-   EngineHub.emit('system.auto-config.completed',{ok:!!result.ok,checks:c,checkedAt:result.checkedAt||new Date().toISOString()});
-  }catch(error){if(state)state.textContent='Worker inaccessible';if(report)report.textContent='Diagnostic impossible : '+(error?.message||error);}
+   if(result.detail)lines.push('Détail fal.ai : '+result.detail);
+   if(Array.isArray(result.requiredHumanActions)&&result.requiredHumanActions.length){
+    lines.push('Actions humaines requises :');
+    result.requiredHumanActions.forEach((action,i)=>lines.push((i+1)+'. '+action));
+   }else lines.push('Aucune intervention manuelle détectée par ce contrôle.');
+   lines.push('Sécurité du diagnostic : lecture seule · secrets masqués · aucun fichier modifié · aucun déploiement déclenché.');
+   if(state)state.textContent=result.productionReady?'Diagnostic terminé · environnement prêt':result.ok?'Audio IA prêt · autres prérequis à compléter':'Diagnostic terminé · actions requises';
+   if(report)report.textContent=lines.join(' | ');
+   EngineHub.emit('system.auto-config.completed',{ok:!!result.ok,productionReady:!!result.productionReady,checks:c,checkedAt:result.checkedAt||new Date().toISOString()});
+  }catch(error){if(state)state.textContent='Diagnostic impossible';if(report)report.textContent='Diagnostic impossible : '+(error?.message||error)+'. Vérifie que le Worker MELOVA V0.1 est déployé.';}
   finally{if(button)button.disabled=false;}
  });
  byId('hubRunIntegrationTests')?.addEventListener('click',async()=>{

@@ -39,3 +39,13 @@ V3 — GAMMES MAJEURES ET MINEURES
 - Écoute de la gamme sélectionnée et transmission via l’événement melova:scale-detected.
 - Publication de la tonalité active dans MELOVA_ACTIVE_SCALE et MELOVA_PROJECT lorsque disponible.
 - Ajout d’un indicateur de tonalité synchronisée dans la bibliothèque instrumentale.
+
+MELOVA AUTO CONFIG ENGINE V0.1
+- Extension de GET /api/auto-config en diagnostic transversal en lecture seule.
+- Vérification de l'asset index.html via ASSETS et du registre des routes API.
+- Vérification du binding D1, de la connexion et des cinq tables attendues.
+- Vérification de la présence des secrets FAL_KEY, MELOVA_ADMIN_TOKEN et
+  MELOVA_RATE_LIMIT_SECRET sans divulguer leurs valeurs.
+- Test fal.ai par demande d'URL signée temporaire, sans téléversement audio.
+- Rapport distinguant disponibilité audio et préparation globale à la production.
+- Liste des interventions humaines requises ; aucune mutation ni aucun déploiement.
