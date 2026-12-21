@@ -22,13 +22,22 @@ const ROUTES = {
 };
 
 function corsHeaders(env = {}) {
-  return {
-    "access-control-allow-origin": env.ALLOWED_ORIGIN || "*",
+  const headers = {
     "access-control-allow-methods": "GET, POST, OPTIONS",
     "access-control-allow-headers": "content-type, authorization",
     "access-control-max-age": "86400",
     "vary": "Origin"
   };
+  // Never use wildcard CORS for an API that can spend the owner's fal.ai credits.
+  if (env.ALLOWED_ORIGIN) headers["access-control-allow-origin"] = env.ALLOWED_ORIGIN;
+  return headers;
+}
+
+function originAllowed(request, env = {}) {
+  const origin = request.headers.get("Origin");
+  // Non-browser clients without an Origin header remain usable for diagnostics.
+  if (!origin) return true;
+  return Boolean(env.ALLOWED_ORIGIN) && origin === env.ALLOWED_ORIGIN;
 }
 
 function json(data, status = 200, env = {}, extra = {}) {
@@ -52,7 +61,7 @@ function isAllowedFalQueueUrl(value) {
   try {
     const u = new URL(value);
     return u.protocol === "https:" &&
-      (u.hostname === "queue.fal.run" || u.hostname.endsWith(".fal.run"));
+      u.hostname === "queue.fal.run";
   } catch {
     return false;
   }
@@ -145,7 +154,10 @@ async function separateAudio(request, env) {
   try { input = await readJson(request, 12000); }
   catch (e) { return json({ ok: false, error: e.message }, 400, env); }
 
-  if (!isAllowedFalMediaUrl(input.audio_url)) {
+  // Accept both names: file_url is returned by upload-url; audio_url is the
+  // fal.ai model input field. This prevents a client/README naming mismatch.
+  const audioUrl = input.audio_url || input.file_url;
+  if (!isAllowedFalMediaUrl(audioUrl)) {
     return json({
       ok: false,
       error: "AUDIO_URL_MUST_BE_A_VALID_FAL_CDN_URL"
@@ -177,10 +189,11 @@ async function separateAudio(request, env) {
       method: "POST",
       headers: {
         authorization: `Key ${env.FAL_KEY}`,
-        "content-type": "application/json"
+        "content-type": "application/json",
+        "X-Fal-Store-IO": "0"
       },
       body: JSON.stringify({
-        audio_url: input.audio_url,
+        audio_url: audioUrl,
         model: selectedModel,
         stems: requestedStems,
         shifts: Number.isInteger(input.shifts) ? Math.min(10, Math.max(1, input.shifts)) : 1,
@@ -306,6 +319,9 @@ function diagnostics(env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (!originAllowed(request, env)) {
+      return json({ ok: false, error: "ORIGIN_NOT_ALLOWED" }, 403, env);
+    }
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(env) });
     }
