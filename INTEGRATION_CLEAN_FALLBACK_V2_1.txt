@@ -1,0 +1,23 @@
+MELOVA PROGRESSION 30 — INTÉGRATION CLEAN FALLBACK V2.1
+====================================================
+Fichier principal : index.html
+Worker : _worker.js (inchangé)
+
+Comportement :
+1. Si une voix isolée existe, MELOVA tente d’abord la restauration distante via le Worker.
+2. Si le service distant échoue, CLEAN FALLBACK traite localement la source vocale disponible.
+3. Si aucune voix isolée n’est disponible, CLEAN FALLBACK traite localement le fichier original importé.
+4. Le résultat est proposé en écoute A/B puis export WAV ; l’original n’est jamais écrasé.
+5. Le raccourci flottant MELOVA CLEAN ouvre directement la rubrique de nettoyage.
+
+Garde-fous :
+- Import audio limité à 15 minutes et 90 Mo dans le nettoyeur.
+- Aucun secret FAL_KEY dans index.html.
+- Le fallback n’effectue aucun upload et ne nécessite aucune API.
+- Le Worker est conservé sans modification dans ce correctif.
+
+Déploiement : remplacer le index.html du dépôt de MELOVA PROGRESSION 30 par celui de l’archive, conserver _worker.js et les autres fichiers du dépôt, puis publier selon le workflow Cloudflare habituel.
+Ne pas remplacer le Worker avec une version d’un autre projet.
+
+Validation effectuée ici : vérification de syntaxe des blocs JavaScript inline et intégrité de l’archive.
+Non effectué : déploiement Cloudflare, test audio réel sur appareil, appel fal.ai en production.

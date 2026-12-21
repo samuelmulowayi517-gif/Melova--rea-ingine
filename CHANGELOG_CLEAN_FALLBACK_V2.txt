@@ -1,10 +1,11 @@
-MELOVA CLEAN FALLBACK ENGINE V2.0
-- Remplacement du gate rudimentaire par une réduction de bruit douce à seuil adaptatif estimé sur toute la piste.
-- Réparation prudente des impulsions isolées.
-- Filtrage conservateur avec fréquence adaptée au taux d'échantillonnage.
-- Compression/limitation douce et gain plafonné pour limiter l'écrêtage.
-- Original conservé ; traitement local sans API, upload ni clé.
-- Ajout d'un raccourci flottant « MELOVA CLEAN » vers Nettoyer la voix et le son.
-- Le raccourci est une navigation interne, pas une nouvelle application.
-Validation technique : contrôles de structure et syntaxe à effectuer avant déploiement.
-Limite : ce moteur de secours n'est pas une restauration IA ni une séparation de sources.
+MELOVA CLEAN FALLBACK ENGINE V2.1 — CORRECTIF DE SÉCURITÉ ET D’INTÉGRATION
+- Moteur de secours local conservé dans le flux « Nettoyer la voix et le son ».
+- Moteurs distants utilisés en priorité lorsqu’une voix isolée est disponible ; bascule locale si le service échoue.
+- Sans séparation disponible, le secours local traite directement le fichier importé.
+- Raccourci flottant « MELOVA CLEAN » conservé vers la rubrique de nettoyage.
+- Limite de sécurité de 90 Mo appliquée dès l’import dans le nettoyeur, en plus de la limite de durée de 15 minutes.
+- En cas d’échec, le message affiche la cause technique disponible ; le fichier original reste intact.
+- Traitement local sans clé API, sans upload et sans envoi à un fournisseur tiers.
+- Validation : syntaxe JavaScript de tous les blocs inline contrôlée avec Node.js ; archive vérifiée.
+Limites : le fallback est un traitement DSP conservateur, pas une restauration IA ni une séparation de sources.
+Déploiement Cloudflare non effectué depuis cette session.

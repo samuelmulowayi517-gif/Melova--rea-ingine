@@ -1142,7 +1142,7 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
 <p class="hint warning">Le mode automatique aligne les lignes selon l’instant où chaque enregistrement a commencé dans cette session. Pour une vraie synchronisation musicale au mot ou à la mesure, il faudra ensuite ajouter l’analyse du rythme et des transitoires audio. Autorise l’accès au microphone dans ton navigateur.</p>
 </section>
 <section class="card" id="cleanVoiceCard"><h2>⑦ Nettoyer la voix et le son</h2>
-<p>Le son original est protégé : MELOVA ne nettoie pas les fréquences musicales et ne modifie ni le timbre, ni le volume général, ni la dynamique.</p>
+<p>Le son original est protégé et n’est jamais écrasé. MELOVA privilégie les moteurs avancés disponibles ; si nécessaire, CLEAN FALLBACK prend le relais localement. Ce secours reste conservateur et ne garantit pas la séparation parfaite des artefacts.</p>
 <div class="filebox"><label for="cleanVoiceFile">🎧 Importer le son à nettoyer (15 minutes maximum)</label><input accept="audio/*" id="cleanVoiceFile" type="file"/><div class="hint" id="cleanVoiceName">Aucun fichier chargé</div>
 <div class="card" id="sonFinEngine" style="margin-top:12px;background:#15130f;border:1px solid var(--gold)"><strong>✨ MELOVA — SON FIN ENGINE</strong><p class="hint">Analyse avant traitement : mesure le niveau, les pics, les écrêtages et la dynamique. Le moteur formule des recommandations sans modifier le fichier original.</p><button class="btn secondary" id="sonFinAnalyze" type="button">✨ ANALYSER LE SON FIN</button><div class="status" id="sonFinStatus" role="status">Importe un audio puis lance l’analyse.</div><div class="grid" id="sonFinMetrics" style="margin-top:8px"><div class="filebox"><strong>Niveau RMS</strong><div id="sonFinRms">—</div></div><div class="filebox"><strong>Pic maximal</strong><div id="sonFinPeak">—</div></div><div class="filebox"><strong>Écrêtage détecté</strong><div id="sonFinClip">—</div></div><div class="filebox"><strong>Dynamique (crest)</strong><div id="sonFinCrest">—</div></div></div><div class="hint" id="sonFinAdvice">Les recommandations apparaîtront après analyse.</div></div>
 </div>
@@ -2497,6 +2497,7 @@ async function loadCleanVoiceFile(f){
  const checkId=++cleanVoiceDurationCheck;
  const looksAudio=(f.type||'').startsWith('audio/') || /\.(mp3|wav|m4a|aac|ogg|opus|webm|flac)$/i.test(f.name);
  if(!looksAudio){$('cleanVoiceFile').value='';cleanVoiceFile=null;$('cleanVoiceStatus').textContent='Fichier non audio. Choisis un MP3, WAV, M4A, AAC, OGG, OPUS, WEBM ou FLAC.';return;}
+ if(f.size>90*1024*1024){$('cleanVoiceFile').value='';cleanVoiceFile=null;$('cleanVoiceName').textContent='Fichier refusé · '+(f.size/1048576).toFixed(2)+' Mo';$('cleanVoiceStatus').textContent='Fichier refusé : limite de sécurité locale de 90 Mo pour protéger la mémoire du téléphone ou de l’ordinateur.';return;}
  cleanVoiceFile=null;
  $('cleanVoiceStatus').textContent='Vérification de la durée du fichier audio…';
  let duration;try{duration=await readAudioDuration(f);}catch(err){if(checkId!==cleanVoiceDurationCheck)return;$('cleanVoiceFile').value='';$('cleanVoiceName').textContent='Aucun fichier chargé';$('cleanVoiceStatus').textContent=err.message;return;}
@@ -2791,7 +2792,7 @@ $('cleanVoiceButton').onclick=async()=>{
   repairLoadSource(finalBuffer);
   const report=aiReport+(melovaVocalStemBlob?'Séparation préalable : voix isolée. ':'Fichier original traité directement, sans séparation IA. ')+'Résultat : '+impulses+' clic(s)/pic(s) repéré(s) · '+breaths+' segment(s) de souffle candidat(s). '+(fallbackUsed?'Secours local activé. ':'')+(amount===0?'Détection seule pour Micro-Repair : aucun échantillon supplémentaire modifié localement.':'Micro-Repair ciblé appliqué selon les réglages ; écoute attentivement les deux versions.');
   $('cleanDetectionReport').textContent=report;$('cleanVoiceStatus').textContent='Analyse terminée. Écoute l’original et le résultat séparément avant export.';
- }catch(e){console.error('MELOVA nettoyage sélectif:',e);$('cleanVoiceStatus').textContent='Échec du traitement : format non décodable ou fichier trop volumineux. Essaie un WAV/MP3 plus court.';}
+ }catch(e){console.error('MELOVA nettoyage sélectif:',e);$('cleanVoiceStatus').textContent='Le nettoyage n’a pas abouti : '+(e&&e.message?e.message:'erreur inconnue')+'. Ton original est conservé ; essaie un fichier plus court ou un WAV/MP3 standard.';}
  finally{if(ctx){try{await ctx.close();}catch(_){}}$('cleanVoiceButton').disabled=false;}
 };
 $('downloadCleanVoice').onclick=()=>{
