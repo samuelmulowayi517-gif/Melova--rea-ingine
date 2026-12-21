@@ -1,0 +1,35 @@
+MELOVA PROGRESSION 30 — RAPPORT DE VALIDATION CLEAN FALLBACK V2.1
+Date : 21 décembre 2026
+
+SOURCE
+- Archive reçue : MELOVA_PROGRESSION30_INTEGRATION_CLEAN_FALLBACK_V2_1.zip
+- index.html : version V955
+- MELOVA_CLEAN_FALLBACK_ENGINE/clean-fallback.js : module de référence v2.0.0
+
+CONTRÔLES EFFECTUÉS
+- Archive ZIP source : intégrité vérifiée, aucune erreur de décompression.
+- index.html : 34 blocs <script> non vides vérifiés avec Node.js ; 0 erreur de syntaxe.
+- Nettoyeur vocal : section cleanVoiceCard présente.
+- Fallback local : implémentation MELOVA CLEAN FALLBACK présente dans le flux de nettoyage.
+- Raccourci flottant MELOVA CLEAN présent.
+- Limites de sécurité : contrôle de taille 90 Mo et durée maximale 15 minutes présents.
+- Traitement local : OfflineAudioContext présent.
+- Export : génération WAV présente.
+
+COMPARAISON AVEC LE SITE PUBLIC
+- Le site https://melova-progression-30.pages.dev/ est publié sous le titre V955.
+- La page publique présente le même intitulé V955 et les mêmes sections de nettoyage vocal, Son Fin, MELOVA IA et Micro-Repair.
+- Cette comparaison de contenu ne prouve pas que le JavaScript du ZIP est celui effectivement servi en production ni que le fallback fonctionne sur appareil.
+
+LIMITES DE VALIDATION
+- Aucun test d'écoute avec un fichier audio réel n'a été exécuté.
+- Aucun appel fal.ai réel n'a été exécuté.
+- Aucun déploiement Cloudflare Pages ni écriture GitHub n'a été effectué.
+- Le fallback DSP est un traitement local prudent (réduction douce, filtrage et réparation d'impulsions). Il ne remplace pas une restauration IA ou une séparation de sources.
+
+DÉPLOIEMENT PRUDENT
+1. Sauvegarder le dépôt et l'index.html actuel.
+2. Comparer le index.html de cette archive avec celui du dépôt V955.
+3. Si la base est identique, remplacer uniquement index.html ; conserver _worker.js, fonctions, bindings et autres fichiers existants.
+4. Déployer via le workflow habituel Cloudflare Pages.
+5. Tester sur Chrome Android et ordinateur : import, nettoyage hors réseau, A/B, export WAV, puis mode distant si disponible.
