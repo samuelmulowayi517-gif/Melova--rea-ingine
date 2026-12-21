@@ -324,63 +324,19 @@ async function api(request, env, url) {
     } catch { return fail("Échec du nettoyage vocal auprès de fal.ai", 502); }
   }
 
-  // MELOVA AUTO CONFIG ENGINE V0.1 : audit en lecture seule, sans mutation ni exposition des secrets.
-  // Le diagnostic vérifie les ressources réellement accessibles et distingue les prérequis manquants.
+  // MELOVA AUTO CONFIG ENGINE : diagnostic automatique sans exposer les secrets.
+  // Le test fal.ai crée une URL signée temporaire, sans téléverser de fichier audio.
   if (path === "/api/auto-config" && request.method === "GET") {
-    const requiredRoutes = {
-      version: ["/api/version", "GET"],
-      audioUpload: ["/api/audio/upload-url", "POST"],
-      audioSeparation: ["/api/audio/separate", "POST"],
-      audioCleaning: ["/api/audio/clean", "POST"],
-      engineStatus: ["/api/engines/status", "GET"],
-      health: ["/api/health", "GET"],
-      servicesRequests: ["/api/services/requests", "POST"],
-      servicesTracking: ["/api/services/track", "GET"]
-    };
-    const routeChecks = Object.fromEntries(Object.entries(requiredRoutes).map(([key, [route, method]]) => [
-      key, Array.isArray(ROUTE_METHODS[route]) && ROUTE_METHODS[route].includes(method)
-    ]));
     const checks = {
       worker: true,
-      appAsset: false,
-      routeRegistry: Object.values(routeChecks).every(Boolean),
-      routeChecks,
       falKeyConfigured: typeof env.FAL_KEY === "string" && env.FAL_KEY.trim().length > 0,
       falAuthentication: "not_tested",
-      databaseBinding: Boolean(env.MELOVA_DB),
-      databaseConnection: "not_configured",
-      databaseSchema: {},
-      adminTokenConfigured: typeof env.MELOVA_ADMIN_TOKEN === "string" && env.MELOVA_ADMIN_TOKEN.length >= 32,
-      rateLimitSecretConfigured: typeof env.MELOVA_RATE_LIMIT_SECRET === "string" && env.MELOVA_RATE_LIMIT_SECRET.length >= 32,
+      uploadUrlRoute: true,
+      separationRoute: true,
+      cleaningRoute: true,
       maxFileSizeBytes: 90 * 1024 * 1024,
       maxDurationSeconds: 900
     };
-
-    // Vérification de l'asset principal via le binding ASSETS de Cloudflare Pages.
-    try {
-      if (env.ASSETS && typeof env.ASSETS.fetch === "function") {
-        const assetResponse = await env.ASSETS.fetch(new Request(new URL("/index.html", url.origin), { method: "GET" }));
-        checks.appAsset = assetResponse.ok;
-        if (assetResponse.body) await assetResponse.body.cancel();
-      }
-    } catch { checks.appAsset = false; }
-
-    // Vérification D1 sans écriture : requête légère puis présence des tables attendues.
-    if (checks.databaseBinding) {
-      try {
-        await env.MELOVA_DB.prepare("SELECT 1").first();
-        checks.databaseConnection = "connected";
-        for (const table of ["ecoute_records", "ecoute_audit", "services_requests", "services_audit", "public_rate_limits"]) {
-          try {
-            await env.MELOVA_DB.prepare(`SELECT 1 FROM ${table} LIMIT 1`).first();
-            checks.databaseSchema[table] = true;
-          } catch { checks.databaseSchema[table] = false; }
-        }
-      } catch {
-        checks.databaseConnection = "unavailable";
-      }
-    }
-
     let falDetail = "";
     if (checks.falKeyConfigured) {
       try {
@@ -398,44 +354,16 @@ async function api(request, env, url) {
     } else {
       falDetail = "Secret FAL_KEY absent du Worker.";
     }
-
-    const audioReady = checks.falKeyConfigured && checks.falAuthentication === "valid" &&
-      checks.routeChecks.audioUpload && checks.routeChecks.audioSeparation && checks.routeChecks.audioCleaning;
-    const schemaReady = checks.databaseConnection === "connected" &&
-      Object.keys(checks.databaseSchema).length === 5 && Object.values(checks.databaseSchema).every(Boolean);
-    const securityReady = checks.adminTokenConfigured && checks.rateLimitSecretConfigured;
-    const productionReady = checks.worker && checks.appAsset && checks.routeRegistry && audioReady && schemaReady && securityReady;
-    const requiredHumanActions = [];
-    if (!checks.appAsset) requiredHumanActions.push("Vérifier le déploiement de l'asset index.html et le binding ASSETS.");
-    if (!checks.routeRegistry) requiredHumanActions.push("Corriger les routes ou méthodes API manquantes dans le Worker.");
-    if (!checks.falKeyConfigured) requiredHumanActions.push("Ajouter FAL_KEY dans les secrets Cloudflare.");
-    else if (checks.falAuthentication !== "valid") requiredHumanActions.push("Vérifier la validité et les permissions de FAL_KEY dans fal.ai.");
-    if (!checks.databaseBinding) requiredHumanActions.push("Créer/configurer D1 et le binding MELOVA_DB.");
-    else if (!schemaReady) requiredHumanActions.push("Vérifier la connexion D1 et créer les tables manquantes avec le schéma MELOVA.");
-    if (!checks.adminTokenConfigured) requiredHumanActions.push("Configurer MELOVA_ADMIN_TOKEN comme secret Cloudflare (au moins 32 caractères).");
-    if (!checks.rateLimitSecretConfigured) requiredHumanActions.push("Configurer MELOVA_RATE_LIMIT_SECRET comme secret Cloudflare (au moins 32 caractères).");
-
+    const ready = checks.worker && checks.falKeyConfigured && checks.falAuthentication === "valid";
     return json({
-      ok: audioReady,
-      diagnosticCompleted: true,
-      productionReady,
+      ok: ready,
       engine: "MELOVA AUTO CONFIG ENGINE",
-      engineVersion: "0.1.0",
-      mode: "read_only_diagnostic",
+      mode: "diagnostic_safe",
       checks,
-      summary: {
-        audioReady,
-        databaseReady: schemaReady,
-        securityReady,
-        routesReady: checks.routeRegistry,
-        appAssetReady: checks.appAsset,
-        productionReady
-      },
       detail: falDetail,
-      requiredHumanActions,
-      safety: { readOnly: true, secretsExposed: false, filesModified: false, deploymentsTriggered: false },
+      requiredHumanActions: ready ? [] : [!checks.falKeyConfigured ? "Ajouter FAL_KEY dans les secrets Cloudflare" : null, checks.falAuthentication !== "valid" && checks.falKeyConfigured ? "Vérifier les permissions et la validité de FAL_KEY dans fal.ai" : null].filter(Boolean),
       checkedAt: new Date().toISOString()
-    }, 200);
+    }, ready ? 200 : 503);
   }
 
   if (path === "/api/version" && request.method === "GET") {

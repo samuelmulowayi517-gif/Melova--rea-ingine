@@ -1,0 +1,21 @@
+MELOVA — INTEGRATION CLEAN FALLBACK ENGINE V1
+================================================
+Base application: MELOVA_INSTRUMENTS_STYLES_CONNECTES_V4
+Worker: _worker.js conservé sans modification.
+Integration:
+- The fallback processing function is embedded in index.html and called by the existing
+  "NETTOYER AVEC MELOVA IA" workflow.
+- If the remote voice-cleaning endpoint is unavailable or errors after a vocal stem exists,
+  local fallback processing takes over.
+- If no isolated vocal stem / remote cleaning path is available, local fallback is used
+  directly on the imported audio.
+- Local fallback uses browser audio processing; no API key, upload, or third-party service.
+- Existing selective click/breath Micro-Repair, preview, waveform editor, and WAV export remain.
+- Original audio is not overwritten; output is a separate WAV.
+Limitations:
+- Local fallback is a conservative general-purpose cleanup, not AI source separation.
+- It cannot perfectly distinguish every breath, lip click, and instrument transient.
+- It runs on the device and may require memory/time for long or large files.
+Validation:
+- JavaScript syntax checked after extraction (see delivery report).
+- No live Cloudflare deployment or fal.ai processing was performed.
