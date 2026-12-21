@@ -1,12 +1,7 @@
 name = "melova-rea-engine"
 main = "src/index.js"
-compatibility_date = "2026-12-17"
-workers_dev = true
+compatibility_date = "2026-12-21"
 
 [vars]
-# Set this to the exact model endpoint selected in fal.ai.
 FAL_MODEL_ID = "fal-ai/demucs"
-# Most audio-separation endpoints use audio_url; change only to match the model schema.
-FAL_AUDIO_INPUT_FIELD = "audio_url"
-# Restrict this to your MELOVA app origin after deployment, or leave * during initial tests.
-ALLOWED_ORIGIN = "*"
+# Définir ALLOWED_ORIGIN dans le tableau de bord Cloudflare avec l'origine réelle de Progression 30.
