@@ -2672,13 +2672,16 @@ function detectAndRepairBreaths(buffer,amount,enabled){
 }
 $('sonFinAnalyze').onclick=async()=>{const file=melovaVocalStemBlob||cleanVoiceFile;if(!file){$('sonFinStatus').textContent='Importe d’abord un fichier audio dans le module de nettoyage.';return;}const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx){$('sonFinStatus').textContent='Décodage audio indisponible dans ce navigateur.';return;}const btn=$('sonFinAnalyze');btn.disabled=true;$('sonFinStatus').textContent='Analyse des niveaux et de la dynamique…';let ctx=null;try{ctx=new Ctx();const decoded=await ctx.decodeAudioData((await file.arrayBuffer()).slice(0));let sumSq=0,peak=0,clipped=0,total=0;const channels=[];for(let c=0;c<decoded.numberOfChannels;c++){const data=decoded.getChannelData(c);channels.push(data);for(let i=0;i<data.length;i++){const v=Math.abs(data[i]);sumSq+=v*v;if(v>peak)peak=v;if(v>=0.999)clipped++;total++;}}const rms=Math.sqrt(sumSq/Math.max(1,total)),rmsDb=20*Math.log10(Math.max(rms,1e-8)),peakDb=20*Math.log10(Math.max(peak,1e-8)),crest=peakDb-rmsDb;$('sonFinRms').textContent=rmsDb.toFixed(1)+' dBFS';$('sonFinPeak').textContent=peakDb.toFixed(1)+' dBFS';$('sonFinClip').textContent=clipped+' échantillon(s) proche(s) du plafond';$('sonFinCrest').textContent=crest.toFixed(1)+' dB';const advice=[];if(clipped>0)advice.push('Des pics proches du plafond sont détectés : vérifier les passages concernés et éviter toute hausse de gain.');else advice.push('Pas d’écrêtage numérique évident détecté dans cet échantillon.');if(rmsDb<-28)advice.push('Niveau moyen faible : contrôler le gain d’enregistrement avant de compresser.');else if(rmsDb>-10)advice.push('Niveau moyen élevé : garder de la marge avant le mastering.');else advice.push('Niveau moyen dans une zone de travail raisonnable, à confirmer à l’écoute.');if(crest<6)advice.push('Dynamique assez dense : vérifier que le son ne paraît pas écrasé.');else if(crest>18)advice.push('Dynamique très large : vérifier la régularité, sans réduire automatiquement les nuances.');else advice.push('Dynamique conservée : éviter les traitements excessifs.');$('sonFinAdvice').textContent='Conseils Son Fin : '+advice.join(' ');$('sonFinStatus').textContent='Analyse terminée ('+decoded.duration.toFixed(1)+' s, '+decoded.sampleRate+' Hz, '+decoded.numberOfChannels+' canal(s)). Ces mesures sont des indicateurs, pas un jugement musical : écoute avant correction.';}catch(e){console.error('Son Fin Engine analysis',e);$('sonFinStatus').textContent='Analyse impossible : audio non décodable ou fichier trop volumineux.';}finally{if(ctx){try{await ctx.close();}catch(_){}}btn.disabled=false;}};
 
-// MELOVA CLEAN FALLBACK ENGINE v1.0 — intégré au parcours de nettoyage.
-// Traitement local navigateur, sans clé API, sans téléversement ni service tiers.
+// MELOVA CLEAN FALLBACK ENGINE v2.0 — traitement local prudent, préservant le timbre.
 async function runMelovaCleanFallback(inputBuffer, options={}){
- const sr=inputBuffer.sampleRate;
- const settings={highpass:options.highpass??75,lowpass:options.lowpass??16000,denoise:options.denoise??0.45,declick:options.declick??true};
- function biquad(input,type,frequency,q=0.707){
-  const w=2*Math.PI*Math.min(frequency,sr*.45)/sr,c=Math.cos(w),s=Math.sin(w),alpha=s/(2*q);
+ const sr=inputBuffer.sampleRate, length=inputBuffer.length, count=inputBuffer.numberOfChannels;
+ if(!length||!count)throw new Error('Audio vide ou invalide.');
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const amount=clamp(Number(options.denoise??0.28),0,0.65);
+ const highpass=clamp(Number(options.highpass??55),20,Math.min(180,sr*.12));
+ const lowpass=Math.min(Number(options.lowpass??Math.min(18000,sr*.46)),sr*.48);
+ function biquad(input,type,frequency,q=.707){
+  const w=2*Math.PI*clamp(frequency,10,sr*.48)/sr,c=Math.cos(w),sn=Math.sin(w),alpha=sn/(2*q);
   let b0,b1,b2,a0,a1,a2;
   if(type==='highpass'){b0=(1+c)/2;b1=-(1+c);b2=(1+c)/2;a0=1+alpha;a1=-2*c;a2=1-alpha;}
   else{b0=(1-c)/2;b1=1-c;b2=(1-c)/2;a0=1+alpha;a1=-2*c;a2=1-alpha;}
@@ -2687,43 +2690,68 @@ async function runMelovaCleanFallback(inputBuffer, options={}){
   for(let i=0;i<input.length;i++){const x=input[i],y=b0*x+b1*x1+b2*x2-a1*y1-a2*y2;out[i]=y;x2=x1;x1=x;y2=y1;y1=y;}
   return out;
  }
- function removeClicks(x,threshold=.72){
-  const y=new Float32Array(x);
-  for(let i=2;i<x.length-2;i++){const local=(x[i-1]+x[i+1])*.5;if(Math.abs(x[i]-local)>threshold&&Math.abs(x[i-1]-x[i+1])<.08)y[i]=local;}
+ // Détection d'impulsions très isolées, avec interpolation courte et seuil relatif.
+ function repairImpulses(x){
+  const y=new Float32Array(x), radius=Math.max(2,Math.round(sr*.00035));
+  for(let i=radius;i<x.length-radius;i++){
+   const left=x[i-1],right=x[i+1],mid=(left+right)*.5;
+   const jump=Math.abs(x[i]-mid),neighbour=Math.abs(left-right);
+   if(jump>.88&&neighbour<.12&&Math.abs(x[i])>Math.max(.72,Math.abs(mid)*3)){
+    for(let k=0;k<=radius*2;k++){const ix=i-radius+k,t=k/(radius*2);y[ix]=x[i-radius]*(1-t)+x[i+radius]*t;}
+    i+=radius;
+   }
+  }
   return y;
  }
- function denoiseGate(x,amount=.45){
-  const n=Math.min(x.length,Math.floor(sr*.35));let sum=0;
-  for(let i=0;i<n;i++)sum+=x[i]*x[i];
-  const rms=Math.sqrt(sum/Math.max(1,n)),floor=Math.max(.0018,Math.min(.035,rms*.42));
-  const threshold=floor*(1+amount*1.8),attack=.012,release=.09;let env=0,gain=1;
-  const a=Math.exp(-1/(sr*attack)),r=Math.exp(-1/(sr*release)),out=new Float32Array(x.length);
-  for(let i=0;i<x.length;i++){const v=Math.abs(x[i]);env=v>env?a*env+(1-a)*v:r*env+(1-r)*v;
-   const target=env<threshold?Math.max(.18,env/Math.max(threshold,1e-6)):1;
-   gain+=(target-gain)*(target<gain?.035:.008);out[i]=x[i]*gain;}
-  return out;
+ // Estimateur de bruit par fenêtres sur toute la piste (pas seulement le début).
+ function estimateNoiseFloor(channels){
+  const frame=Math.max(128,Math.floor(sr*.02)), energies=[];
+  for(let start=0;start<length;start+=frame){
+   let sum=0,n=0;
+   for(const ch of channels){const end=Math.min(length,start+frame);for(let i=start;i<end;i++){sum+=ch[i]*ch[i];n++;}}
+   energies.push(Math.sqrt(sum/Math.max(1,n)));
+  }
+  energies.sort((a,b)=>a-b);
+  return energies[Math.floor((energies.length-1)*.2)]||0;
  }
- const channels=[];
- for(let c=0;c<inputBuffer.numberOfChannels;c++){
-  let data=new Float32Array(inputBuffer.getChannelData(c));
-  if(settings.declick)data=removeClicks(data);
-  if(settings.denoise>0)data=denoiseGate(data,settings.denoise);
-  if(settings.highpass>0)data=biquad(data,'highpass',settings.highpass);
-  if(settings.lowpass>0&&settings.lowpass<sr/2)data=biquad(data,'lowpass',settings.lowpass);
-  channels.push(data);
+ let channels=Array.from({length:count},(_,c)=>repairImpulses(new Float32Array(inputBuffer.getChannelData(c))));
+ const noiseFloor=estimateNoiseFloor(channels);
+ // Réduction douce de bruit : expandeur progressif plafonné, sans gate brutal.
+ if(amount>0&&noiseFloor>0.00035){
+  const frame=Math.max(128,Math.floor(sr*.012)), frames=Math.ceil(length/frame), env=new Float32Array(frames);
+  for(let f=0;f<frames;f++){
+   let sum=0,n=0;const a=f*frame,b=Math.min(length,a+frame);
+   for(const ch of channels)for(let i=a;i<b;i++){sum+=ch[i]*ch[i];n++;}
+   env[f]=Math.sqrt(sum/Math.max(1,n));
+  }
+  const threshold=noiseFloor*(1.35+amount*.8), minGain=1-amount*.38;
+  let smoothed=1;
+  const attack=Math.exp(-frame/(sr*.035)),release=Math.exp(-frame/(sr*.18));
+  const gains=new Float32Array(frames);
+  for(let f=0;f<frames;f++){
+   const target=env[f]<threshold?1-(1-minGain)*clamp((threshold-env[f])/threshold,0,1):1;
+   const coeff=target<smoothed?attack:release;smoothed=target+(smoothed-target)*coeff;gains[f]=smoothed;
+  }
+  for(const ch of channels)for(let i=0;i<length;i++){
+   const f=Math.min(frames-1,Math.floor(i/frame)),t=(i%frame)/frame;
+   const g=gains[f]*(1-t)+gains[Math.min(frames-1,f+1)]*t;ch[i]*=g;
+  }
  }
+ // Filtrage doux : préserver les fondamentales et les aigus utiles.
+ if(highpass>0)channels=channels.map(ch=>biquad(ch,'highpass',highpass));
+ if(lowpass>0&&lowpass<sr/2)channels=channels.map(ch=>biquad(ch,'lowpass',lowpass));
+ // Compression très légère et gain de sortie plafonné : aucun écrêtage dur.
  let peak=0;
- for(const ch of channels)for(let i=0;i<ch.length;i++){
-  let v=ch[i],a=Math.abs(v),threshold=.72;
-  if(a>threshold)v=Math.sign(v)*(threshold+(a-threshold)*.42);
-  ch[i]=v;peak=Math.max(peak,Math.abs(v));
+ for(const ch of channels)for(let i=0;i<length;i++){
+  const v=ch[i],a=Math.abs(v);
+  const shaped=a>.88?Math.sign(v)*(.88+(a-.88)*.55):v;
+  ch[i]=shaped;peak=Math.max(peak,Math.abs(shaped));
  }
- const gain=peak>0?Math.min(2.5,.94/peak):1;
+ const gain=peak>0?Math.min(1.35,.94/peak):1;
  const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
  if(!Offline)throw new Error('OfflineAudioContext indisponible pour le moteur de secours.');
- const outCtx=new Offline(inputBuffer.numberOfChannels,inputBuffer.length,sr);
- const out=outCtx.createBuffer(inputBuffer.numberOfChannels,inputBuffer.length,sr);
- channels.forEach((ch,c)=>{for(let i=0;i<ch.length;i++)ch[i]*=gain;out.copyToChannel(ch,c);});
+ const outCtx=new Offline(count,length,sr),out=outCtx.createBuffer(count,length,sr);
+ channels.forEach((ch,c)=>{for(let i=0;i<length;i++)ch[i]*=gain;out.copyToChannel(ch,c);});
  return out;
 }
 
@@ -5555,6 +5583,20 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
  $('melSolfegeAudio').addEventListener('change',e=>{audioFile=e.target.files?.[0]||null;$('melSolfegeFileName').textContent=audioFile?audioFile.name+' · '+(audioFile.size/1048576).toFixed(1)+' Mo':'Aucun fichier importé.';$('melSolfegeAnalyzeAudio').disabled=!audioFile;});$('melSolfegeAnalyzeAudio').addEventListener('click',analyzeAudio);$('melSolfegeCancelAudio').addEventListener('click',()=>{abort=true;$('melSolfegeStatus').textContent='Annulation demandée…';});
  $('melSolfegeUseInStudio').addEventListener('click',()=>{if(!lastResult)return;const payload=applyScaleToInstruments(lastResult);try{$('melSolfegeStatus').textContent='Gamme transmise à l’espace projet MELOVA. Les modules qui écoutent l’événement melova:scale-detected peuvent la récupérer.';}catch(e){$('melSolfegeStatus').textContent='Gamme calculée ; liaison au projet indisponible dans cette version.';}});
 })();
+</script>
+
+
+<style>
+#melovaCleanQuickAccess{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9998;border:1px solid #e4bd62;border-radius:999px;background:#17140e;color:#ffe4a0;padding:12px 16px;font-weight:800;box-shadow:0 5px 22px #0009;cursor:pointer;font-size:13px}
+#melovaCleanQuickAccess:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:520px){#melovaCleanQuickAccess{right:10px;bottom:calc(10px + env(safe-area-inset-bottom));padding:11px 13px;font-size:12px}}
+</style>
+<button id="melovaCleanQuickAccess" type="button" aria-label="Accéder directement au nettoyage de la voix et du son">✨ MELOVA CLEAN</button>
+<script>
+(()=>{const b=document.getElementById('melovaCleanQuickAccess');b?.addEventListener('click',()=>{
+ const section=document.getElementById('cleanVoiceCard');
+ if(section){section.scrollIntoView({behavior:'smooth',block:'start'});section.setAttribute('tabindex','-1');setTimeout(()=>section.focus({preventScroll:true}),350);}
+});})();
 </script>
 
 </body></html>

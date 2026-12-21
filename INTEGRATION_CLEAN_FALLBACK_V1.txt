@@ -1,4 +1,4 @@
-MELOVA — INTEGRATION CLEAN FALLBACK ENGINE V1
+MELOVA — INTEGRATION CLEAN FALLBACK ENGINE V2
 ================================================
 Base application: MELOVA_INSTRUMENTS_STYLES_CONNECTES_V4
 Worker: _worker.js conservé sans modification.
