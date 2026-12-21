@@ -1,0 +1,32 @@
+MELOVA PROGRESSION 30 — INTÉGRATION CLEAN FALLBACK V2.1
+
+CONTENU
+- index.html : interface complète fournie dans l’archive source, avec le moteur CLEAN FALLBACK intégré au flux « Nettoyer la voix et le son » et le raccourci flottant MELOVA CLEAN.
+- MELOVA_CLEAN_FALLBACK_ENGINE/clean-fallback.js : version modulaire de référence du moteur ; la page fournie utilise déjà son implémentation intégrée dans index.html.
+
+INSTALLATION PRUDENTE
+1. Faire une sauvegarde du dépôt et de son index.html actuel.
+2. Comparer cet index.html avec la version actuellement déployée sur MELOVA Progression 30.
+3. Si cette archive correspond bien à la base applicative attendue, remplacer uniquement index.html dans le dépôt.
+4. Conserver le _worker.js, les fonctions, bindings et autres fichiers déjà présents dans le dépôt. Ne pas remplacer le Worker avec celui d’une autre archive.
+5. Déployer via le workflow habituel Cloudflare Pages.
+6. Dans Chrome, tester un fichier audio court puis un fichier proche des limites autorisées. Vérifier le nettoyage local sans réseau, le mode distant quand il est disponible, l’écoute A/B et l’export WAV.
+
+COMPORTEMENT INTÉGRÉ
+- Priorité au nettoyage distant lorsqu’une voix isolée est disponible.
+- Bascule vers le traitement local lorsque le service distant échoue.
+- Traitement local direct du fichier original lorsqu’aucune voix isolée n’est disponible.
+- Original conservé ; résultat exporté séparément en WAV.
+- Limites UI : 90 Mo et 15 minutes pour le nettoyeur.
+- Raccourci flottant « MELOVA CLEAN ».
+
+VALIDATION EFFECTUÉE
+- 34 blocs script inline repérés ; tous les blocs JavaScript non vides ont passé `node --check`.
+- Présence du flux de fallback, du raccourci et des contrôles de taille/durée vérifiée dans index.html.
+- L’archive source est lisible.
+
+NON EFFECTUÉ / À VALIDER
+- Aucun accès en écriture au dépôt GitHub ou au compte Cloudflare n’a été utilisé.
+- Aucun déploiement en production n’a été effectué.
+- Aucun appel fal.ai réel ni test audio sur appareil n’a été exécuté.
+- Le fallback DSP réduit certains bruits et impulsions, mais ne remplace pas une restauration IA ni une séparation de sources ; écouter le résultat avant export.
