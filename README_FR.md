@@ -1,71 +1,45 @@
-# MELOVA RÉA ENGINE — API de séparation audio
+# MELOVA SEPARATION ENGINE OFFLINE V1
 
-Ce paquet remplace le déploiement Worker par une API Cloudflare Worker propre. Il expose :
+## Ce que contient ce module
 
-- `GET /health` — vérification du Worker ;
-- `POST /api/separate` — envoi d'un fichier audio public à un modèle fal.ai ;
-- `GET /api/separate/status?status_url=...` — vérification d'une tâche ;
-- `GET /api/separate/status?response_url=...` — récupération du résultat.
+- Une interface PWA en français, prévue pour Android et ordinateur.
+- Un moteur de séparation voix / reste instrumental exécuté dans le navigateur avec ONNX Runtime Web.
+- Détection WebGPU et tentative de repli WASM prévue par l'application de référence.
+- Un cache local via Service Worker pour permettre l'utilisation hors ligne après préparation.
+- Conservation du fichier original : le moteur produit une voix isolée et un instrumental résiduel.
 
-## Important avant le premier test
+## Limites à connaître
 
-Le catalogue fal.ai consulté ne fournit pas de modèle Demucs actif identifié sous ce nom. Le Worker est donc un adaptateur sécurisé : il ne prétend pas intégrer Demucs à lui seul. Il faut renseigner `FAL_MODEL_ID` avec l'identifiant exact d'un modèle de séparation audio disponible dans votre compte fal.ai, puis adapter `model_input` au schéma exact de ce modèle.
+1. Le ZIP ne contient pas le modèle ONNX (environ 103 Mo) ni les bibliothèques runtime. Le bouton « Télécharger et préparer » les récupère depuis les dépôts officiels au premier lancement, puis les met en cache sur l'appareil.
+2. Le mode hors ligne n'est disponible qu'après téléchargement complet et vérification des sept ressources.
+3. Le cache du navigateur peut être effacé par Android/Chrome ou par manque d'espace. Le stockage persistant est demandé, mais n'est pas garanti.
+4. Les performances dépendent fortement du téléphone, de la mémoire disponible, de Chrome et des pilotes GPU. Un téléphone peu puissant peut échouer ou être très lent.
+5. Cette V1 effectue deux stems : voix et instrumental (reste du mix). Elle ne sépare pas encore la batterie, la basse, la guitare et le piano en pistes indépendantes.
+6. Aucun test réel sur le téléphone cible ni sur le site MELOVA Progression 30 n'a encore été effectué. Ne pas annoncer cette fonction comme validée en production avant les essais.
 
-Ne mettez jamais la clé FAL dans le code, dans GitHub ou dans `wrangler.toml`.
+## Déploiement
 
-## Configuration Cloudflare
+Le dossier doit être servi en HTTPS (Cloudflare Pages convient). Pour intégrer dans MELOVA Progression 30, copier le dossier `separation-offline/` dans le projet Pages, puis ajouter le lien de `INTEGRATION_SNIPPET.html` dans le menu Studio ou dans la rubrique « Séparer les pistes ».
 
-1. Créez ou ouvrez le Worker `melova-rea-engine`.
-2. Importez ce dépôt GitHub ou déployez le dossier avec Wrangler.
-3. Dans **Settings → Variables and Secrets**, ajoutez `FAL_KEY` comme **Secret**.
-4. Définissez `FAL_MODEL_ID` comme variable avec l'identifiant exact du modèle fal.ai.
-5. Vérifiez `FAL_AUDIO_INPUT_FIELD` selon le schéma du modèle. La valeur par défaut est `audio_url`.
-6. Après configuration, lancez le déploiement.
+Ne pas mettre les fichiers du modèle dans le ZIP Pages : le modèle est téléchargé à la demande et stocké dans le cache local de chaque utilisateur.
 
-## Déploiement avec Wrangler
+## Première utilisation sur Android
 
-```bash
-npm install
-npx wrangler secret put FAL_KEY
-npx wrangler deploy
-```
+1. Ouvrir la route HTTPS du module dans Chrome.
+2. Choisir « Télécharger et préparer le moteur local » avec une connexion Wi-Fi stable.
+3. Attendre la fin des téléchargements et vérifier que les sept ressources sont présentes.
+4. Ouvrir le moteur et effectuer un test avec un fichier audio court.
+5. Fermer la connexion Internet et refaire un test pour vérifier le fonctionnement réellement hors ligne.
 
-Le secret est demandé dans le terminal. Ne le copiez pas dans un fichier.
+## Base technique et attribution
 
-## Test de santé
+Le pipeline de séparation est basé sur la démonstration web BS PolarFormer de `bgkb/bs_polarformer` et sur ONNX Runtime Web. Le modèle BS PolarFormer est annoncé sous licence MIT par son dépôt Hugging Face. Les poids et le code du modèle restent attribués à leurs auteurs ; MELOVA apporte ici l'intégration, l'interface et l'orchestration locale. ONNX Runtime Web est distribué sous licence MIT.
 
-Ouvrir dans le navigateur :
+Sources :
+- https://huggingface.co/bgkb/bs_polarformer
+- https://huggingface.co/bgkb/bs_polarformer/raw/main/index.html
+- https://onnxruntime.ai/docs/tutorials/web/env-flags-and-session-options.html
 
-```text
-https://VOTRE-WORKER.workers.dev/health
-```
+## Statut
 
-Réponse attendue : `{"ok":true,...}`
-
-## Envoyer un audio
-
-Le fichier doit être accessible au modèle via une URL HTTP(S) publique. Exemple :
-
-```bash
-curl -X POST "https://VOTRE-WORKER.workers.dev/api/separate" \
-  -H "content-type: application/json" \
-  -d '{"audio_url":"https://exemple.com/audio.wav"}'
-```
-
-Si le modèle exige un champ différent ou des paramètres supplémentaires, envoyez son entrée exacte dans `model_input`, par exemple :
-
-```json
-{
-  "model_input": {
-    "audio_url": "https://exemple.com/audio.wav"
-  }
-}
-```
-
-La forme de `model_input` doit correspondre au schéma du modèle fal.ai choisi. Ce paquet ne téléverse pas lui-même les fichiers audio locaux.
-
-## Sécurité
-
-- `FAL_KEY` doit rester un Secret Cloudflare.
-- En production, remplacez `ALLOWED_ORIGIN = "*"` par le domaine exact de l'application MELOVA.
-- Les URL de statut et de résultat sont limitées aux domaines fal.ai pour éviter un proxy ouvert.
+Prototype d'intégration hors ligne V1 — prêt pour déploiement de test, non certifié sur Android et non encore fusionné dans la source actuelle de MELOVA Progression 30.

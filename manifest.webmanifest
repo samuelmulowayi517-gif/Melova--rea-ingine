@@ -1,0 +1,11 @@
+{
+  "name": "MELOVA Separation Engine",
+  "short_name": "MELOVA SEP",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#100e0b",
+  "theme_color": "#15120d",
+  "description": "Séparation locale de la voix et de l'instrumental."
+}
