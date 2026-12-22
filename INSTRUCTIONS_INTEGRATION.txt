@@ -30,3 +30,12 @@ NON EFFECTUÉ / À VALIDER
 - Aucun déploiement en production n’a été effectué.
 - Aucun appel fal.ai réel ni test audio sur appareil n’a été exécuté.
 - Le fallback DSP réduit certains bruits et impulsions, mais ne remplace pas une restauration IA ni une séparation de sources ; écouter le résultat avant export.
+
+
+AJOUT — MELOVA IA CORE V1
+- Nouvelle section « MELOVA IA CORE — noyau intelligent propriétaire » ajoutée après l'espace MELOVA IA.
+- Prototype local de classification/routage des demandes vers Audio, Vidéo/RÉA, Technique/AUTO CONFIG, Sécurité ou Services.
+- Fonctionne sans réseau, sans clé API et sans transmission du texte saisi.
+- Les fournisseurs Claude, Nemotron et OpenAI sont explicitement indiqués comme non configurés.
+- Ce noyau V1 est un moteur de règles déterministe : ce n'est pas encore un modèle génératif propriétaire entraîné.
+- La passerelle vers des modèles externes devra être implémentée et sécurisée côté Worker ; aucune route distante n'a été inventée.

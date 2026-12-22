@@ -1,0 +1,35 @@
+MELOVA PROGRESSION 30 — RAPPORT D'INTÉGRATION MELOVA IA CORE V1
+
+BASE
+- Archive source : MELOVA_PROGRESSION30_CLEAN_FALLBACK_V2_1_VALIDEE.zip
+- Base applicative conservée : index.html, CLEAN FALLBACK, interfaces existantes.
+- Module de référence MELOVA_CLEAN_FALLBACK_ENGINE/clean-fallback.js conservé sans modification.
+
+MODIFICATIONS
+- Ajout d'une section MELOVA IA CORE V1 dans index.html.
+- Ajout d'un routage local des demandes vers cinq domaines : audio, vidéo/RÉA, technique/AUTO CONFIG, sécurité et services.
+- Ajout d'un état explicite des fournisseurs : Claude, Nemotron et OpenAI non configurés.
+- Aucun secret, token ou clé API ajouté au navigateur.
+- Aucune route API ou connexion externe fictive créée.
+- Documentation d'intégration mise à jour.
+
+VALIDATION
+- Archive ZIP d'origine lue et extraite sans erreur.
+- 35 blocs JavaScript inline contrôlés avec `node --check` : 0 erreur de syntaxe.
+- Présence des éléments MELOVA IA CORE V1 vérifiée.
+- Le routage local ne requiert pas de réseau.
+- Fichiers originaux hors index.html conservés.
+
+LIMITES
+- Le noyau V1 est un routeur déterministe à base de règles, pas un modèle de langage propriétaire entraîné.
+- Aucun modèle Nemotron, Claude ou OpenAI n'est connecté.
+- Aucun test audio réel, test sur appareil, test Worker, test GitHub ou déploiement Cloudflare effectué.
+- Le fonctionnement du reste de l'application en production doit être retesté après intégration.
+
+DÉPLOIEMENT PRUDENT
+1. Sauvegarder le dépôt et son index.html courant.
+2. Comparer l'index.html de cette archive avec la base V955 du dépôt.
+3. Si la base correspond, remplacer uniquement index.html.
+4. Conserver le Worker, les fonctions, bindings et secrets déjà configurés.
+5. Déployer via le workflow habituel après revue.
+6. Tester sur Chrome Android et ordinateur, puis valider les parcours audio, nettoyage local, export WAV et nouveau panneau IA CORE.

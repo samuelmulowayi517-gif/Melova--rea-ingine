@@ -1221,6 +1221,30 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
 </div>
 <div class="filebox"><strong>🧭 Parcours automatique du morceau</strong><p class="hint">1. Importer l’audio → 2. Vérifier le tempo → 3. Choisir le style et les instruments → 4. Enregistrer/superposer les voix → 5. Écouter et comparer → 6. Vérifier le mixage → 7. Exporter.</p><button class="btn" id="runMelovaChecklist">Préparer mon parcours</button><div class="status" id="checklistStatus">Prêt à vérifier les étapes disponibles.</div></div>
 </section>
+<section class="card" id="melovaIACore" style="margin-top:14px;border:1px solid #8a713b;background:linear-gradient(145deg,#211b11,#15130f)">
+ <h2>🧠 MELOVA IA CORE — noyau intelligent propriétaire</h2>
+ <p class="hint">Prototype fondateur local : analyse la demande, identifie le domaine MELOVA et oriente vers le module approprié. Cette version fonctionne sans fournisseur externe. Elle n'est pas encore un modèle génératif entraîné ; les connexions Claude, Nemotron et autres modèles restent désactivées tant que leurs passerelles serveur ne sont pas configurées et testées.</p>
+ <div class="grid">
+  <div class="filebox"><strong>État du noyau</strong><div class="status" id="melovaCoreRuntime">Initialisation…</div><span class="pill">Routage local V1</span></div>
+  <div class="filebox"><strong>Fournisseurs externes</strong><div class="status" id="melovaCoreProviders">Non configurés — aucun fournisseur déclaré actif.</div><span class="pill">Clés conservées côté serveur</span></div>
+ </div>
+ <label for="melovaCoreTask">Décris la tâche à accomplir dans MELOVA</label>
+ <textarea id="melovaCoreTask" rows="4" maxlength="2000" placeholder="Ex. : vérifier pourquoi le moteur de séparation ne répond pas…" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;background:#15130f;color:var(--white);border:1px solid var(--line);font:inherit;resize:vertical"></textarea>
+ <div class="row" style="margin-top:10px">
+  <label for="melovaCoreDomain" class="hint">Domaine</label>
+  <select id="melovaCoreDomain" style="flex:1;min-width:180px;padding:10px;border-radius:9px;background:#15130f;color:var(--white);border:1px solid var(--line)">
+   <option value="auto">Détection automatique</option><option value="audio">Audio / Studio</option><option value="video">Vidéo / RÉA</option><option value="technical">Technique / AUTO CONFIG</option><option value="security">Sécurité</option><option value="business">Services professionnels</option>
+  </select>
+  <button class="btn" id="melovaCoreAnalyze" type="button">Analyser et orienter</button>
+ </div>
+ <div class="filebox" style="margin-top:12px">
+  <strong>Résultat du noyau</strong>
+  <div class="status" id="melovaCoreResult" role="status" aria-live="polite">En attente d'une demande. Le traitement reste local à cet appareil.</div>
+  <div id="melovaCoreActions" class="hint"></div>
+ </div>
+ <div class="hint warning" style="margin-top:12px">Limite transparente : le routage V1 utilise des règles locales, pas un grand modèle de langage. Il ne prétend pas réparer le code, appeler une API distante ou générer une réponse par IA. Les futures passerelles devront être ajoutées côté Worker, avec authentification, limites, journalisation et tests.</div>
+</section>
+
 <!-- MELOVA REA Video integration: real analysis bridge, not a video generator -->
 <section class="card" id="reaVideoIntegration" style="border:1px solid #8a713b;background:linear-gradient(145deg,#211b11,#15130f);margin-top:14px">
  <h3>🧠 REA VIDEO — Analyse et reconstruction plan par plan</h3>
@@ -5598,6 +5622,51 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
  const section=document.getElementById('cleanVoiceCard');
  if(section){section.scrollIntoView({behavior:'smooth',block:'start'});section.setAttribute('tabindex','-1');setTimeout(()=>section.focus({preventScroll:true}),350);}
 });})();
+</script>
+
+
+<script>
+/* MELOVA IA CORE V1 — routage local transparent, sans clé ni appel réseau. */
+(()=> {
+ 'use strict';
+ const byId=id=>document.getElementById(id);
+ const task=byId('melovaCoreTask'), domain=byId('melovaCoreDomain');
+ const result=byId('melovaCoreResult'), actions=byId('melovaCoreActions');
+ const rules=[
+  {domain:'technical',terms:['erreur','bug','route','api','worker','cloudflare','déploi','deploy','configuration','configurer','connexion','paramètre','fal_key','auto config'],label:'Technique / MELOVA AUTO CONFIG ENGINE',next:'Lancer le diagnostic technique et vérifier les routes, paramètres et services côté serveur.'},
+  {domain:'audio',terms:['audio','voix','nettoyage','nettoyer','souffle','clic','bruit','mixage','mastering','séparation','instrument','tempo','studio','demucs'],label:'Audio / MELOVA STUDIO',next:'Vérifier le fichier source, sélectionner le moteur audio approprié et écouter le résultat avant export.'},
+  {domain:'video',terms:['vidéo','video','clip','scénario','scene','scène','film','série','rea'],label:'Vidéo / MELOVA RÉA',next:'Ouvrir le module RÉA concerné et vérifier la disponibilité du moteur vidéo côté serveur.'},
+  {domain:'security',terms:['sécurité','secret','clé api','cle api','token','authentification','protection','accès','attaque'],label:'Sécurité / MELOVA SECURITY',next:'Vérifier les contrôles d’accès et les secrets côté serveur ; ne jamais coller une clé dans cette interface.'},
+  {domain:'business',terms:['client','devis','service','commande','facture','paiement','commercial','entreprise'],label:'Services / MELOVA SERVICES',next:'Orienter la demande vers le parcours de service professionnel et conserver une trace de suivi.'}
+ ];
+ function init(){
+  const runtime=byId('melovaCoreRuntime');
+  if(runtime)runtime.textContent='Disponible — moteur de règles local actif ; connexion Internet non requise.';
+  const providers=byId('melovaCoreProviders');
+  if(providers)providers.textContent='Claude : non configuré · Nemotron : non configuré · OpenAI : non configuré. Aucun appel externe effectué.';
+ }
+ function analyze(){
+  const raw=(task?.value||'').trim();
+  if(!raw){result.textContent='Décris d’abord la tâche à analyser.';actions.textContent='';return;}
+  const normalized=raw.toLocaleLowerCase('fr');
+  const requested=domain?.value||'auto';
+  let match=null;
+  if(requested!=='auto') match=rules.find(r=>r.domain===requested)||null;
+  if(!match){
+   let best=-1;
+   for(const rule of rules){
+    const score=rule.terms.reduce((n,t)=>n+(normalized.includes(t)?1:0),0);
+    if(score>best){best=score;match=rule;}
+   }
+   if(best<=0)match={label:'Analyse générale / MELOVA IA CORE',next:'Préciser le résultat attendu, puis transmettre la demande au module MELOVA compétent.'};
+  }
+  result.textContent='Orientation proposée : '+match.label+'.';
+  actions.textContent='Étape recommandée : '+match.next+' Cette proposition est produite localement et doit être vérifiée par l’utilisateur.';
+ }
+ const button=byId('melovaCoreAnalyze');
+ if(button)button.addEventListener('click',analyze);
+ init();
+})();
 </script>
 
 </body></html>
