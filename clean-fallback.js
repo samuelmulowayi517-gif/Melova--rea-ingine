@@ -1,91 +1,58 @@
-/* MELOVA CLEAN FALLBACK ENGINE v1.0
- * Traitement local navigateur : aucun upload, aucune clé API, aucun service tiers.
- * Secours de base (filtrage, réduction de bruit stationnaire légère, dé-click prudent,
- * compression douce et normalisation). Ne remplace pas une séparation IA avancée.
+/* MELOVA CLEAN FALLBACK ENGINE v2.0
+ * Nettoyage local prudent : aucune API, aucun upload, aucune clé.
+ * Préserve l'original et retourne un nouvel AudioBuffer.
  */
-export const VERSION = '1.0.0';
-
-function biquad(input, sampleRate, type, frequency, q = 0.707) {
-  const w = 2 * Math.PI * Math.min(frequency, sampleRate * 0.45) / sampleRate;
-  const c = Math.cos(w), s = Math.sin(w), alpha = s / (2 * q);
-  let b0,b1,b2,a0,a1,a2;
-  if (type === 'highpass') { b0=(1+c)/2; b1=-(1+c); b2=(1+c)/2; a0=1+alpha; a1=-2*c; a2=1-alpha; }
-  else { b0=(1-c)/2; b1=1-c; b2=(1-c)/2; a0=1+alpha; a1=-2*c; a2=1-alpha; }
-  b0/=a0; b1/=a0; b2/=a0; a1/=a0; a2/=a0;
-  let x1=0,x2=0,y1=0,y2=0;
-  const out = new Float32Array(input.length);
-  for(let i=0;i<input.length;i++){ const x=input[i]; const y=b0*x+b1*x1+b2*x2-a1*y1-a2*y2; out[i]=y; x2=x1;x1=x;y2=y1;y1=y; }
-  return out;
+export const VERSION = '2.0.0';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function biquad(input,sr,type,frequency,q=.707){
+ const w=2*Math.PI*clamp(frequency,10,sr*.48)/sr,c=Math.cos(w),sn=Math.sin(w),alpha=sn/(2*q);
+ let b0,b1,b2,a0,a1,a2;
+ if(type==='highpass'){b0=(1+c)/2;b1=-(1+c);b2=(1+c)/2;a0=1+alpha;a1=-2*c;a2=1-alpha;}
+ else{b0=(1-c)/2;b1=1-c;b2=(1-c)/2;a0=1+alpha;a1=-2*c;a2=1-alpha;}
+ b0/=a0;b1/=a0;b2/=a0;a1/=a0;a2/=a0;
+ let x1=0,x2=0,y1=0,y2=0;const out=new Float32Array(input.length);
+ for(let i=0;i<input.length;i++){const x=input[i],y=b0*x+b1*x1+b2*x2-a1*y1-a2*y2;out[i]=y;x2=x1;x1=x;y2=y1;y1=y;}
+ return out;
 }
-
-function removeClicks(x, threshold=0.72) {
-  const y = new Float32Array(x);
-  // Répare uniquement les impulsions isolées et extrêmes : évite les coupes agressives.
-  for(let i=2;i<x.length-2;i++) {
-    const local=(x[i-1]+x[i+1])*0.5;
-    if(Math.abs(x[i]-local)>threshold && Math.abs(x[i-1]-x[i+1])<0.08) y[i]=local;
+function repairImpulses(x,sr){
+ const y=new Float32Array(x),radius=Math.max(2,Math.round(sr*.00035));
+ for(let i=radius;i<x.length-radius;i++){
+  const left=x[i-1],right=x[i+1],mid=(left+right)*.5;
+  if(Math.abs(x[i]-mid)>.88&&Math.abs(left-right)<.12&&Math.abs(x[i])>Math.max(.72,Math.abs(mid)*3)){
+   for(let k=0;k<=radius*2;k++){const ix=i-radius+k,t=k/(radius*2);y[ix]=x[i-radius]*(1-t)+x[i+radius]*t;}i+=radius;
   }
-  return y;
+ }
+ return y;
 }
-
-function denoiseGate(x, sampleRate, amount=0.45) {
-  const n=Math.min(x.length, Math.floor(sampleRate*0.35));
-  let sum=0; for(let i=0;i<n;i++) sum+=x[i]*x[i];
-  const rms=Math.sqrt(sum/Math.max(1,n));
-  // Si le début est bruyant ou contient déjà la voix, seuil conservateur.
-  const floor=Math.max(0.0018, Math.min(0.035, rms*0.42));
-  const threshold=floor*(1+amount*1.8), attack=0.012, release=0.09;
-  let env=0, gain=1;
-  const a=Math.exp(-1/(sampleRate*attack)), r=Math.exp(-1/(sampleRate*release));
-  const out=new Float32Array(x.length);
-  for(let i=0;i<x.length;i++) {
-    const v=Math.abs(x[i]); env=(v>env)?a*env+(1-a)*v:r*env+(1-r)*v;
-    const target=env<threshold ? Math.max(0.18, env/Math.max(threshold,1e-6)) : 1;
-    gain += (target-gain)*(target<gain?0.035:0.008);
-    out[i]=x[i]*gain;
-  }
-  return out;
+export async function cleanAudioBuffer(buffer,options={}){
+ const sr=buffer.sampleRate,length=buffer.length,count=buffer.numberOfChannels;
+ if(!length||!count)throw new Error('Audio vide ou invalide.');
+ const amount=clamp(Number(options.denoise??.28),0,.65);
+ let channels=Array.from({length:count},(_,c)=>repairImpulses(new Float32Array(buffer.getChannelData(c)),sr));
+ const frame=Math.max(128,Math.floor(sr*.02)),energies=[];
+ for(let start=0;start<length;start+=frame){let sum=0,n=0;for(const ch of channels)for(let i=start;i<Math.min(length,start+frame);i++){sum+=ch[i]*ch[i];n++;}energies.push(Math.sqrt(sum/Math.max(1,n)));}
+ energies.sort((a,b)=>a-b);const floor=energies[Math.floor((energies.length-1)*.2)]||0;
+ if(amount>0&&floor>.00035){
+  const hop=Math.max(128,Math.floor(sr*.012)),frames=Math.ceil(length/hop),env=new Float32Array(frames);
+  for(let f=0;f<frames;f++){let sum=0,n=0;for(const ch of channels)for(let i=f*hop;i<Math.min(length,(f+1)*hop);i++){sum+=ch[i]*ch[i];n++;}env[f]=Math.sqrt(sum/Math.max(1,n));}
+  const threshold=floor*(1.35+amount*.8),minGain=1-amount*.38;let smooth=1;const gains=new Float32Array(frames),attack=Math.exp(-hop/(sr*.035)),release=Math.exp(-hop/(sr*.18));
+  for(let f=0;f<frames;f++){const target=env[f]<threshold?1-(1-minGain)*clamp((threshold-env[f])/threshold,0,1):1;const coeff=target<smooth?attack:release;smooth=target+(smooth-target)*coeff;gains[f]=smooth;}
+  for(const ch of channels)for(let i=0;i<length;i++){const f=Math.min(frames-1,Math.floor(i/hop)),t=(i%hop)/hop;ch[i]*=gains[f]*(1-t)+gains[Math.min(frames-1,f+1)]*t;}
+ }
+ const hp=clamp(Number(options.highpass??55),20,Math.min(180,sr*.12)),lp=Math.min(Number(options.lowpass??Math.min(18000,sr*.46)),sr*.48);
+ if(hp>0)channels=channels.map(ch=>biquad(ch,sr,'highpass',hp));
+ if(lp>0&&lp<sr/2)channels=channels.map(ch=>biquad(ch,sr,'lowpass',lp));
+ let peak=0;for(const ch of channels)for(let i=0;i<length;i++){const v=ch[i],a=Math.abs(v);ch[i]=a>.88?Math.sign(v)*(.88+(a-.88)*.55):v;peak=Math.max(peak,Math.abs(ch[i]));}
+ const gain=peak>0?Math.min(1.35,.94/peak):1;
+ const Offline=globalThis.OfflineAudioContext||globalThis.webkitOfflineAudioContext;
+ if(!Offline)throw new Error('OfflineAudioContext indisponible.');
+ const ctx=new Offline(count,length,sr),out=ctx.createBuffer(count,length,sr);
+ channels.forEach((ch,c)=>{for(let i=0;i<length;i++)ch[i]*=gain;out.copyToChannel(ch,c);});
+ return out;
 }
-
-function compressAndNormalize(channels, ceiling=0.94) {
-  let peak=0;
-  for(const ch of channels) for(let i=0;i<ch.length;i++) {
-    let v=ch[i], a=Math.abs(v), threshold=0.72;
-    if(a>threshold) v=Math.sign(v)*(threshold+(a-threshold)*0.42);
-    ch[i]=v; peak=Math.max(peak,Math.abs(v));
-  }
-  const gain=peak>0 ? Math.min(2.5,ceiling/peak) : 1;
-  for(const ch of channels) for(let i=0;i<ch.length;i++) ch[i]*=gain;
-}
-
-export async function cleanAudioBuffer(buffer, options={}) {
-  const sr=buffer.sampleRate;
-  const settings={ highpass: options.highpass ?? 75, lowpass: options.lowpass ?? 16000,
-    denoise: options.denoise ?? 0.45, declick: options.declick ?? true };
-  const channels=[];
-  for(let c=0;c<buffer.numberOfChannels;c++) {
-    let data=new Float32Array(buffer.getChannelData(c));
-    if(settings.declick) data=removeClicks(data);
-    if(settings.denoise>0) data=denoiseGate(data,sr,settings.denoise);
-    if(settings.highpass>0) data=biquad(data,sr,'highpass',settings.highpass);
-    if(settings.lowpass>0 && settings.lowpass<sr/2) data=biquad(data,sr,'lowpass',settings.lowpass);
-    channels.push(data);
-  }
-  compressAndNormalize(channels);
-  const ctx=new OfflineAudioContext(buffer.numberOfChannels,buffer.length,sr);
-  const out=ctx.createBuffer(buffer.numberOfChannels,buffer.length,sr);
-  channels.forEach((ch,c)=>out.copyToChannel(ch,c));
-  return out;
-}
-
-export function encodeWav(buffer) {
-  const channels=buffer.numberOfChannels, frames=buffer.length, bytes=2;
-  const ab=new ArrayBuffer(44+frames*channels*bytes), v=new DataView(ab);
-  const write=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
-  write(0,'RIFF');v.setUint32(4,36+frames*channels*bytes,true);write(8,'WAVE');write(12,'fmt ');
-  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,channels,true);
-  v.setUint32(24,buffer.sampleRate,true);v.setUint32(28,buffer.sampleRate*channels*bytes,true);
-  v.setUint16(32,channels*bytes,true);v.setUint16(34,16,true);write(36,'data');v.setUint32(40,frames*channels*bytes,true);
-  let p=44;for(let i=0;i<frames;i++)for(let c=0;c<channels;c++){const s=Math.max(-1,Math.min(1,buffer.getChannelData(c)[i]));v.setInt16(p,s<0?s*32768:s*32767,true);p+=2;}
-  return new Blob([ab],{type:'audio/wav'});
+export function encodeWav(buffer){
+ const channels=buffer.numberOfChannels,frames=buffer.length,bytes=2,ab=new ArrayBuffer(44+frames*channels*bytes),v=new DataView(ab);
+ const write=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+ write(0,'RIFF');v.setUint32(4,36+frames*channels*bytes,true);write(8,'WAVE');write(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,channels,true);v.setUint32(24,buffer.sampleRate,true);v.setUint32(28,buffer.sampleRate*channels*bytes,true);v.setUint16(32,channels*bytes,true);v.setUint16(34,16,true);write(36,'data');v.setUint32(40,frames*channels*bytes,true);
+ let p=44;for(let i=0;i<frames;i++)for(let c=0;c<channels;c++){const x=clamp(buffer.getChannelData(c)[i],-1,1);v.setInt16(p,x<0?x*32768:x*32767,true);p+=2;}return new Blob([ab],{type:'audio/wav'});
 }

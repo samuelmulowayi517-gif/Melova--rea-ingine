@@ -6,7 +6,7 @@
  * This is a conservative DSP chain, not an AI source-separation model.
  */
 
-export const MELOVA_DSP_VERSION = "1.0.0";
+const MELOVA_DSP_VERSION = "1.0.0";
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 
@@ -131,7 +131,7 @@ function peakNormalize(input, ceiling = 0.98) {
   return out;
 }
 
-export function processMelovaDSP(audio, sampleRate, options = {}) {
+function processMelovaDSP(audio, sampleRate, options = {}) {
   if (!(audio instanceof Float32Array)) {
     throw new TypeError("audio doit être un Float32Array");
   }
@@ -154,10 +154,16 @@ export function processMelovaDSP(audio, sampleRate, options = {}) {
       windowMs: 45, attackMs: 35, releaseMs: 150
     },
     normalize: false,
-    ...options
+    ...options,
+    highPass: { enabled: true, cutoffHz: 55, ...(options.highPass || {}) },
+    noiseGate: { enabled: true, thresholdDb: -48, floor: 0.72, windowMs: 24, attackMs: 8, releaseMs: 115, ...(options.noiseGate || {}) },
+    clickRepair: { enabled: true, strength: 0.55, sensitivity: 3.5, minImpulse: 0.035, radiusMs: 0.2, ...(options.clickRepair || {}) },
+    breathControl: { enabled: false, thresholdDb: -43, attenuation: 0.88, windowMs: 45, attackMs: 35, releaseMs: 150, ...(options.breathControl || {}) }
   };
 
+  const safeOptions = options || {};
   let result = new Float32Array(audio);
+  for (let i = 0; i < result.length; i++) if (!Number.isFinite(result[i])) result[i] = 0;
   const report = {
     engine: "MELOVA DSP",
     version: MELOVA_DSP_VERSION,
@@ -197,3 +203,21 @@ export function processMelovaDSP(audio, sampleRate, options = {}) {
   report.outputRms = result.length ? Math.sqrt(sumSquares / result.length) : 0;
   return { audio: result, report };
 }
+
+
+// Browser adapter: processes every channel independently and preserves duration/sample rate/channel count.
+async function processMelovaDSPBuffer(inputBuffer, options = {}) {
+  if (!inputBuffer || !inputBuffer.numberOfChannels || !inputBuffer.length) throw new Error("AudioBuffer invalide");
+  const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (!Offline) throw new Error("OfflineAudioContext indisponible");
+  const channels = inputBuffer.numberOfChannels, length = inputBuffer.length, sr = inputBuffer.sampleRate;
+  const context = new Offline(channels, length, sr);
+  const output = context.createBuffer(channels, length, sr);
+  const reports = [];
+  for (let c = 0; c < channels; c++) {
+    const result = processMelovaDSP(new Float32Array(inputBuffer.getChannelData(c)), sr, options);
+    output.copyToChannel(result.audio, c); reports.push(result.report);
+  }
+  return { audio: output, reports };
+}
+window.MELOVA_DSP_ENGINE = { version: MELOVA_DSP_VERSION, process: processMelovaDSP, processAudioBuffer: processMelovaDSPBuffer };

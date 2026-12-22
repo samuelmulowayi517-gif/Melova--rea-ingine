@@ -80,7 +80,9 @@ audio{width:100%;margin-top:8px;height:40px}.compare{display:grid;grid-template-
 @media(max-width:560px){.melova-services-entry{align-items:stretch;flex-direction:column;padding:14px}.melova-services-entry-button{width:100%;min-height:46px}.melova-services-entry strong{font-size:16px}}
 </style>
 </head>
-<body><main class="app">
+<body>
+<script src="./melova-dsp.js"></script>
+<main class="app">
 <header class="top"><div class="brand">MELOVA<span>LA CRÉATIVITÉ MUSICALE À PORTÉE DE MAIN</span></div><div class="pill">Studio musical · Création · Arrangement · Production</div></header>
 <section class="hero"><div class="eyebrow">Ton studio, partout avec toi</div><h1>MELOVA — studio musical.<br/><em>Tes idées. Ton œuvre.</em></h1><p>Un seul espace pour importer une chanson, explorer des instruments et des rythmes, écouter l’original et la version modifiée, puis exporter le fichier choisi.</p></section>
 <section class="melova-services-entry" aria-label="Accès à MELOVA SERVICES">
@@ -2808,13 +2810,23 @@ $('cleanVoiceButton').onclick=async()=>{
    fallbackUsed=true;
    aiReport='MELOVA CLEAN FALLBACK ENGINE exécuté localement : aucun téléversement ni appel API. ';
   }
+  let dspApplied=false;
+  if(window.MELOVA_DSP_ENGINE && typeof window.MELOVA_DSP_ENGINE.processAudioBuffer==='function'){
+   try{
+    const dspResult=await window.MELOVA_DSP_ENGINE.processAudioBuffer(rendered,{
+     highPass:{enabled:false}, noiseGate:{enabled:false}, breathControl:{enabled:false},
+     clickRepair:{enabled:true,strength:0.28,sensitivity:4.2,minImpulse:0.055,radiusMs:0.2}
+    });
+    rendered=dspResult.audio;dspApplied=true;
+   }catch(dspError){console.warn('MELOVA DSP Engine non disponible, poursuite du pipeline existant :',dspError);}
+  }
   const amount=Number(noiseStrength.value)/100,impulses=detectAndRepairClicks(rendered,amount,$('cleanClicks').checked||$('cleanOtherNoise').checked),breaths=detectAndRepairBreaths(rendered,amount,$('cleanBreaths').checked);
   let finalBuffer=rendered;
   const blob=encodeCleanWav(finalBuffer);if(blob.size<44)throw new Error('WAV invalide');
   if(cleanVoiceResultUrl)URL.revokeObjectURL(cleanVoiceResultUrl);cleanVoiceResultBlob=blob;cleanVoiceResultUrl=URL.createObjectURL(blob);
   $('cleanResultPreview').src=cleanVoiceResultUrl;$('downloadCleanVoice').disabled=false;
   repairLoadSource(finalBuffer);
-  const report=aiReport+(melovaVocalStemBlob?'Séparation préalable : voix isolée. ':'Fichier original traité directement, sans séparation IA. ')+'Résultat : '+impulses+' clic(s)/pic(s) repéré(s) · '+breaths+' segment(s) de souffle candidat(s). '+(fallbackUsed?'Secours local activé. ':'')+(amount===0?'Détection seule pour Micro-Repair : aucun échantillon supplémentaire modifié localement.':'Micro-Repair ciblé appliqué selon les réglages ; écoute attentivement les deux versions.');
+  const report=aiReport+(dspApplied?'MELOVA DSP ENGINE V1 : réparation impulsionnelle multicanal appliquée. ':'MELOVA DSP ENGINE indisponible : pipeline existant conservé. ')+(melovaVocalStemBlob?'Séparation préalable : voix isolée. ':'Fichier original traité directement, sans séparation IA. ')+'Résultat : '+impulses+' clic(s)/pic(s) repéré(s) · '+breaths+' segment(s) de souffle candidat(s). '+(fallbackUsed?'Secours local activé. ':'')+(amount===0?'Détection seule pour Micro-Repair : aucun échantillon supplémentaire modifié localement.':'Micro-Repair ciblé appliqué selon les réglages ; écoute attentivement les deux versions.');
   $('cleanDetectionReport').textContent=report;$('cleanVoiceStatus').textContent='Analyse terminée. Écoute l’original et le résultat séparément avant export.';
  }catch(e){console.error('MELOVA nettoyage sélectif:',e);$('cleanVoiceStatus').textContent='Le nettoyage n’a pas abouti : '+(e&&e.message?e.message:'erreur inconnue')+'. Ton original est conservé ; essaie un fichier plus court ou un WAV/MP3 standard.';}
  finally{if(ctx){try{await ctx.close();}catch(_){}}$('cleanVoiceButton').disabled=false;}
