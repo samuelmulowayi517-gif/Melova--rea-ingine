@@ -37,4 +37,4 @@ node --test tests/quality-control.test.mjs
 4. Exécuter les tests locaux, puis tests Cloudflare en environnement de préproduction.
 5. Ne pas autoriser la publication tant que les contrôles critiques et les essais réels ne sont pas réussis.
 
-La présente V1 est un prototype de module testable, pas une déclaration de validation de la production.
+La présente V1 est intégrée à l’interface locale de MELOVA PROGRESSION 30 et reste un prototype testable ; cette intégration ne constitue pas une validation de la production.
