@@ -1,0 +1,28 @@
+MELOVA PROGRESSION 30 — AUTO CONFIG ENGINE V1.2
+Date : 22-12-2026
+
+ÉVOLUTION
+- Ajout de la validation du registre des processeurs déclaré par window.MELOVA_PROCESSOR_REGISTRY.
+- Détection des identifiants manquants ou dupliqués.
+- Vérification des dépendances déclarées, de leur présence et de leur disponibilité.
+- Avertissement explicite lorsque le registre des processeurs n’est pas fourni.
+- Décision de déploiement explicite : PREPRODUCTION_ONLY.
+- Autorisation de déploiement production : false.
+- Maintien des contrôles HTTP en GET uniquement.
+
+TESTS AUTOMATISÉS
+- AUTO CONFIG ENGINE : 6 tests réussis / 0 échec.
+- QUALITY CONTROL ENGINE : 8 tests réussis / 0 échec.
+- Total : 14 tests réussis / 0 échec.
+
+LIMITES
+- Le registre réel des processeurs doit encore être déclaré par l’application pour confirmer leurs dépendances.
+- Aucun appel aux routes Cloudflare de production ou préproduction n’a été effectué.
+- Aucun test Android/Chrome réel, traitement audio ou appel fal.ai n’a été effectué.
+- Aucun secret, binding, Worker ou paramètre Cloudflare n’a été lu ou modifié.
+- Aucun déploiement n’a été effectué.
+
+DÉCISION
+VALIDATION DES TESTS AUTOMATISÉS LOCAUX : PASS.
+PRÉPRODUCTION : À EFFECTUER.
+AUTORISATION DE DÉPLOIEMENT PRODUCTION : NON ACCORDÉE.

@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { detectRuntime, runAutoConfig, AUTO_CONFIG_ENGINE_VERSION } from "../engines/auto-config/auto-config-engine.js";
+import { detectRuntime, runAutoConfig, validateProcessorRegistry, AUTO_CONFIG_ENGINE_VERSION } from "../engines/auto-config/auto-config-engine.js";
 
 function fakeDocument(ids) { return { getElementById: id => ids.includes(id) ? ({ id }) : null }; }
 
 test("AUTO CONFIG exposes a versioned engine", () => {
-  assert.equal(AUTO_CONFIG_ENGINE_VERSION, "1.0.0");
+  assert.equal(AUTO_CONFIG_ENGINE_VERSION, "1.2.0");
 });
 
 test("runtime discovery detects present and missing interfaces", () => {
@@ -41,4 +41,22 @@ test("missing critical interface blocks release", async () => {
   const report = await runAutoConfig({ baseUrl: "https://melova.test", documentRef: fakeDocument([]), windowRef: { isSecureContext: true, fetch: fetchImpl, AudioContext: function () {} }, fetchImpl });
   assert.equal(report.status, "FAIL");
   assert.equal(report.releaseAllowed, false);
+});
+
+
+test("processor registry validates dependencies and detects missing dependencies", () => {
+  const good = validateProcessorRegistry([
+    { id: "core", required: true, enabled: true, available: true },
+    { id: "dsp", required: true, enabled: true, available: true, dependencies: ["core"] }
+  ]);
+  assert.ok(good.some(item => item.id === "dependency:dsp:core" && item.status === "PASS"));
+  const bad = validateProcessorRegistry([{ id: "dsp", required: true, enabled: true, available: true, dependencies: ["core"] }]);
+  assert.ok(bad.some(item => item.id === "dependency:dsp:core" && item.status === "FAIL"));
+});
+
+test("preproduction report never authorizes production deployment", async () => {
+  const fetchImpl = async () => ({ ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ ok: true }) });
+  const report = await runAutoConfig({ baseUrl: "https://melova.test", documentRef: fakeDocument(["hubRunAutoConfig", "melovaQcRun", "engineSpeed", "originalFile"]), windowRef: { isSecureContext: true, fetch: fetchImpl, AudioContext: function () {}, MELOVA_PROCESSOR_REGISTRY: [{ id: "core", required: true, enabled: true, available: true }] }, fetchImpl });
+  assert.equal(report.deploymentDecision, "PREPRODUCTION_ONLY");
+  assert.equal(report.productionDeploymentAuthorized, false);
 });

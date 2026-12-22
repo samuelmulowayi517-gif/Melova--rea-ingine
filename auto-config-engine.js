@@ -1,11 +1,11 @@
 /**
- * MELOVA AUTO CONFIG ENGINE — V1.0.0
- * Read-only discovery + safe initialization planner. Never reads secrets,
+ * MELOVA AUTO CONFIG ENGINE — V1.2.0
+ * Read-only preproduction discovery, dependency validation and safe planning. Never reads secrets,
  * writes Worker bindings, changes routes, or submits provider jobs.
  */
 import { runQualityControl, checkModuleRegistry, evaluateQualityGate } from "../../../MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js";
 
-export const AUTO_CONFIG_ENGINE_VERSION = "1.0.0";
+export const AUTO_CONFIG_ENGINE_VERSION = "1.2.0";
 
 const MODULES = Object.freeze([
   { id: "auto-config", label: "AUTO CONFIG ENGINE", required: true, elementIds: ["hubRunAutoConfig"], assetPaths: ["/MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js"] },
@@ -16,6 +16,33 @@ const MODULES = Object.freeze([
   { id: "rea-ui", label: "RÉA", required: false, elementIds: ["reaFilmProduction"] },
   { id: "services-ui", label: "SERVICES", required: false, elementIds: ["melovaServicesCard"] }
 ]);
+
+
+/** Validate a declared processor dependency graph without executing processors. */
+export function validateProcessorRegistry(registry) {
+  if (!Array.isArray(registry)) return [{ id: "processor-registry", status: "WARN", message: "Registre des processeurs non déclaré : leur connectivité ne peut pas être confirmée." }];
+  const checks = [];
+  const byId = new Map();
+  for (const item of registry) {
+    const id = typeof item?.id === "string" ? item.id.trim() : "";
+    if (!id) { checks.push({ id: "processor-id", status: "FAIL", message: "Un processeur ne possède pas d'identifiant valide." }); continue; }
+    if (byId.has(id)) { checks.push({ id: `processor:${id}`, status: "FAIL", message: "Identifiant de processeur dupliqué." }); continue; }
+    byId.set(id, item);
+  }
+  for (const [id, item] of byId) {
+    const dependencies = Array.isArray(item.dependencies) ? item.dependencies : [];
+    for (const dependency of dependencies) {
+      const target = byId.get(dependency);
+      if (!target) checks.push({ id: `dependency:${id}:${dependency}`, status: item.required ? "FAIL" : "WARN", message: `Dépendance ${dependency} absente pour ${id}.` });
+      else if (target.enabled === false || target.available === false) checks.push({ id: `dependency:${id}:${dependency}`, status: item.required ? "FAIL" : "WARN", message: `Dépendance ${dependency} indisponible pour ${id}.` });
+      else checks.push({ id: `dependency:${id}:${dependency}`, status: "PASS", message: `Dépendance ${dependency} confirmée pour ${id}.` });
+    }
+    if (item.required && (item.enabled === false || item.available === false)) checks.push({ id: `processor:${id}`, status: "FAIL", message: `Processeur requis ${id} désactivé ou indisponible.` });
+    else checks.push({ id: `processor:${id}`, status: "PASS", message: `Déclaration du processeur ${id} cohérente.` });
+  }
+  if (!checks.length) checks.push({ id: "processor-registry", status: "WARN", message: "Aucun processeur déclaré dans le registre." });
+  return checks;
+}
 
 function safeText(value) {
   return String(value ?? "").replace(/(FAL_KEY|API_KEY|TOKEN|SECRET)\s*[:=]\s*[^\s,;]+/gi, "$1=[MASQUÉ]").slice(0, 220);
@@ -50,6 +77,7 @@ export async function runAutoConfig(options = {}) {
   const runtime = detectRuntime({ documentRef: options.documentRef, windowRef: options.windowRef });
   const fetchImpl = options.fetchImpl || globalThis.fetch;
   const checks = [...checkModuleRegistry(runtime.modules.map(({ id, required, available, enabled }) => ({ id, required, available, enabled })))];
+  checks.push(...validateProcessorRegistry(options.processorRegistry ?? options.windowRef?.MELOVA_PROCESSOR_REGISTRY));
 
   for (const module of runtime.modules) {
     for (const elementId of module.foundIds) {
@@ -99,8 +127,10 @@ export async function runAutoConfig(options = {}) {
     modules: runtime.modules,
     limits: runtime.limits,
     interventions: runtime.interventions,
-    safeActions: ["Détection des interfaces", "Vérification des fichiers moteurs", "Contrôle GET des routes", "Préparation du rapport de configuration"],
+    safeActions: ["Détection des interfaces", "Validation du registre des processeurs et de leurs dépendances", "Vérification des fichiers moteurs", "Contrôle GET des routes", "Préparation du rapport de préproduction"],
     forbiddenAutomaticActions: ["Lecture ou affichage de FAL_KEY et autres secrets", "Modification des variables Cloudflare", "Création ou modification de routes Worker", "Lancement de jobs payants fal.ai", "Déploiement en production"],
+    deploymentDecision: "PREPRODUCTION_ONLY",
+    productionDeploymentAuthorized: false,
     checks
   };
 }

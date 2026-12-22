@@ -5753,7 +5753,7 @@ import { runAutoConfig } from "./MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-confi
   button.dataset.autoConfigBound = "true";
   button.addEventListener("click", async () => {
     button.disabled = true;
-    if (state) state.textContent = "AUTO CONFIG V1 · diagnostic en cours…";
+    if (state) state.textContent = "AUTO CONFIG V1.2 · diagnostic de préproduction en cours…";
     if (reportNode) reportNode.textContent = "Détection des modules, contrôle des fichiers moteurs et vérification GET des routes. Aucun secret ne sera lu.";
     try {
       const report = await runAutoConfig({ baseUrl: window.location.origin, documentRef: document, windowRef: window, timeoutMs: 6000 });
