@@ -1,0 +1,41 @@
+MELOVA PROGRESSION 30 — QUALITY CONTROL ENGINE V1
+===================================================
+
+BASE SOURCE
+- Archive reçue : MELOVA_PROGRESSION30_IA_CORE_V1.zip
+- Interface MELOVA IA CORE V1 conservée.
+- CLEAN FALLBACK ENGINE V2 conservé sans modification.
+- Les autres fichiers de l'archive source sont conservés.
+
+INTÉGRATION ADDITIVE
+- Ajout du module MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js.
+- Ajout d'un panneau MELOVA QUALITY CONTROL ENGINE V1 dans index.html.
+- Ajout d'un raccourci dans la liste des raccourcis MELOVA.
+- Diagnostic HTTP en lecture seule sur /api/version, /api/engines/status et /api/autoconfig/diagnostics.
+- Analyse locale d'un fichier audio via Web Audio API : durée, crête, RMS, écrêtage et silence.
+- Aucun audio téléversé par le panneau QC.
+- Aucun job fal.ai soumis.
+- Aucune clé, variable secrète, configuration Worker ou binding modifié.
+- Les modules applicatifs ne sont pas déclarés artificiellement : le registre de modules n'est pris en compte que si window.MELOVA_ENGINE_REGISTRY existe.
+
+RÈGLES DE CONTRÔLE
+- Échec d'une route critique : statut FAIL et releaseAllowed=false.
+- Route facultative protégée/non configurée : avertissement.
+- Module requis déclaré indisponible : FAIL.
+- Durée altérée au-delà de la tolérance, augmentation d'écrêtage ou sortie quasi silencieuse : FAIL.
+- Ce moteur ne réalise pas de jugement auditif subjectif et ne certifie pas la qualité artistique.
+
+VALIDATION
+- Tests unitaires du moteur QC : voir tests/quality-control.test.mjs.
+- Vérification de syntaxe des scripts inline index.html : rapport de validation joint.
+- Tests navigateur, appareils Android, API distantes, Cloudflare et fal.ai : non exécutés ici.
+- Déploiement Cloudflare : non effectué.
+
+DÉPLOIEMENT PRUDENT
+1. Sauvegarder le dépôt et la version actuellement publiée.
+2. Comparer index.html avec la base active avant remplacement.
+3. Ajouter le dossier MELOVA_QUALITY_CONTROL_ENGINE_V1/ à côté de index.html.
+4. Déployer via le workflow Pages habituel.
+5. Ouvrir MELOVA > raccourcis > MELOVA QUALITY CONTROL.
+6. Lancer le diagnostic système et vérifier les avertissements selon les routes réellement activées.
+7. Analyser un fichier audio local, puis faire un essai A/B avec un traitement réel.

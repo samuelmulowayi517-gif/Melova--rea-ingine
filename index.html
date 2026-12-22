@@ -93,7 +93,7 @@ audio{width:100%;margin-top:8px;height:40px}.compare{display:grid;grid-template-
 <section class="card" id="autoControlCenter"><h2>✨ Arrangement automatique — centre de commande MELOVA</h2>
 <p>Toutes les fonctions du projet sont réunies ici : importation, tempo, instruments, Studio Pro, harmonies, mixage, comparaison, sauvegarde et export. Le bouton automatique prépare un plan de travail commun et coordonne les réglages déjà disponibles.</p>
 <div class="card" id="melovaShortcutList" style="margin:12px 0;border:1px solid var(--gold);padding:12px">
-<h3>📌 Liste des raccourcis MELOVA</h3>
+<h3>📌 Liste des raccourcis MELOVA</h3><button class="tile" type="button" onclick="document.getElementById('melovaQualityControlCard').scrollIntoView({behavior:'smooth',block:'start'})"><span class="icon">🛡️</span><strong>MELOVA QUALITY CONTROL</strong><p>Diagnostiquer les routes et analyser les fichiers audio localement</p></button>
 <p class="hint">Accès direct aux trois espaces, depuis le centre de commande.</p>
 <div class="grid">
 <button class="tile" onclick="document.getElementById('melovaIntelligenceCard').scrollIntoView({behavior:'smooth',block:'start'})" type="button"><span class="icon">🧠</span><strong>MELOVA IA</strong><p>Ouvrir l'espace intelligent</p></button>
@@ -592,28 +592,13 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
 <p class="hint warning">Important : les lecteurs audio et les générateurs de rythmes/percussions sont raccordés au bus commun après initialisation. Les traitements hors ligne (nettoyage, remix, mastering) conservent leur rendu dédié ; leurs lecteurs passent ensuite par le bus commun. Les moteurs IA spécialisés restent à développer.</p>
 </section>
 <section class="card" id="melovaAuditCard"><h2>🧭 Contrôle global du projet</h2><p>Un tableau de contrôle unique pour suivre les fondations de MELOVA, les réglages musicaux, les pistes et les étapes de production. Il vérifie ce qui est présent dans ce prototype sans prétendre activer les moteurs audio encore absents.</p><div class="row"><button class="btn" id="runGlobalAudit" type="button">🔎 Vérifier l’état de MELOVA</button></div><div aria-live="polite" class="status" id="globalAuditSummary" role="status">Lance le contrôle pour voir les fonctions prêtes, les réglages à compléter et les moteurs à développer.</div><ul class="audit-list" id="globalAuditList"></ul><p class="hint warning">Le contrôle vérifie les liaisons, les commandes et les validations déclarées. Il ne remplace pas les essais réels de lecture, d’enregistrement et d’export dans un navigateur.</p></section>
-<section class="card" id="separateCard">
-<h2>② Séparer la voix et les instruments</h2>
-<p>MELOVA propose maintenant un moteur local pour séparer la voix principale et l'accompagnement instrumental directement dans le navigateur, sur un appareil compatible.</p>
+<section class="card" id="separateCard"><h2>② Séparer la voix et les instruments</h2>
+<p>Cette étape est prévue pour travailler à partir d’une chanson importée. Commence par charger l’original dans la section ①.</p>
 <div class="grid">
- <div class="filebox">
-  <strong>🎤 Voix isolée</strong>
-  <p class="hint">Résultat vocal produit par le moteur local après séparation effective.</p>
-  <span class="pill">Sortie 1 · Vocal</span>
- </div>
- <div class="filebox">
-  <strong>🎸 Instrumental</strong>
-  <p class="hint">Accompagnement résiduel sans la voix principale.</p>
-  <span class="pill">Sortie 2 · Instrumental</span>
- </div>
+<div class="filebox"><strong>🎤 Piste voix</strong><p class="hint">La voix isolée sera disponible lorsque le moteur de séparation audio sera connecté.</p><span class="pill">Moteur à connecter</span></div>
+<div class="filebox"><strong>🎸 Piste instrumentale</strong><p class="hint">La musique sans voix sera disponible lorsque le moteur de séparation audio sera connecté.</p><span class="pill">Moteur à connecter</span></div>
 </div>
-<div class="row" style="margin:12px 0">
- <a class="btn" href="./separation-offline/" target="_blank" rel="noopener">🧩 Ouvrir MELOVA SEPARATION ENGINE</a>
- <span class="pill">Traitement local · ONNX</span>
-</div>
-<p class="hint warning">Première utilisation : télécharger le modèle et les ressources avec Internet, puis vérifier le mode hors ligne. La séparation n'est pas déclarée opérationnelle tant qu'un test audio réel n'a pas réussi sur l'appareil.</p>
-<iframe title="MELOVA Separation Engine — module intégré" src="./separation-offline/" loading="lazy" style="width:100%;min-height:900px;border:1px solid var(--line);border-radius:12px;background:#100e0b" allow="cross-origin-isolated"></iframe>
-</section>
+<div class="status">Prototype d’interface : la séparation automatique n’est pas encore active. Les autres commandes de chargement et de préécoute peuvent être essayées.</div></section>
 <!-- Les raccourcis en doublon ont été retirés : les mêmes commandes sont centralisées dans le centre de commande MELOVA. -->
 <section class="card" id="rhythms" style="margin:18px 0;border:1px solid var(--accent2, #5bd6c5)">
 <h2>🥁 Bibliothèque de rythmes musicaux — intégrée à MELOVA</h2>
@@ -1867,6 +1852,23 @@ Amina retrouve son frère devant la maison." style="width:100%;box-sizing:border
  <div class="status" id="hubIntegrityReport" role="status" aria-live="polite">Aucun fichier vérifié.</div>
  <p class="hint warning" style="margin-top:14px">Limite importante : cette version V955 conserve les moteurs exécutables côté navigateur. Elle ne prétend pas activer des services distants. La séparation IA, nettoyage intelligent avancé, mastering professionnel, génération audiovisuelle, SMS GSM, authentification multi-utilisateur, chiffrement serveur, sauvegarde cloud et surveillance centralisée nécessitent leurs moteurs spécialisés, clés/API ou services backend et des tests dédiés.</p>
 </section>
+
+<section class="card" id="melovaQualityControlCard" aria-labelledby="melovaQcTitle">
+  <h2 id="melovaQcTitle">🛡️ MELOVA QUALITY CONTROL ENGINE V1</h2>
+  <p>Contrôle technique en lecture seule : disponibilité des routes, cohérence des modules déclarés et mesures audio locales. Aucun fichier audio n’est envoyé et aucun traitement payant n’est lancé.</p>
+  <div class="row" style="gap:10px;flex-wrap:wrap">
+    <button type="button" class="btn" id="melovaQcRun">Lancer le diagnostic système</button>
+    <button type="button" class="btn secondary" id="melovaQcClear">Effacer le rapport</button>
+  </div>
+  <div class="status" id="melovaQcSystemStatus" role="status" aria-live="polite">Prêt — diagnostic non exécuté.</div>
+  <h3>Analyse audio locale</h3>
+  <p class="hint">Choisis un fichier original ou traité pour mesurer durée, niveau RMS, crêtes, écrêtage et silence. L’analyse reste dans ce navigateur.</p>
+  <input id="melovaQcAudioFile" type="file" accept="audio/*">
+  <div class="status" id="melovaQcAudioStatus" role="status" aria-live="polite">Aucun fichier analysé.</div>
+  <pre id="melovaQcReport" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;background:rgba(0,0,0,.18);padding:12px;border-radius:10px">Le rapport apparaîtra ici.</pre>
+  <p class="hint warning">Un statut PASS confirme uniquement les contrôles exécutés. Il ne certifie pas subjectivement la qualité sonore, ne prouve pas que tous les moteurs sont opérationnels et ne remplace pas les essais audio sur Android et ordinateur. Une route facultative protégée peut être signalée en avertissement.</p>
+</section>
+
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -5681,6 +5683,83 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
  const button=byId('melovaCoreAnalyze');
  if(button)button.addEventListener('click',analyze);
  init();
+})();
+</script>
+
+
+<script type="module">
+import {
+  runQualityControl,
+  analyzeAudioBuffer,
+  evaluateQualityGate
+} from "./MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js";
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const reportNode = $("melovaQcReport");
+  const systemStatus = $("melovaQcSystemStatus");
+  const audioStatus = $("melovaQcAudioStatus");
+  const runButton = $("melovaQcRun");
+  const clearButton = $("melovaQcClear");
+  const audioInput = $("melovaQcAudioFile");
+  let audioContext = null;
+
+  function displayReport(report) {
+    const gate = evaluateQualityGate(report.checks || []);
+    const label = gate.status === "PASS" ? "CONTRÔLE RÉUSSI" :
+      gate.status === "WARN" ? "CONTRÔLE AVEC AVERTISSEMENTS" : "CONTRÔLE BLOQUANT";
+    systemStatus.textContent = `${label} — ${gate.passed}/${gate.total} réussis, ${gate.warnings} avertissement(s), ${gate.failed} échec(s).`;
+    reportNode.textContent = JSON.stringify(report, null, 2);
+  }
+
+  runButton?.addEventListener("click", async () => {
+    runButton.disabled = true;
+    systemStatus.textContent = "Diagnostic en cours…";
+    try {
+      const declaredModules = Array.isArray(window.MELOVA_ENGINE_REGISTRY)
+        ? window.MELOVA_ENGINE_REGISTRY : [];
+      const report = await runQualityControl({
+        baseUrl: window.location.origin,
+        modules: declaredModules,
+        timeoutMs: 6000
+      });
+      displayReport(report);
+    } catch (error) {
+      systemStatus.textContent = "Le diagnostic n’a pas pu être terminé.";
+      reportNode.textContent = String(error?.message || error);
+    } finally {
+      runButton.disabled = false;
+    }
+  });
+
+  clearButton?.addEventListener("click", () => {
+    reportNode.textContent = "Le rapport apparaîtra ici.";
+    systemStatus.textContent = "Rapport effacé. Aucun diagnostic exécuté.";
+    audioStatus.textContent = "Aucun fichier analysé.";
+    if (audioInput) audioInput.value = "";
+  });
+
+  audioInput?.addEventListener("change", async () => {
+    const file = audioInput.files?.[0];
+    if (!file) return;
+    audioStatus.textContent = "Décodage et analyse locale…";
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) throw new Error("Web Audio API indisponible.");
+      audioContext ||= new AudioContextClass();
+      const bytes = await file.arrayBuffer();
+      const decoded = await audioContext.decodeAudioData(bytes.slice(0));
+      const metrics = analyzeAudioBuffer(decoded);
+      audioStatus.textContent =
+        `Analyse locale terminée : ${file.name} · ${(file.size / 1048576).toFixed(2)} Mo · ` +
+        `${metrics.duration.toFixed(2)} s · ${metrics.channels} canal(aux) · ` +
+        `crête ${(metrics.peak * 100).toFixed(1)} % · RMS ${(metrics.rms * 100).toFixed(2)} % · ` +
+        `écrêtage ${(metrics.clippedRatio * 100).toFixed(3)} % · silence ${(metrics.silenceRatio * 100).toFixed(1)} %.`;
+      reportNode.textContent = JSON.stringify({ file: file.name, metrics }, null, 2);
+    } catch (error) {
+      audioStatus.textContent = "Analyse impossible : " + (error?.message || "erreur de décodage.");
+    }
+  });
 })();
 </script>
 

@@ -1,0 +1,19 @@
+{
+  "source_archive": "MELOVA_PROGRESSION30_IA_CORE_V1.zip",
+  "inline_script_blocks": 36,
+  "inline_script_syntax": "OK",
+  "quality_control_ui_module_syntax": "OK",
+  "html_ids": 783,
+  "duplicate_ids": [],
+  "quality_control_unit_tests": {
+    "passed": 8,
+    "failed": 0,
+    "exit_code": 0
+  },
+  "clean_fallback_source_preserved": true,
+  "melova_ia_core_source_preserved": true,
+  "worker_or_secrets_modified": false,
+  "cloudflare_deployed": false,
+  "real_api_tests": false,
+  "real_device_audio_tests": false
+}
