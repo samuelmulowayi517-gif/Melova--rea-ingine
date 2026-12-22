@@ -1,9 +1,9 @@
 {
-  "archive": "MELOVA_PROGRESSION30_QUALITY_CONTROL_V1.zip",
+  "archive": "MELOVA_PROGRESSION30_AUTO_CONFIG_ENGINE_V1_INTEGRE.zip",
   "auto_config_engine": "1.0.0",
   "quality_control_engine": "1.0.0",
   "inline_script_blocks_checked": 37,
-  "inline_script_syntax": "OK",
+  "inline_script_syntax": "OK (rechecked after integration correction)",
   "duplicate_html_ids": [],
   "auto_config_tests": {
     "passed": 4,
@@ -18,5 +18,11 @@
   "worker_or_cloudflare_settings_modified": false,
   "production_deployed": false,
   "real_cloudflare_routes_tested": false,
-  "android_device_tested": false
+  "android_device_tested": false,
+  "notes": [
+    "UI wording corrected: AUTO CONFIG does not read FAL_KEY or test fal.ai authentication.",
+    "Module script is now placed inside the HTML body.",
+    "Automated Node.js tests rerun successfully.",
+    "Cloudflare routes, Android browser behavior, and production deployment remain unverified."
+  ]
 }

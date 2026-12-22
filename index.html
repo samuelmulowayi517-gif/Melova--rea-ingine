@@ -1824,7 +1824,7 @@ Amina retrouve son frère devant la maison." style="width:100%;box-sizing:border
    <button class="btn primary" id="hubRunAutoConfig" type="button">⚙️ Lancer l’auto-diagnostic</button>
    <span class="pill" id="hubAutoConfigState">En attente</span>
   </div>
-  <div class="status" id="hubAutoConfigReport" role="status" aria-live="polite">Le diagnostic vérifiera le Worker, FAL_KEY, l’authentification fal.ai, les routes upload/séparation/nettoyage et les limites 90 Mo / 900 secondes.</div>
+  <div class="status" id="hubAutoConfigReport" role="status" aria-live="polite">Le diagnostic vérifiera les interfaces, les fichiers moteurs, les routes GET de diagnostic et les prérequis navigateur. Il ne vérifie ni FAL_KEY, ni l’authentification fal.ai, ni les routes de traitement audio.</div>
  </div>
  <div class="divider" style="height:1px;background:var(--line);margin:16px 0"></div>
  <h3>🔐 Administration MELOVA SERVICES</h3>
@@ -5742,9 +5742,6 @@ import {
 })();
 </script>
 
-</body></html>
-
-
 <script type="module">
 import { runAutoConfig } from "./MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js";
 (() => {
@@ -5788,3 +5785,5 @@ import { runAutoConfig } from "./MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-confi
   });
 })();
 </script>
+
+</body></html>

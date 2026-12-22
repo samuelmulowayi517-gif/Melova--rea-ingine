@@ -39,3 +39,9 @@ AJOUT — MELOVA IA CORE V1
 - Les fournisseurs Claude, Nemotron et OpenAI sont explicitement indiqués comme non configurés.
 - Ce noyau V1 est un moteur de règles déterministe : ce n'est pas encore un modèle génératif propriétaire entraîné.
 - La passerelle vers des modèles externes devra être implémentée et sécurisée côté Worker ; aucune route distante n'a été inventée.
+
+
+CORRECTION D'INTÉGRATION AUTO CONFIG V1
+- Les textes d'interface ont été corrigés pour refléter les contrôles réellement exécutés : aucune lecture de FAL_KEY, aucun test d'authentification fal.ai, aucun contrôle des routes upload/séparation/nettoyage.
+- Le script module AUTO CONFIG est placé à l'intérieur de l'élément body.
+- Les routes vérifiées sont uniquement les trois routes GET documentées dans README_FR.md.
