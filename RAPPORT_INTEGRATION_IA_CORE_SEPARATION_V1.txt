@@ -1,0 +1,40 @@
+MELOVA PROGRESSION 30 — IA CORE + SEPARATION OFFLINE V1
+=====================================================
+
+BASE APPLICATIVE
+- Archive de base : MELOVA_PROGRESSION30_IA_CORE_V1.zip
+- index.html principal conservé, avec ajout du module de séparation dans la section existante « Séparer la voix et les instruments ».
+- CLEAN FALLBACK ENGINE conservé.
+- MELOVA IA CORE V1 conservé.
+
+MODULE AJOUTÉ
+- separation-offline/index.html
+- separation-offline/sw.js
+- separation-offline/manifest.webmanifest
+- documentation et consignes de test du moteur de séparation.
+
+CORRECTIONS D'INTÉGRATION
+- Le module est servi sous /separation-offline/ pour rester dans la même application MELOVA.
+- Les ressources du moteur sont routées sous /separation-offline/melova-assets/.
+- Le Service Worker du module ne supprime plus les caches des autres modules MELOVA lors de son activation.
+- La section « Séparer les pistes » de l'application principale contient un accès direct et une vue intégrée du module.
+
+LIMITES ET STATUT
+- Le modèle ONNX (environ 103 Mo) et les bibliothèques runtime ne sont pas inclus dans le ZIP ; première préparation avec Internet requise.
+- Le mode hors ligne dépend de la réussite du téléchargement complet et de la conservation du cache par le navigateur.
+- Séparation proposée : 2 stems (voix / instrumental), pas batterie, basse, guitare et piano séparés individuellement.
+- Aucun test audio réel, test Android, test WebGPU/WASM, test Worker ou déploiement Cloudflare n'a été effectué.
+- L'intégration du code et les chemins sont préparés ; le fonctionnement effectif doit être validé après déploiement de test.
+
+DÉPLOIEMENT PRUDENT
+1. Sauvegarder le dépôt et l'index.html actuellement déployé.
+2. Comparer cette archive avec la source actuelle du dépôt.
+3. Conserver les Workers, fonctions, bindings et secrets existants.
+4. Déployer d'abord en environnement de test.
+5. Ouvrir MELOVA, aller à « Séparer la voix et les instruments ».
+6. Préparer le moteur avec Internet, vérifier les 7 ressources, séparer un fichier court.
+7. Vérifier les deux fichiers produits et leur lecture.
+8. Couper Internet et répéter le test pour confirmer le vrai fonctionnement hors ligne.
+9. Tester séparément sur Chrome Android et ordinateur.
+
+AUCUN DÉPLOIEMENT EN PRODUCTION N'A ÉTÉ EFFECTUÉ.

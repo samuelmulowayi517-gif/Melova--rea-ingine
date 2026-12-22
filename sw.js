@@ -1,6 +1,6 @@
 const SHELL='melova-separation-shell-v1';
 const ASSET_CACHE='melova-separation-assets-v1';
-const ASSET_BASE='/melova-assets/';
+const ASSET_BASE='/separation-offline/melova-assets/';
 const SOURCES={
  'engine.html':'https://huggingface.co/bgkb/bs_polarformer/raw/main/index.html',
  'ort.all.min.js':'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.all.min.js',
@@ -11,7 +11,7 @@ const SOURCES={
  'model.onnx':'https://huggingface.co/bgkb/bs_polarformer/resolve/main/bs_polarformer_webgpu_fp16.onnx'
 };
 self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(SHELL);await c.addAll(['./','./manifest.webmanifest']);await self.skipWaiting();})()));
-self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const k of await caches.keys())if(![SHELL,ASSET_CACHE].includes(k))await caches.delete(k);await self.clients.claim();})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{// Ne jamais supprimer les caches des autres modules MELOVA.await self.clients.claim();})()));
 self.addEventListener('fetch',event=>{
  const u=new URL(event.request.url);
  if(u.origin===self.location.origin&&u.pathname.startsWith(ASSET_BASE)){
