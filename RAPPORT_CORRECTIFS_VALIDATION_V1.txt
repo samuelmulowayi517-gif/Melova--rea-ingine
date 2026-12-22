@@ -21,3 +21,12 @@ LIMITES NON LEVÉES
 STATUT
 Archive corrigée pour déploiement de TEST uniquement. Ne pas publier comme moteur validé en production avant réussite de la campagne TESTS_A_EFFECTUER.md.
 Ne pas remplacer les Workers, fonctions, bindings ou secrets existants.
+
+
+CORRECTIF V2 — CACHE ET PRÉVALIDATION
+- Le contrôle des ressources consulte maintenant uniquement le cache dédié du moteur de séparation, et non tous les caches de l'application.
+- Chaque ressource est confirmée dans le cache après téléchargement ; une réponse vide ou non mise en cache est signalée comme échec.
+- Une estimation de l'espace disponible est vérifiée avant les téléchargements lorsque l'API Storage Estimate est disponible.
+- Le module refuse de lancer la préparation si le Service Worker ne contrôle pas encore la page.
+- Le namespace de cache du module passe en v2 ; les caches des autres modules MELOVA ne sont pas supprimés.
+- Contrôles statiques à refaire après extraction ; aucun test audio, Android, hors ligne réel ou déploiement n'est revendiqué.

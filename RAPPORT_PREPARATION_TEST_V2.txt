@@ -1,0 +1,29 @@
+MELOVA PROGRESSION 30 — PRÉPARATION DE TEST V2
+================================================
+
+BASE : MELOVA_PROGRESSION30_IA_CORE_SEPARATION_OFFLINE_V1_CORRIGE.zip
+
+CHANGEMENTS
+- Vérification du cache dans le namespace propre au moteur de séparation.
+- Vérification de chaque ressource après téléchargement.
+- Détection des réponses vides et des téléchargements non conservés.
+- Prévalidation de l'espace disponible lorsque l'API navigateur le permet.
+- Vérification que le Service Worker contrôle la page avant le téléchargement.
+- Cache dédié du module conservé compatible avec l'installation précédente ; aucun cache d'un autre module MELOVA n'est supprimé.
+- Interface principale, IA CORE et CLEAN FALLBACK conservés.
+
+CONTRÔLES STATIQUES
+- Les scripts JavaScript inline de index.html et separation-offline/index.html ont été contrôlés avec node --check.
+- separation-offline/sw.js et MELOVA_CLEAN_FALLBACK_ENGINE/clean-fallback.js ont été contrôlés avec node --check.
+- Résultat : AUCUNE ERREUR DE SYNTAXE.
+
+LIMITES
+- Le modèle ONNX et les bibliothèques runtime ne sont toujours pas embarqués dans le ZIP ; ils sont téléchargés à la première préparation.
+- Aucun essai audio réel, essai hors ligne réel, essai Android, validation GPU/WASM, déploiement Cloudflare ou test du Worker n'a été effectué.
+- La séparation reste une séparation en deux pistes : voix et instrumental résiduel.
+- Le statut reste TEST — NE PAS DÉCLARER VALIDÉ EN PRODUCTION.
+
+DÉPLOIEMENT
+- Déployer d'abord sur une route de test.
+- Conserver le Worker, les fonctions, bindings et secrets existants.
+- Effectuer la campagne de TESTS_A_EFFECTUER.md avant toute publication.

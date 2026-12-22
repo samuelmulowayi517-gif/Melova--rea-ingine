@@ -11,8 +11,8 @@
 ## Limites à connaître
 
 1. Le ZIP ne contient pas le modèle ONNX (environ 103 Mo) ni les bibliothèques runtime. Le bouton « Télécharger et préparer » les récupère depuis les dépôts officiels au premier lancement, puis les met en cache sur l'appareil.
-2. Le mode hors ligne n'est disponible qu'après téléchargement complet et vérification des sept ressources.
-3. Le cache du navigateur peut être effacé par Android/Chrome ou par manque d'espace. Le stockage persistant est demandé, mais n'est pas garanti.
+2. Le mode hors ligne n'est disponible qu'après téléchargement complet et vérification des sept ressources dans le cache dédié MELOVA.
+3. Le cache du navigateur peut être effacé par Android/Chrome ou par manque d'espace. Le module vérifie désormais les ressources dans son cache dédié et contrôle l'espace estimé avant les téléchargements volumineux. Le stockage persistant est demandé, mais n'est pas garanti.
 4. Les performances dépendent fortement du téléphone, de la mémoire disponible, de Chrome et des pilotes GPU. Un téléphone peu puissant peut échouer ou être très lent.
 5. Cette V1 effectue deux stems : voix et instrumental (reste du mix). Elle ne sépare pas encore la batterie, la basse, la guitare et le piano en pistes indépendantes.
 6. Aucun test réel sur le téléphone cible ni sur le site MELOVA Progression 30 n'a encore été effectué. Ne pas annoncer cette fonction comme validée en production avant les essais.
@@ -42,4 +42,4 @@ Sources :
 
 ## Statut
 
-Prototype d'intégration hors ligne V1 — prêt pour déploiement de test, non certifié sur Android et non encore fusionné dans la source actuelle de MELOVA Progression 30.
+Prototype d'intégration hors ligne V1 — correctif de cache et de prévalidation du stockage. Prêt pour déploiement de test uniquement ; non certifié sur Android et non validé par un test audio réel.

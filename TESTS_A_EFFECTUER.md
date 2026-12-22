@@ -2,7 +2,7 @@
 
 - [ ] Déployer en HTTPS sur une route de test.
 - [ ] Ouvrir sur Chrome Android et vérifier l'installation du Service Worker.
-- [ ] Télécharger les 7 ressources ; vérifier que le cache atteint 7/7.
+- [ ] Télécharger les 7 ressources ; vérifier que le cache dédié MELOVA atteint 7/7.\n- [ ] Vérifier que l'estimation de stockage ne signale pas un espace insuffisant.
 - [ ] Vérifier que le modèle ONNX est chargé sans erreur.
 - [ ] Séparer un fichier WAV/MP3 court ; écouter voix et instrumental.
 - [ ] Vérifier la durée, le début/fin, la stéréo et l'absence de coupure.
