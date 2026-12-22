@@ -1,0 +1,22 @@
+{
+  "archive": "MELOVA_PROGRESSION30_QUALITY_CONTROL_V1.zip",
+  "auto_config_engine": "1.0.0",
+  "quality_control_engine": "1.0.0",
+  "inline_script_blocks_checked": 37,
+  "inline_script_syntax": "OK",
+  "duplicate_html_ids": [],
+  "auto_config_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "quality_control_tests": {
+    "passed": 8,
+    "failed": 0
+  },
+  "http_checks": "GET only",
+  "secrets_read_or_exposed": false,
+  "worker_or_cloudflare_settings_modified": false,
+  "production_deployed": false,
+  "real_cloudflare_routes_tested": false,
+  "android_device_tested": false
+}

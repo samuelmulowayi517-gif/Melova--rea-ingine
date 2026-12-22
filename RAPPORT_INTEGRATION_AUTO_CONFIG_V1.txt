@@ -1,0 +1,36 @@
+MELOVA PROGRESSION 30 — INTÉGRATION AUTO CONFIG ENGINE V1
+========================================================
+
+LIVRAISON
+- Ajout du processeur MELOVA AUTO CONFIG ENGINE V1.0.0.
+- Raccordement au bouton existant « Lancer l’auto-diagnostic ».
+- Coordination avec MELOVA QUALITY CONTROL ENGINE V1.
+- Publication du résultat dans MELOVA ENGINE HUB via system.auto-config.completed.
+
+CAPACITÉS
+- Détection des interfaces présentes et des modules absents.
+- Contrôle GET des routes /api/version, /api/engines/status et /api/autoconfig/diagnostics.
+- Contrôle de disponibilité des fichiers AUTO CONFIG et QUALITY CONTROL.
+- Contrôle HTTPS, Fetch, Web Audio et limites de référence 90 Mo / 900 secondes.
+- Rapport PASS/WARN/FAIL avec releaseAllowed.
+
+SÉCURITÉ
+- Aucun accès à FAL_KEY, API keys, tokens ou secrets.
+- Aucun changement de Worker, binding, route ou variable Cloudflare.
+- Aucun POST, job fal.ai payant, upload audio ou déploiement.
+- Les opérations serveur sensibles restent des interventions humaines.
+
+VALIDATION LOCALE
+- AUTO CONFIG : 4 tests réussis / 0 échec.
+- QUALITY CONTROL : 8 tests réussis / 0 échec.
+- Syntaxe JavaScript des scripts intégrés : OK.
+- Identifiants HTML dupliqués : aucun.
+
+À FAIRE AVANT PRODUCTION
+- Déployer en préproduction via le workflow habituel.
+- Vérifier les routes réellement disponibles et leurs réponses.
+- Exécuter le diagnostic dans Chrome Android et ordinateur.
+- Vérifier les fonctions audio avec des fichiers réels.
+- Ne pas autoriser la publication si un contrôle critique est FAIL.
+
+STATUT : INTÉGRATION LOCALE ET TESTS AUTOMATISÉS RÉUSSIS ; PRODUCTION NON VALIDÉE.

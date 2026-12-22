@@ -5253,28 +5253,7 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
  moduleSet('hubModAssistance',EngineHub.capabilities.assistanceUi,'interface présente · exécution à raccorder');
  moduleSet('hubModSolutions',EngineHub.capabilities.solutionsUi,'interface présente · orchestration à raccorder');
  moduleSet('hubModEcoute',EngineHub.capabilities.ecouteUi,'interface présente · D1 à vérifier');
- byId('hubRunAutoConfig')?.addEventListener('click',async()=>{
-  const button=byId('hubRunAutoConfig'),state=byId('hubAutoConfigState'),report=byId('hubAutoConfigReport');
-  if(button)button.disabled=true;if(state)state.textContent='Diagnostic en cours…';if(report)report.textContent='Vérification sécurisée du Worker et de fal.ai…';
-  try{
-   const response=await fetch('/api/auto-config',{headers:{'accept':'application/json'},cache:'no-store'});
-   const result=await response.json().catch(()=>({}));
-   const c=result.checks||{};
-   const lines=[
-    'Worker : '+(c.worker?'accessible':'indisponible'),
-    'Secret FAL_KEY : '+(c.falKeyConfigured?'présent (valeur masquée)':'absent'),
-    'Authentification fal.ai : '+(c.falAuthentication==='valid'?'validée':c.falAuthentication==='failed'?'refusée':c.falAuthentication==='unreachable'?'service injoignable':'non testée'),
-    'Routes API : '+(['uploadUrlRoute','separationRoute','cleaningRoute'].every(k=>c[k])?'upload, séparation et nettoyage détectées':'routes incomplètes'),
-    'Limites : '+((c.maxFileSizeBytes===90*1024*1024&&c.maxDurationSeconds===900)?'90 Mo / 900 secondes':'à vérifier')
-   ];
-   if(result.detail)lines.push('Détail : '+result.detail);
-   if(Array.isArray(result.requiredHumanActions)&&result.requiredHumanActions.length)lines.push('Intervention requise : '+result.requiredHumanActions.join(' ; '));
-   if(state)state.textContent=result.ok?'Configuration IA validée':'Diagnostic incomplet';
-   if(report)report.textContent=lines.join(' · ');
-   EngineHub.emit('system.auto-config.completed',{ok:!!result.ok,checks:c,checkedAt:result.checkedAt||new Date().toISOString()});
-  }catch(error){if(state)state.textContent='Worker inaccessible';if(report)report.textContent='Diagnostic impossible : '+(error?.message||error);}
-  finally{if(button)button.disabled=false;}
- });
+ // MELOVA AUTO CONFIG ENGINE V1 is initialized by its dedicated ES module below.
  byId('hubRunIntegrationTests')?.addEventListener('click',async()=>{
   const overall=byId('hubIntegrationOverall'),report=byId('hubIntegrationReport');
   if(overall)overall.textContent='Tests en cours…';
@@ -5764,3 +5743,48 @@ import {
 </script>
 
 </body></html>
+
+
+<script type="module">
+import { runAutoConfig } from "./MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js";
+(() => {
+  const byId = id => document.getElementById(id);
+  const button = byId("hubRunAutoConfig");
+  const state = byId("hubAutoConfigState");
+  const reportNode = byId("hubAutoConfigReport");
+  if (!button || button.dataset.autoConfigBound === "true") return;
+  button.dataset.autoConfigBound = "true";
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    if (state) state.textContent = "AUTO CONFIG V1 · diagnostic en cours…";
+    if (reportNode) reportNode.textContent = "Détection des modules, contrôle des fichiers moteurs et vérification GET des routes. Aucun secret ne sera lu.";
+    try {
+      const report = await runAutoConfig({ baseUrl: window.location.origin, documentRef: document, windowRef: window, timeoutMs: 6000 });
+      const labels = { PASS: "RÉUSSI", WARN: "AVERTISSEMENT", FAIL: "BLOQUANT" };
+      const lines = [
+        `${report.engine} ${report.version} — ${labels[report.status] || report.status}`,
+        `Contrôles : ${report.summary.passed} réussis · ${report.summary.warnings} avertissements · ${report.summary.failed} échecs · ${report.summary.total} au total`,
+        `Limites de référence : 90 Mo / 900 secondes`,
+        `Contexte sécurisé : ${report.limits.secureContext ? "oui" : "non"}`,
+        "",
+        "DÉTAIL DES CONTRÔLES",
+        ...report.checks.map(item => `[${item.status}] ${item.id} — ${item.message}`),
+        "",
+        "INTERVENTIONS HUMAINES",
+        ...(report.interventions.length ? report.interventions : ["Aucune intervention navigateur signalée."]),
+        "",
+        "SÉCURITÉ : FAL_KEY, secrets Cloudflare et tokens ne sont jamais lus. Aucun paramètre serveur n'est modifié. Aucun job payant ni déploiement n'est lancé."
+      ];
+      if (state) state.textContent = report.status === "PASS" ? "Diagnostic PASS · configuration contrôlée" : report.status === "WARN" ? "Diagnostic WARN · intervention conseillée" : "Diagnostic FAIL · publication bloquée";
+      if (reportNode) reportNode.textContent = lines.join("\n");
+      window.MELOVA_AUTO_CONFIG_LAST_REPORT = report;
+      window.MELOVA_ENGINE_HUB?.emit?.("system.auto-config.completed", { status: report.status, releaseAllowed: report.releaseAllowed, summary: report.summary, checkedAt: report.completedAt });
+    } catch (error) {
+      if (state) state.textContent = "Diagnostic interrompu";
+      if (reportNode) reportNode.textContent = `AUTO CONFIG ENGINE n'a pas pu terminer le contrôle : ${String(error?.message || error).slice(0, 220)}. Aucun changement serveur n'a été effectué.`;
+    } finally {
+      button.disabled = false;
+    }
+  });
+})();
+</script>
