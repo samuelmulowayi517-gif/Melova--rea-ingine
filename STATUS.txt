@@ -1,0 +1,8 @@
+MELOVA QUALITY CONTROL ENGINE V1.0.0
+Livraison : module autonome additif
+Intégration dans PROGRESSION 30 : NON EFFECTUEE
+Déploiement Cloudflare : NON EFFECTUE
+Tests locaux : à exécuter dans l'environnement de livraison
+Tests audio réels : NON EFFECTUES
+Tests Android réel : NON EFFECTUES
+FAL_KEY : non lu, non modifié, non exposé
