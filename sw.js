@@ -11,7 +11,10 @@ const SOURCES={
  'model.onnx':'https://huggingface.co/bgkb/bs_polarformer/resolve/main/bs_polarformer_webgpu_fp16.onnx'
 };
 self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(SHELL);await c.addAll(['./','./manifest.webmanifest']);await self.skipWaiting();})()));
-self.addEventListener('activate',event=>event.waitUntil((async()=>{// Ne jamais supprimer les caches des autres modules MELOVA.await self.clients.claim();})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ // Ne jamais supprimer les caches des autres modules MELOVA.
+ await self.clients.claim();
+})()));
 self.addEventListener('fetch',event=>{
  const u=new URL(event.request.url);
  if(u.origin===self.location.origin&&u.pathname.startsWith(ASSET_BASE)){

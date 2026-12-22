@@ -1,0 +1,23 @@
+MELOVA PROGRESSION 30 — CORRECTIFS DE VALIDATION OFFLINE V1
+==========================================================
+
+CORRECTIFS APPLIQUÉS
+- Service Worker : correction du bloc activate ; l'appel clients.claim() est désormais exécuté.
+- Séparation locale : correction du chemin absolu vers ort.all.min.js afin qu'il corresponde à /separation-offline/melova-assets/.
+
+CONTRÔLES STATIQUES
+- 35 blocs JavaScript inline de index.html principal contrôlés par node --check.
+- 1 bloc JavaScript inline de separation-offline/index.html contrôlé.
+- separation-offline/sw.js contrôlé.
+- MELOVA_CLEAN_FALLBACK_ENGINE/clean-fallback.js contrôlé.
+- Aucun défaut de syntaxe détecté lors de ces contrôles.
+
+LIMITES NON LEVÉES
+- Le modèle ONNX et les 6 autres ressources sont récupérés au premier lancement ; ils ne sont pas embarqués dans le ZIP.
+- L'accès réseau aux dépôts de ressources, les réponses CORS, le téléchargement/cache complet et le chargement du modèle restent à tester sur le domaine HTTPS.
+- Aucun test audio réel, test Android, test WebGPU/WASM, test hors ligne, test Worker ou déploiement Cloudflare n'a été exécuté.
+- La séparation reste 2 stems : voix et instrumental résiduel.
+
+STATUT
+Archive corrigée pour déploiement de TEST uniquement. Ne pas publier comme moteur validé en production avant réussite de la campagne TESTS_A_EFFECTUER.md.
+Ne pas remplacer les Workers, fonctions, bindings ou secrets existants.
