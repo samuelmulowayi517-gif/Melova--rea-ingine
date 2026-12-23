@@ -1,0 +1,9 @@
+MELOVA PROGRESSION 30 — REGISTRE DES PROCESSEURS V1.0.0
+
+- Création de MELOVA_PROCESSOR_REGISTRY_V1/processor-registry.js.
+- Déclaration de window.MELOVA_PROCESSOR_REGISTRY au format tableau attendu par AUTO CONFIG ENGINE V1.2.
+- Enregistrement des composants présents et des processeurs planifiés, sans présenter ces derniers comme opérationnels.
+- Chargement du registre avant le module AUTO CONFIG dans index.html.
+- Aucun secret, Worker, binding ou route Cloudflare modifié.
+- Aucun déploiement ni test API distant effectué.
+- Production non autorisée : validation préproduction uniquement.
