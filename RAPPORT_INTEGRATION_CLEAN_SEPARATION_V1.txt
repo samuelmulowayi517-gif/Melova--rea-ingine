@@ -1,0 +1,47 @@
+MELOVA PROGRESSION 30 — INTÉGRATION CLEAN + SEPARATION V1
+=========================================================
+
+BASE
+- Archive de base : MELOVA_PROGRESSION30_CONNECTION_TEST_ENGINE_V2_INTEGRE.zip
+- Conservation de l'index principal, du registre V2.2, d'AUTO CONFIG, de CONNECTION TEST V2 et de QUALITY CONTROL V1.
+- Ajout du module complet MELOVA SEPARATION ENGINE OFFLINE V1 sous /separation-offline/.
+- Le moteur CLEAN FALLBACK déjà présent dans la base est conservé sans duplication.
+
+ARCHITECTURE
+- Nettoyage local : MELOVA CLEAN FALLBACK ENGINE (chemin indépendant).
+- Nettoyage distant : route de nettoyage existante du Worker, si configurée (non certifiée ici).
+- Séparation locale : /separation-offline/ (ONNX Runtime Web, WebGPU/WASM).
+- Séparation distante : MELOVA RÉA Worker, route POST /api/audio/separate (connexion non testée ici).
+- MELOVA CORE / registre : déclaration des chemins local et distant.
+- CONNECTION TEST V2 : sonde GET en lecture seule de /separation-offline/index.html.
+- QUALITY CONTROL : conservé ; aucun statut de production n'est autorisé.
+
+VOIE LOCALE DE SÉPARATION
+- Le module utilise BS PolarFormer via ONNX Runtime Web.
+- Sorties : voix et instrumental résiduel (2 stems).
+- WebGPU est utilisé si disponible ; le module documente un repli WASM.
+- Les sept ressources (page moteur, runtime JS, ressources WASM et modèle) sont téléchargées à la première préparation et stockées dans un cache dédié.
+- Le modèle ONNX et les ressources runtime ne sont pas inclus dans le ZIP ; leur disponibilité dépend du téléchargement initial et des dépôts distants.
+- Le mode hors ligne ne peut être revendiqué qu'après confirmation 7/7 dans le cache et test réel sans réseau.
+
+VOIE DISTANTE
+- Le chemin distant est référencé séparément dans le registre et n'est pas remplacé par la voie locale.
+- La route distante n'est pas appelée par les tests de connexion : aucun job payant n'est soumis.
+- La disponibilité du Worker et l'authentification FAL restent à tester séparément.
+
+TESTS ET LIMITES
+- Le Connection Test vérifie uniquement que la page locale du module est servie par HTTP GET.
+- Ce GET ne prouve pas que le modèle ONNX se télécharge, se charge ou sépare réellement un fichier.
+- Aucun test audio réel, Android, WebGPU/WASM, hors ligne, Worker ou déploiement Cloudflare n'est revendiqué.
+- Production reste verrouillée ; aucune autorisation de déploiement n'est ajoutée.
+
+VALIDATION À EFFECTUER
+1. Déployer en préproduction HTTPS.
+2. Ouvrir /separation-offline/ et installer le Service Worker.
+3. Préparer les ressources ; confirmer 7/7.
+4. Séparer un fichier court ; écouter voix et instrumental.
+5. Contrôler durée, synchronisation, stéréo et intégrité de l'original.
+6. Couper Internet et refaire le test.
+7. Tester Chrome Android et ordinateur, WebGPU puis WASM.
+8. Tester la voie distante séparément avec Worker de test et sans exposer de secret.
+9. Ne certifier les fonctions qu'après réussite des tests réels.

@@ -183,19 +183,37 @@
   {
     "id": "SEPARATION_ENGINE",
     "name": "MELOVA SEPARATION ENGINE",
+    "version": "offline-v1+remote-route",
     "required": false,
-    "enabled": false,
-    "available": false,
-    "status": "planned",
+    "enabled": true,
+    "available": true,
+    "status": "integrated_local",
     "dependencies": [
-      "MELOVA_CORE",
-      "DSP_ENGINE"
+      "MELOVA_CORE"
     ],
+    "executionPaths": {
+      "local": {
+        "availableInPackage": true,
+        "entry": "/separation-offline/index.html",
+        "runtime": "ONNX Runtime Web",
+        "accelerators": ["WebGPU", "WASM"],
+        "mode": "two_stems_vocal_instrumental",
+        "offlineAfterAssetPreparation": true,
+        "assetPreparationRequired": true,
+        "modelIncludedInZip": false,
+        "requiredCachedAssets": 7
+      },
+      "remote": {
+        "providerGateway": "MELOVA RÉA Worker",
+        "route": "POST /api/audio/separate",
+        "status": "source_and_route_declared_worker_connectivity_not_tested"
+      }
+    },
     "verification": {
-      "codePresence": "not_confirmed_in_this_delivery",
-      "configuration": "not_configured",
-      "connectivity": "not_tested",
-      "functional": "not_tested"
+      "codePresence": "local_module_present_in_preproduction_package",
+      "configuration": "local_module_and_remote_route_declared",
+      "connectivity": "local_page_get_probe_available_remote_worker_url_not_provided",
+      "functional": "not_tested_no_real_audio_separation_confirmed"
     }
   },
   {

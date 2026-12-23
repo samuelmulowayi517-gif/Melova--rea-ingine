@@ -48,3 +48,16 @@ test("registry governance stays preproduction-only and never certifies productio
     assert.equal(item.lifecycle.productionAuthorized, false);
   }
 });
+
+test("separation engine declares independent local and remote paths without production certification", () => {
+  const separation = registry.find(item => item.id === "SEPARATION_ENGINE");
+  assert.ok(separation);
+  assert.equal(separation.enabled, true);
+  assert.equal(separation.available, true);
+  assert.equal(separation.executionPaths.local.entry, "/separation-offline/index.html");
+  assert.equal(separation.executionPaths.local.requiredCachedAssets, 7);
+  assert.equal(separation.executionPaths.local.modelIncludedInZip, false);
+  assert.equal(separation.executionPaths.remote.route, "POST /api/audio/separate");
+  assert.equal(separation.verification.functional, "not_tested_no_real_audio_separation_confirmed");
+  assert.equal(separation.lifecycle.productionAuthorized, false);
+});

@@ -1,1 +1,7 @@
-{"private":true,"type":"module"}
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test MELOVA_AUTO_CONFIG_ENGINE_V1/tests/*.test.mjs MELOVA_CONNECTION_TEST_ENGINE_V2/tests/*.test.mjs MELOVA_PROCESSOR_REGISTRY_V2/tests/*.test.mjs MELOVA_QUALITY_CONTROL_ENGINE_V1/tests/*.test.mjs"
+  }
+}

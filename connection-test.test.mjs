@@ -21,10 +21,11 @@ test("only real asset GET responses can pass a processor connection", async () =
     }
   });
   assert.equal(report.summary.total, 12);
-  assert.equal(report.summary.passed, 2);
-  assert.equal(report.summary.notTested, 10);
-  assert.equal(calls.length, 2);
+  assert.equal(report.summary.passed, 3);
+  assert.equal(report.summary.notTested, 9);
+  assert.equal(calls.length, 3);
   assert.ok(calls.every(x => x.method === "GET"));
+  assert.ok(calls.some(x => x.url.endsWith("/separation-offline/index.html")));
   assert.equal(report.productionAuthorized, false);
 });
 

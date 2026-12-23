@@ -8,7 +8,7 @@ export const PROCESSOR_TARGETS = Object.freeze([
   { id: "AUTO_CONFIG_ENGINE", label: "AUTO CONFIG ENGINE", asset: "/MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js" },
   { id: "DSP_ENGINE", label: "DSP ENGINE" },
   { id: "INTELLIGENCE_ENGINE", label: "INTELLIGENCE ENGINE" },
-  { id: "SEPARATION_ENGINE", label: "SEPARATION ENGINE" },
+  { id: "SEPARATION_ENGINE", label: "SEPARATION ENGINE — voie locale", asset: "/separation-offline/index.html" },
   { id: "MASTERING_ENGINE", label: "MASTERING ENGINE" },
   { id: "RESTORATION_ENGINE", label: "RESTORATION ENGINE" },
   { id: "STUDIO_ENGINE", label: "STUDIO ENGINE" },

@@ -592,13 +592,29 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
 <p class="hint warning">Important : les lecteurs audio et les générateurs de rythmes/percussions sont raccordés au bus commun après initialisation. Les traitements hors ligne (nettoyage, remix, mastering) conservent leur rendu dédié ; leurs lecteurs passent ensuite par le bus commun. Les moteurs IA spécialisés restent à développer.</p>
 </section>
 <section class="card" id="melovaAuditCard"><h2>🧭 Contrôle global du projet</h2><p>Un tableau de contrôle unique pour suivre les fondations de MELOVA, les réglages musicaux, les pistes et les étapes de production. Il vérifie ce qui est présent dans ce prototype sans prétendre activer les moteurs audio encore absents.</p><div class="row"><button class="btn" id="runGlobalAudit" type="button">🔎 Vérifier l’état de MELOVA</button></div><div aria-live="polite" class="status" id="globalAuditSummary" role="status">Lance le contrôle pour voir les fonctions prêtes, les réglages à compléter et les moteurs à développer.</div><ul class="audit-list" id="globalAuditList"></ul><p class="hint warning">Le contrôle vérifie les liaisons, les commandes et les validations déclarées. Il ne remplace pas les essais réels de lecture, d’enregistrement et d’export dans un navigateur.</p></section>
-<section class="card" id="separateCard"><h2>② Séparer la voix et les instruments</h2>
-<p>Cette étape est prévue pour travailler à partir d’une chanson importée. Commence par charger l’original dans la section ①.</p>
+<section class="card" id="separateCard">
+<h2>② Séparer la voix et les instruments</h2>
+<p>MELOVA propose deux voies indépendantes : séparation locale dans le navigateur et séparation distante via MELOVA RÉA lorsqu’un Worker configuré est disponible.</p>
 <div class="grid">
-<div class="filebox"><strong>🎤 Piste voix</strong><p class="hint">La voix isolée sera disponible lorsque le moteur de séparation audio sera connecté.</p><span class="pill">Moteur à connecter</span></div>
-<div class="filebox"><strong>🎸 Piste instrumentale</strong><p class="hint">La musique sans voix sera disponible lorsque le moteur de séparation audio sera connecté.</p><span class="pill">Moteur à connecter</span></div>
+ <div class="filebox">
+  <strong>🎤 Voix isolée</strong>
+  <p class="hint">Sortie vocale produite après une séparation effectivement terminée.</p>
+  <span class="pill">Sortie 1 · Vocal</span>
+ </div>
+ <div class="filebox">
+  <strong>🎸 Instrumental</strong>
+  <p class="hint">Accompagnement résiduel sans la voix principale.</p>
+  <span class="pill">Sortie 2 · Instrumental</span>
+ </div>
 </div>
-<div class="status">Prototype d’interface : la séparation automatique n’est pas encore active. Les autres commandes de chargement et de préécoute peuvent être essayées.</div></section>
+<div class="row" style="margin:12px 0">
+ <a class="btn" href="./separation-offline/" target="_blank" rel="noopener">🧩 Ouvrir MELOVA SEPARATION ENGINE OFFLINE</a>
+ <span class="pill">Voie locale · ONNX Runtime</span>
+ <span class="pill">Voie distante · MELOVA RÉA</span>
+</div>
+<p class="hint warning">La voie locale nécessite une première préparation en ligne des ressources (modèle ONNX et runtime), puis peut fonctionner hors ligne si les sept ressources sont présentes dans le cache. La voie distante reste indépendante. Aucune des deux voies n'est certifiée opérationnelle avant les tests audio réels.</p>
+<iframe title="MELOVA Separation Engine Offline — module intégré" src="./separation-offline/" loading="lazy" style="width:100%;min-height:900px;border:1px solid var(--line);border-radius:12px;background:#100e0b" allow="cross-origin-isolated"></iframe>
+</section>
 <!-- Les raccourcis en doublon ont été retirés : les mêmes commandes sont centralisées dans le centre de commande MELOVA. -->
 <section class="card" id="rhythms" style="margin:18px 0;border:1px solid var(--accent2, #5bd6c5)">
 <h2>🥁 Bibliothèque de rythmes musicaux — intégrée à MELOVA</h2>
