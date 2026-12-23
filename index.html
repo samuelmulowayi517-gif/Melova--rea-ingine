@@ -5788,6 +5788,83 @@ import {
 })();
 </script>
 
+
+<section class="card" id="melovaConnectionTestCard">
+  <h2>🔌 MELOVA CORE — Connection Test Engine V2</h2>
+  <p>Contrôle en lecture seule des points d’entrée réellement présents et des routes GET du Worker RÉA. Aucun audio n’est envoyé et aucun job fal.ai n’est lancé.</p>
+  <label for="melovaConnectionWorkerUrl">URL du Worker RÉA (facultatif)</label>
+  <input id="melovaConnectionWorkerUrl" type="url" placeholder="https://votre-worker.workers.dev" autocomplete="url" style="width:100%;box-sizing:border-box;margin:8px 0;padding:10px">
+  <div class="row" style="gap:8px;flex-wrap:wrap">
+    <button type="button" id="melovaConnectionRun">Lancer le diagnostic des connexions</button>
+    <span class="badge" id="melovaConnectionState">NON TESTÉ</span>
+  </div>
+  <div id="melovaConnectionSummary" class="grid" aria-live="polite" style="margin:12px 0"></div>
+  <pre id="melovaConnectionReport" class="side" style="white-space:pre-wrap;overflow-wrap:anywhere">Aucun diagnostic exécuté.</pre>
+  <p class="hint warning">Les processeurs sans point d’entrée réel restent NOT_TESTED. Une route Worker accessible ne prouve pas que la clé fal.ai est valide. Production verrouillée.</p>
+</section>
+<script type="module">
+import { testProcessorConnections, testWorkerConnections } from "./MELOVA_CONNECTION_TEST_ENGINE_V2/engines/connection-test/connection-test-engine.js";
+(() => {
+  const $ = id => document.getElementById(id);
+  const button = $("melovaConnectionRun");
+  const state = $("melovaConnectionState");
+  const summaryNode = $("melovaConnectionSummary");
+  const reportNode = $("melovaConnectionReport");
+  const workerInput = $("melovaConnectionWorkerUrl");
+  if (!button || button.dataset.connectionBound === "true") return;
+  button.dataset.connectionBound = "true";
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    state.textContent = "DIAGNOSTIC EN COURS";
+    reportNode.textContent = "Vérification GET en lecture seule…";
+    try {
+      const registry = Array.isArray(window.MELOVA_PROCESSOR_REGISTRY) ? window.MELOVA_PROCESSOR_REGISTRY : [];
+      const processors = await testProcessorConnections({
+        baseUrl: window.location.origin,
+        registry,
+        timeoutMs: 6000
+      });
+      const worker = await testWorkerConnections({
+        workerUrl: workerInput?.value?.trim() || "",
+        timeoutMs: 6000
+      });
+      const report = { processors, worker, productionAuthorized: false, secretsExposed: false };
+      const s = processors.summary;
+      summaryNode.innerHTML = [
+        ["Processeurs ciblés", s.total],
+        ["Points d’entrée accessibles", s.passed],
+        ["Connexions bloquées", s.blocked],
+        ["Non testés", s.notTested]
+      ].map(([label,value]) => `<div class="tile"><strong>${value}</strong><p>${label}</p></div>`).join("");
+      const lines = [
+        `MELOVA CONNECTION TEST ENGINE V2.0.0 — ${new Date().toISOString()}`,
+        `PROCESSEURS : ${s.passed} PASS · ${s.blocked} BLOCKED · ${s.notTested} NOT_TESTED`,
+        "",
+        ...processors.results.map(x => `[${x.status}] ${x.id} — ${x.message}`),
+        "",
+        "WORKER RÉA",
+        `[${worker.status}] ${worker.message || "Diagnostic distant exécuté."}`,
+        ...(worker.routes || []).map(x => `[${x.status}] ${x.path} — ${x.message}`),
+        "",
+        "SÉCURITÉ : GET uniquement ; aucun fichier audio, aucun job payant, aucun secret lu ou retourné.",
+        "DÉCISION : PRODUCTION NON AUTORISÉE."
+      ];
+      reportNode.textContent = lines.join("\n");
+      state.textContent = s.blocked ? "CONNEXION BLOQUÉE" : s.notTested ? "CONTRÔLE PARTIEL" : "POINTS D’ENTRÉE CONTRÔLÉS";
+      window.MELOVA_CONNECTION_TEST_LAST_REPORT = report;
+      window.MELOVA_ENGINE_HUB?.emit?.("system.connection-test.completed", {
+        productionAuthorized: false, summary: s, workerStatus: worker.status, checkedAt: new Date().toISOString()
+      });
+    } catch (error) {
+      state.textContent = "DIAGNOSTIC INTERROMPU";
+      reportNode.textContent = String(error?.message || error);
+    } finally {
+      button.disabled = false;
+    }
+  });
+})();
+</script>
+
 <script type="module">
 import { runAutoConfig } from "./MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js";
 (() => {

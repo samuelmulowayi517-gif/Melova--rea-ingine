@@ -1,92 +1,154 @@
 /**
- * MELOVA CONNECTION TEST ENGINE V1
- * Safe, read-only connectivity diagnostics. Never returns secret values.
- *
- * Integrators provide probe functions. External credentials must be checked
- * server-side (Cloudflare Worker), never in browser code.
+ * MELOVA CONNECTION TEST ENGINE — V2.0.0
+ * Read-only verification of local processor assets and an optional external RÉA Worker.
+ * Never sends audio, never submits provider jobs, never reads or returns secrets.
  */
-export const ENGINE_ID = "MELOVA_CONNECTION_TEST_ENGINE";
-export const ENGINE_VERSION = "1.0.0";
+export const CONNECTION_TEST_ENGINE_VERSION = "2.0.0";
+export const PROCESSOR_TARGETS = Object.freeze([
+  { id: "AUTO_CONFIG_ENGINE", label: "AUTO CONFIG ENGINE", asset: "/MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js" },
+  { id: "DSP_ENGINE", label: "DSP ENGINE" },
+  { id: "INTELLIGENCE_ENGINE", label: "INTELLIGENCE ENGINE" },
+  { id: "SEPARATION_ENGINE", label: "SEPARATION ENGINE" },
+  { id: "MASTERING_ENGINE", label: "MASTERING ENGINE" },
+  { id: "RESTORATION_ENGINE", label: "RESTORATION ENGINE" },
+  { id: "STUDIO_ENGINE", label: "STUDIO ENGINE" },
+  { id: "SYNTHESIS_ENGINE", label: "SYNTHESIS ENGINE" },
+  { id: "AUDIO_INTELLIGENCE_ENGINE", label: "AUDIO INTELLIGENCE ENGINE" },
+  { id: "MEDIA_ENGINE", label: "MEDIA ENGINE" },
+  { id: "QUALITY_CONTROL_ENGINE", label: "QUALITY CONTROL ENGINE", asset: "/MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js" },
+  { id: "UNIVERSAL_EXECUTION_ENGINE", label: "UNIVERSAL EXECUTION ENGINE" }
+]);
 
-const STATUS = Object.freeze({
-  PASS: "PASS",
-  WARNING: "WARNING",
-  BLOCKED: "BLOCKED",
-  NOT_TESTED: "NOT_TESTED",
-});
+const NOT_TESTED = "NOT_TESTED";
+const safeMessage = value => String(value ?? "").replace(/(FAL_KEY|API_KEY|TOKEN|SECRET)\s*[:=]\s*[^\s,;]+/gi, "$1=[MASQUÉ]").slice(0, 220);
 
-function safeMessage(value, fallback) {
-  const s = String(value || fallback || "Test unavailable");
-  return s.replace(/(bearer\s+)[^\s]+/ig, "$1[REDACTED]")
-          .replace(/(api[_-]?key|token|secret|authorization)(\s*[:=]\s*)[^\s,;]+/ig, "$1$2[REDACTED]")
-          .slice(0, 240);
-}
-
-async function runProbe(item, timeoutMs) {
-  if (typeof item.probe !== "function") {
-    return { status: STATUS.NOT_TESTED, message: "Aucun test de connexion configuré." };
-  }
-  let timer;
+async function getWithTimeout(fetchImpl, url, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const result = await Promise.race([
-      Promise.resolve().then(() => item.probe()),
-      new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error("Délai de vérification dépassé")), timeoutMs);
-      }),
-    ]);
-    if (result === true || result?.ok === true) {
-      return { status: STATUS.PASS, message: safeMessage(result?.message, "Connexion vérifiée.") };
-    }
-    if (result?.status === STATUS.WARNING) {
-      return { status: STATUS.WARNING, message: safeMessage(result.message, "Connexion partielle.") };
-    }
-    return { status: STATUS.BLOCKED, message: safeMessage(result?.message, "Connexion non fonctionnelle.") };
-  } catch (error) {
-    return { status: STATUS.BLOCKED, message: safeMessage(error?.message, "Échec du test.") };
+    return await fetchImpl(url, {
+      method: "GET",
+      headers: { accept: "application/json, */*" },
+      cache: "no-store",
+      redirect: "error",
+      signal: controller.signal
+    });
   } finally {
-    if (timer) clearTimeout(timer);
+    clearTimeout(timer);
   }
 }
 
-export async function testConnections({
-  connections = [],
-  timeoutMs = 8000,
-  environment = "unknown",
-  now = () => new Date().toISOString(),
-} = {}) {
+function normalizeHttpsBase(value) {
+  const url = new URL(String(value || ""));
+  if (url.protocol !== "https:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
+    throw new TypeError("L’URL du Worker doit utiliser HTTPS.");
+  }
+  url.pathname = url.pathname.replace(/\/+$/, "");
+  url.search = "";
+  url.hash = "";
+  return url.toString().replace(/\/$/, "");
+}
+
+/**
+ * Tests whether declared module assets are actually served. Processors without
+ * a real asset/health endpoint remain NOT_TESTED; registry declarations never pass.
+ */
+export async function testProcessorConnections(options = {}) {
+  const fetchImpl = options.fetchImpl || globalThis.fetch;
+  const baseUrl = options.baseUrl || globalThis.location?.origin;
+  const registry = Array.isArray(options.registry) ? options.registry : [];
+  const byId = new Map(registry.map(item => [item?.id, item]));
+  const timeoutMs = Math.min(15000, Math.max(1000, Number(options.timeoutMs) || 6000));
   const results = [];
-  for (const item of connections) {
-    const outcome = await runProbe(item, timeoutMs);
-    results.push({
-      id: String(item.id || "unnamed"),
-      from: String(item.from || "unknown"),
-      to: String(item.to || "unknown"),
-      category: String(item.category || "internal"),
-      ...outcome,
-    });
+
+  for (const target of PROCESSOR_TARGETS) {
+    const declared = byId.get(target.id);
+    if (!declared) {
+      results.push({ id: target.id, label: target.label, status: NOT_TESTED, message: "Processeur absent du registre fourni." });
+      continue;
+    }
+    if (declared.enabled === false || declared.available === false || declared.status === "planned") {
+      results.push({ id: target.id, label: target.label, status: NOT_TESTED, message: "Processeur déclaré indisponible ou planifié ; aucune sonde réelle disponible." });
+      continue;
+    }
+    if (!target.asset) {
+      results.push({ id: target.id, label: target.label, status: NOT_TESTED, message: "Aucun point d’entrée ou endpoint de santé réel n’est fourni pour ce processeur." });
+      continue;
+    }
+    if (typeof fetchImpl !== "function" || !baseUrl) {
+      results.push({ id: target.id, label: target.label, status: NOT_TESTED, message: "Environnement de vérification HTTP indisponible." });
+      continue;
+    }
+    try {
+      const url = new URL(target.asset, baseUrl).toString();
+      const response = await getWithTimeout(fetchImpl, url, timeoutMs);
+      results.push({
+        id: target.id, label: target.label,
+        status: response.ok ? "PASS" : "BLOCKED",
+        message: response.ok ? "Fichier moteur servi par l’application." : `Fichier moteur inaccessible (HTTP ${response.status}).`,
+        httpStatus: response.status
+      });
+    } catch (error) {
+      results.push({ id: target.id, label: target.label, status: "BLOCKED", message: safeMessage(error?.message || "Échec de connexion.") });
+    }
   }
 
-  const counts = Object.fromEntries(Object.values(STATUS).map(s => [s, results.filter(r => r.status === s).length]));
-  const overall = counts.BLOCKED ? STATUS.BLOCKED
-    : counts.WARNING ? STATUS.WARNING
-    : counts.NOT_TESTED ? STATUS.NOT_TESTED
-    : STATUS.PASS;
-
+  const summary = {
+    total: results.length,
+    passed: results.filter(x => x.status === "PASS").length,
+    blocked: results.filter(x => x.status === "BLOCKED").length,
+    notTested: results.filter(x => x.status === NOT_TESTED).length
+  };
   return {
-    engine: ENGINE_ID,
-    version: ENGINE_VERSION,
-    generatedAt: now(),
-    environment,
-    overall,
-    productionAllowed: overall === STATUS.PASS && results.length > 0,
-    counts,
+    engine: "MELOVA CONNECTION TEST ENGINE",
+    version: CONNECTION_TEST_ENGINE_VERSION,
+    mode: "READ_ONLY_GET",
     results,
-    security: {
-      secretsExposed: false,
-      mode: "read-only",
-      note: "Les clés et jetons ne sont jamais inclus dans le rapport.",
-    },
+    summary,
+    productionAuthorized: false,
+    secretsExposed: false,
+    completedAt: new Date().toISOString()
   };
 }
 
-export { STATUS };
+/** Verify only documented GET endpoints of an externally supplied Worker URL. */
+export async function testWorkerConnections(options = {}) {
+  const fetchImpl = options.fetchImpl || globalThis.fetch;
+  const timeoutMs = Math.min(15000, Math.max(1000, Number(options.timeoutMs) || 6000));
+  let base;
+  try {
+    base = normalizeHttpsBase(options.workerUrl);
+  } catch (error) {
+    return {
+      status: NOT_TESTED,
+      message: options.workerUrl ? safeMessage(error.message) : "URL du Worker non fournie ; vérification distante non exécutée.",
+      routes: [],
+      secretsExposed: false
+    };
+  }
+  const paths = ["/health", "/api/version", "/api/engines/status", "/api/autoconfig/diagnostics", "/api/connection-tests"];
+  const routes = [];
+  for (const path of paths) {
+    try {
+      const response = await getWithTimeout(fetchImpl, `${base}${path}`, timeoutMs);
+      routes.push({
+        path, status: response.ok ? "PASS" : "BLOCKED",
+        httpStatus: response.status,
+        message: response.ok ? "Route GET accessible." :
+          response.status === 503 ? "Route accessible mais service/configuration indisponible (HTTP 503)." : `Route non validée (HTTP ${response.status}).`
+      });
+    } catch (error) {
+      routes.push({ path, status: "BLOCKED", message: safeMessage(error?.message || "Échec de connexion.") });
+    }
+  }
+  const passed = routes.filter(x => x.status === "PASS").length;
+  const blocked = routes.filter(x => x.status === "BLOCKED").length;
+  return {
+    status: blocked ? "BLOCKED" : "PASS",
+    baseUrl: base,
+    routes,
+    summary: { total: routes.length, passed, blocked },
+    secretsExposed: false,
+    note: "Un HTTP 200 sur /api/engines/status ne prouve pas la validité de l’authentification fal.ai."
+  };
+}

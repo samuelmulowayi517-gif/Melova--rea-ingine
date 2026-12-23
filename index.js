@@ -5,7 +5,7 @@
 // POST /api/audio/separate
 // GET  /api/audio/separate/status?status_url=... ou ?response_url=...
 // GET  /api/autoconfig/diagnostics
-// GET  /health, /api/version, /api/engines/status
+// GET  /health, /api/version, /api/engines/status, /api/connection-tests
 
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -19,7 +19,8 @@ const ROUTES = {
   audioUpload: "POST /api/audio/upload-url",
   audioSeparation: "POST /api/audio/separate",
   audioStatus: "GET /api/audio/separate/status",
-  diagnostics: "GET /api/autoconfig/diagnostics"
+  diagnostics: "GET /api/autoconfig/diagnostics",
+  connectionTests: "GET /api/connection-tests"
 };
 
 function corsHeaders(env = {}) {
@@ -341,6 +342,24 @@ export default {
       response = await separationStatus(request, env);
     } else if (path === "/api/autoconfig/diagnostics" && request.method === "GET") {
       response = json(diagnostics(env), env.FAL_KEY ? 200 : 503, env);
+    } else if (path === "/api/connection-tests" && request.method === "GET") {
+      response = json({
+        ok: true,
+        service: "MELOVA RÉA ENGINE",
+        diagnostic: "read-only",
+        checks: {
+          workerRuntime: "PASS",
+          falKeyConfigured: Boolean(env.FAL_KEY) ? "CONFIGURED_NOT_AUTHENTICATED" : "NOT_CONFIGURED",
+          falModelConfigured: Boolean(env.FAL_MODEL_ID || DEFAULT_MODEL),
+          audioUploadRouteDeclared: true,
+          audioSeparationRouteDeclared: true,
+          audioStatusRouteDeclared: true
+        },
+        routes: ROUTES,
+        secretsExposed: false,
+        productionAuthorized: false,
+        note: "La présence de FAL_KEY ne prouve pas que l’authentification fal.ai est valide. Aucun job fournisseur n’a été lancé."
+      }, 200, env);
     } else if ((path === "/health" || path === "/api/health") && request.method === "GET") {
       response = json({ ok: true, service: "MELOVA RÉA ENGINE", api: API_VERSION }, 200, env);
     } else if (path === "/api/version" && request.method === "GET") {

@@ -1,0 +1,21 @@
+MELOVA PROGRESSION 30 — CONNECTION TEST ENGINE V2.0.0
+BASE : MELOVA_PROGRESSION30_PROCESSOR_REGISTRY_V2_2_PREPRODUCTION.zip
+
+INTEGRATION
+- Ajout de MELOVA_CONNECTION_TEST_ENGINE_V2.
+- Ajout de la carte de diagnostic dans index.html.
+- Couverture déclarative des 12 processeurs stratégiques.
+- Contrôle HTTP GET des points d’entrée AUTO CONFIG et QUALITY CONTROL présents.
+- Les processeurs sans point d’entrée autonome restent NOT_TESTED.
+- Ajout de GET /api/connection-tests au Worker RÉA de référence.
+- L’interface accepte l’URL réelle du Worker pour vérifier les routes GET documentées.
+
+LIMITES
+- URL réelle du Worker non fournie dans cette archive.
+- Aucun déploiement Cloudflare effectué.
+- Aucun test d’authentification fal.ai, aucun job fal.ai, aucun upload audio.
+- Aucun processeur planifié n’est déclaré opérationnel.
+- La production reste verrouillée.
+
+VALIDATION LOCALE
+À exécuter avec les commandes documentées dans MELOVA_CONNECTION_TEST_ENGINE_V2/README_FR.md.
