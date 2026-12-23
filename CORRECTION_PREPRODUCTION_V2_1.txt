@@ -1,0 +1,7 @@
+MELOVA PROGRESSION 30 — CORRECTION PRÉPRODUCTION V2.1
+
+Correction ciblée de cohérence dans index.html : le texte descriptif d’AUTO CONFIG affirmait qu’il testait l’authentification fal.ai, alors que le diagnostic réellement implémenté est en lecture seule et ne lit pas FAL_KEY.
+
+Le texte a été aligné sur les capacités réelles : découverte des modules, vérification des fichiers moteurs, contrôle des routes GET de diagnostic et prérequis navigateur. Aucun test POST, traitement audio, lecture de secret, changement Cloudflare ou déploiement n’a été effectué.
+
+Les tests automatisés des trois modules doivent être relancés après cette correction. Production toujours non autorisée.
