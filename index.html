@@ -5457,6 +5457,18 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
     $('milRecordStatus').textContent='Annulation de l’enregistrement…';
    }
   });
+ async function importLocalStem(blob,fileName,sourceName='Séparation locale MELOVA'){
+  const status=$('milStatus');
+  if(!$('milRightsConfirmed').checked)throw new Error('Confirme d’abord les droits de conservation et de réutilisation de cet échantillon.');
+  if(!(blob instanceof Blob)||!blob.size)throw new Error('La piste instrumentale locale est vide ou invalide.');
+  const type=blob.type||'audio/wav';
+  const ext=type.includes('wav')?'wav':type.includes('ogg')?'ogg':type.includes('webm')?'webm':'audio';
+  const safeFile=(fileName||`MELOVA_instrumental_local.${ext}`).replace(/[^a-z0-9._-]/gi,'_');
+  const file=new File([blob],safeFile,{type});
+  const item=await addSample(file,{name:`${safeText(sourceName)} — Instrumental séparé`,instrumentType:'other',source:'MELOVA SEPARATION ENGINE · traitement local · instrumental résiduel'});
+  status.textContent='✓ Instrumental local enregistré dans la bibliothèque : '+item.name+'.';
+  return item;
+ }
  async function importRemoteStem(key,url,fileName){
   const status=$('milStatus');
   if(!$('milRightsConfirmed').checked){status.textContent='Confirme d’abord les droits de conservation et de réutilisation de cet échantillon.';return;}
@@ -5483,9 +5495,33 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
   }catch(e){$('milStatus').textContent='Enregistrement impossible : '+e.message;}
  });
  $('milRefresh')?.addEventListener('click',render);
- window.MelovaInstrumentLibrary={importRemoteStem,refresh:render,list:all};
+ window.MelovaInstrumentLibrary={importRemoteStem,importLocalStem,refresh:render,list:all};
  document.addEventListener('DOMContentLoaded',render);
  render();
+})();
+</script>
+<script>
+/* PONT DE RÉCEPTION — pistes issues de MELOVA SEPARATION ENGINE LOCAL. */
+(()=>{
+ const offlineFrame=document.querySelector('iframe[src="./separation-offline/"]');
+ window.addEventListener('message',event=>{
+  if(!offlineFrame||event.source!==offlineFrame.contentWindow)return;
+  const data=event.data;
+  if(!data||data.channel!=='MELOVA_LOCAL_SEPARATION'||data.type!=='STEM_READY'||!(data.blob instanceof Blob)||!data.blob.size)return;
+  const host=document.getElementById('melovaSeparationStems');if(!host)return;
+  const card=document.createElement('div');card.className='filebox';
+  const title=document.createElement('strong');title.textContent='🎸 Instrumental issu du moteur local';
+  const note=document.createElement('p');note.className='hint';note.textContent='Piste résiduelle après retrait de la voix. Ce modèle 2-stems ne sépare pas encore piano, basse, batterie et guitare individuellement.';
+  const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';audio.src=URL.createObjectURL(data.blob);audio.style.width='100%';
+  const save=document.createElement('button');save.type='button';save.className='btn secondary';save.textContent='＋ Enregistrer dans la bibliothèque instrumentale';
+  save.addEventListener('click',async()=>{
+   save.disabled=true;
+   try{await window.MelovaInstrumentLibrary.importLocalStem(data.blob,data.fileName||'MELOVA_instrumental_local.wav',data.sourceName||'Séparation locale MELOVA');save.textContent='✓ Enregistré dans la bibliothèque';}
+   catch(err){save.disabled=false;save.textContent='＋ Réessayer l’enregistrement';const status=document.getElementById('milStatus');if(status)status.textContent=err.message;}
+  });
+  card.append(title,note,audio,save);host.append(card);
+  const status=document.getElementById('melovaSeparationStatus');if(status)status.textContent='Séparation locale terminée. Écoute la piste puis enregistre-la dans la bibliothèque après confirmation des droits. L’original reste intact.';
+ });
 })();
 </script>
 <script>

@@ -1,0 +1,17 @@
+MELOVA PROGRESSION 30 — PONT SEPARATION LOCALE / BIBLIOTHEQUE INSTRUMENTALE
+Version V1
+
+La piste « Instrumental » produite par MELOVA SEPARATION ENGINE OFFLINE est relayée
+de l'iframe du moteur local vers MELOVA PROGRESSION 30. Elle apparaît dans les
+résultats avec un bouton d'enregistrement.
+
+Procédure : préparer les ressources du moteur local, effectuer une séparation réelle,
+écouter l'instrumental, confirmer les droits dans « Gestion des instruments », puis
+cliquer « Enregistrer dans la bibliothèque instrumentale ».
+
+L'échantillon est stocké dans la même IndexedDB (melova_instrument_library_v1 /
+samples) que les autres instruments et devient visible dans les vues connectées.
+
+Limite : le moteur local inclus est un séparateur 2-stems (voix + instrumental
+résiduel). Il ne sépare pas individuellement piano, basse, batterie et guitare.
+Le stockage reste local à ce navigateur/appareil, sans synchronisation cloud.
