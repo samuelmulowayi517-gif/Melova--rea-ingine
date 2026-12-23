@@ -1,0 +1,41 @@
+MELOVA — CORRECTION DU PONT RÉA / PROGRESSION 30
+Archive de travail : MELOVA_PROGRESSION30_INSTRUMENT_LIBRARY_BRIDGE_V1_CORRIGE.zip
+
+CORRECTIONS APPORTÉES
+1. Les appels d'upload et de séparation distants ne ciblent plus l'origine relative
+   de Pages (/api/audio/...). Ils ciblent l'URL du Worker MELOVA RÉA ENGINE.
+2. L'URL du Worker est centralisée dans MELOVA_REA_API_BASE et peut être remplacée
+   avant chargement par window.MELOVA_REA_API_BASE.
+3. Le client prend maintenant en charge le mode asynchrone fal.ai : lorsque le Worker
+   renvoie state="queued", l'interface interroge la route de statut, puis récupère
+   les stems via response_url.
+4. Le pont local iframe -> MELOVA Instrument Library est conservé sans modification.
+5. Le mécanisme d'enregistrement dans IndexedDB est conservé.
+
+CONFIGURATION OBLIGATOIRE DU WORKER CLOUDFLARE RÉA
+- FAL_KEY : secret Cloudflare, jamais dans le ZIP ou le code public.
+- ALLOWED_ORIGIN : variable exacte :
+  https://melova-progression-30.pages.dev
+- FAL_MODEL_ID : facultatif, valeur par défaut fal-ai/demucs.
+
+DÉPLOIEMENT
+- La correction de index.html doit être publiée dans l'application MELOVA PROGRESSION 30
+  (ou être effectivement livrée par le mécanisme de ravitaillement RÉA puis intégrée
+  par Progression 30).
+- Le Worker RÉA doit exposer les routes définies dans
+  MELOVA_REA_ENGINE_REFERENCE_V4/src/index.js.
+- Ne pas considérer le pont actif tant que le nouveau index.html n'est pas servi
+  par Pages et que les contrôles GET du Worker n'ont pas été réussis.
+- Les tests POST de séparation consomment potentiellement des crédits fal.ai :
+  les effectuer seulement avec autorisation et un petit fichier de test.
+
+VALIDATION EFFECTUÉE SUR CETTE ARCHIVE
+- 29 tests Node.js du registre / auto-config / connexion / qualité : réussis.
+- 41 blocs script inline de index.html : syntaxe JavaScript valide.
+- src/index.js du Worker : syntaxe JavaScript valide.
+- Aucun test audio réel ni déploiement Cloudflare n'a été effectué depuis cet environnement.
+
+CRITÈRE DE RÉUSSITE FONCTIONNELLE
+Importer un audio, lancer la séparation distante, recevoir les stems, puis enregistrer
+un stem instrumental dans Gestion des instruments. Vérifier sa présence après
+actualisation de la vue bibliothèque dans le même navigateur.

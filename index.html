@@ -2588,14 +2588,40 @@ function clearMelovaSeparation(){
  $('melovaSeparationStatus').textContent='Séparation réinitialisée. Le fichier original est conservé.';
 }
 $('melovaClearSeparation').addEventListener('click',clearMelovaSeparation);
+// Adresse du Worker de ravitaillement MELOVA RÉA ENGINE.
+// La variable globale peut être remplacée par la configuration du déploiement.
+const MELOVA_REA_API_BASE = (window.MELOVA_REA_API_BASE || 'https://melova--rea-ingine.samuelmulowayi517.workers.dev').replace(/\/+$/, '');
+async function melovaReaJson(path, options={}){
+ const response=await fetch(MELOVA_REA_API_BASE+path,{...options,cache:'no-store'});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||data.ok===false)throw new Error(data.error||('MELOVA RÉA ENGINE : HTTP '+response.status));
+ return {response,data};
+}
 async function uploadAudioToFal(file){
  if(file.size>90*1024*1024)throw new Error('Maximum autorisé : 90 Mo.');
- const init=await fetch('/api/audio/upload-url',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({file_name:file.name||'melova-audio.mp3',content_type:file.type||'audio/mpeg',file_size:file.size})});
- const data=await init.json().catch(()=>({}));
- if(!init.ok||!data.ok||!data.upload_url||!data.file_url)throw new Error(data.error||'Préparation du téléversement fal.ai impossible.');
+ const {data}=await melovaReaJson('/api/audio/upload-url',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({file_name:file.name||'melova-audio.mp3',content_type:file.type||'audio/mpeg',file_size:file.size})});
+ if(!data.upload_url||!data.file_url)throw new Error('Réponse de téléversement fal.ai incomplète.');
  const put=await fetch(data.upload_url,{method:'PUT',headers:data.headers||{},body:file});
  if(!put.ok)throw new Error('Téléversement fal CDN échoué (HTTP '+put.status+').');
  return data.file_url;
+}
+async function waitForMelovaReaSeparation(job, onStatus){
+ const deadline=Date.now()+5*60*1000;
+ while(Date.now()<deadline){
+  const q='/api/audio/separate/status?status_url='+encodeURIComponent(job.status_url);
+  const {data}=await melovaReaJson(q,{method:'GET',headers:{'Accept':'application/json'}});
+  const state=String(data.state||data.status||'').toLowerCase();
+  if(state==='completed'||state==='complete'||state==='succeeded'){
+   const resultPath='/api/audio/separate/status?response_url='+encodeURIComponent(job.response_url);
+   const result=await melovaReaJson(resultPath,{method:'GET',headers:{'Accept':'application/json'}});
+   if(result.data.stems&&Object.keys(result.data.stems).length)return result.data;
+   throw new Error('Le traitement est terminé, mais aucune piste audio exploitable n’a été retournée.');
+  }
+  if(state==='failed'||state==='error'||state==='cancelled')throw new Error('Le traitement fal.ai a échoué : '+state+'.');
+  if(onStatus)onStatus(data.queue_position==null?'Séparation en cours…':'Séparation en file d’attente · position '+data.queue_position+'…');
+  await new Promise(resolve=>setTimeout(resolve,2000));
+ }
+ throw new Error('Délai dépassé : le traitement distant n’a pas terminé en cinq minutes. Le fichier original est conservé.');
 }
 $('melovaSeparateButton').addEventListener('click',async()=>{
  if(!cleanVoiceFile){$('melovaSeparationStatus').textContent='Charge d’abord une chanson dans le nettoyeur.';return;}
@@ -2605,9 +2631,12 @@ $('melovaSeparateButton').addEventListener('click',async()=>{
  const btn=$('melovaSeparateButton');btn.disabled=true;$('melovaSeparationStatus').textContent='Envoi sécurisé au Worker MELOVA, puis traitement par fal.ai…';
  try{
   const audioUrl=await uploadAudioToFal(cleanVoiceFile);
-  const response=await fetch('/api/audio/separate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio_url:audioUrl})});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok||!data.ok)throw new Error(data.error||('Worker MELOVA : HTTP '+response.status));
+  let {data}=await melovaReaJson('/api/audio/separate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio_url:audioUrl})});
+  if(data.state==='queued'){
+   $('melovaSeparationStatus').textContent='Traitement accepté par MELOVA RÉA ENGINE. Attente des pistes…';
+   data=await waitForMelovaReaSeparation(data,message=>{$('melovaSeparationStatus').textContent=message;});
+  }
+  if(!data.stems||!Object.keys(data.stems).length)throw new Error('Le Worker RÉA n’a retourné aucune piste séparée.');
   const labels={vocals:'Voix isolée',drums:'Batterie',bass:'Basse',other:'Autres instruments',guitar:'Guitare',piano:'Piano'};
   const entries=Object.entries(data.stems||{});if(!entries.length)throw new Error('Aucune piste séparée reçue.');
   const container=$('melovaSeparationStems');container.innerHTML='';

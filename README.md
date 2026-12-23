@@ -40,4 +40,7 @@ Depuis la racine : `npx wrangler deploy`. Tester ensuite `/health`, `/api/versio
 - Le raccordement dans l’interface Progression 30 et le déploiement effectif du Worker ne sont pas réalisés par cette archive.
 
 ## Intégration Progression 30
-Le ZIP contenant le code source de MELOVA Progression 30 est nécessaire pour raccorder les appels API dans l’interface et préserver les composants existants. Cette archive contient uniquement le Worker RÉA ENGINE.
+Le fichier `../index.html` contient le raccordement client vers ce Worker. Les appels
+d'upload et de séparation utilisent l'URL du Worker RÉA ENGINE, et le client suit les
+jobs fal.ai asynchrones avant d'afficher les pistes. La publication de `index.html`
+dans MELOVA PROGRESSION 30 reste nécessaire pour activer cette correction côté interface.
