@@ -1,0 +1,29 @@
+MELOVA PROGRESSION 30 — INTÉGRATION PROCESSOR REGISTRY V2
+Livraison : V2.1 — interface de registre intégrée à index.html
+Date : 23-12-2026
+
+MODIFICATIONS
+- Conservation du registre déclaratif MELOVA_PROCESSOR_REGISTRY V2.
+- Ajout d'un panneau visible dans l'application pour présenter l'inventaire des processeurs.
+- Affichage du statut, de la version, des dépendances et des quatre niveaux de vérification.
+- Affichage d'un résumé : total, intégrés localement, planifiés et sources externes non vérifiées.
+- Le panneau précise que la production reste verrouillée.
+- Le registre reste chargé avant AUTO CONFIG ENGINE.
+
+TESTS LOCAUX
+- Processor Registry : PASS
+- AUTO CONFIG ENGINE : PASS
+- QUALITY CONTROL ENGINE : PASS
+- Total : 20 tests réussis, 0 échec.
+
+LIMITES ET SÉCURITÉ
+- Tests exécutés localement dans le paquet, pas sur le site Cloudflare en production.
+- Aucun déploiement Cloudflare effectué.
+- Aucun test de connexion distant ou test Android/Chrome réel effectué.
+- Aucun upload audio, appel POST de séparation ou job fal.ai lancé.
+- Aucun secret FAL_KEY lu, ajouté ou exposé.
+- MELOVA RÉA ENGINE reste désactivé et non vérifié.
+- Production non autorisée.
+
+ÉTAPE SUIVANTE
+Comparer et intégrer ce paquet dans le dépôt GitHub/Cloudflare Pages, puis vérifier les assets et l'affichage en préproduction avant toute publication.

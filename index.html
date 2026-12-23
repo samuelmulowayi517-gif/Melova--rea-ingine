@@ -5742,7 +5742,52 @@ import {
 })();
 </script>
 
+
+<section class="card" id="melovaProcessorRegistryCard">
+  <h2>🧠 MELOVA CORE — Registre des processeurs</h2>
+  <p>Inventaire central des processeurs, dépendances et preuves de vérification. Une déclaration ou la présence d'un fichier ne vaut pas validation fonctionnelle.</p>
+  <div class="grid" id="melovaRegistrySummary" aria-live="polite"></div>
+  <div class="row" style="justify-content:space-between;margin:12px 0">
+    <strong>État détaillé des processeurs</strong>
+    <span class="badge" id="melovaRegistryRelease">PRODUCTION VERROUILLÉE</span>
+  </div>
+  <div id="melovaRegistryList" style="display:grid;gap:9px"></div>
+  <p class="hint warning">Les connexions distantes, traitements audio et validations fonctionnelles restent non certifiés tant que leurs tests réels ne sont pas effectués. Aucun job payant n'est lancé depuis ce registre.</p>
+</section>
+
 <script src="./MELOVA_PROCESSOR_REGISTRY_V2/processor-registry.js"></script>
+
+<script>
+(() => {
+  "use strict";
+  const registry = window.MELOVA_PROCESSOR_REGISTRY;
+  const summaryNode = document.getElementById("melovaRegistrySummary");
+  const listNode = document.getElementById("melovaRegistryList");
+  if (!Array.isArray(registry) || !summaryNode || !listNode) return;
+  const safe = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const stageNames = {codePresence:"Code",configuration:"Configuration",connectivity:"Connexion",functional:"Fonctionnel"};
+  const count = status => registry.filter(p => p.status === status).length;
+  const stats = [
+    ["Total", registry.length],
+    ["Intégrés localement", count("integrated_local")],
+    ["Planifiés", count("planned")],
+    ["Externes non vérifiés", count("external_worker_source_received_unverified")]
+  ];
+  summaryNode.innerHTML = stats.map(([label,value]) => `<div class="tile"><strong>${value}</strong><p>${label}</p></div>`).join("");
+  listNode.innerHTML = registry.map(p => {
+    const stages = Object.entries(stageNames).map(([key,label]) => {
+      const value = p.verification?.[key] || "non renseigné";
+      const passed = /verified|passed|present_in_preproduction_package|declared|local_rules_only|local_only|local_fallback_declared/i.test(value) && !/not_|unverified|not_certified|requires_/i.test(value);
+      const color = passed ? "var(--green)" : "var(--gold2)";
+      return `<div style="font-size:11px;padding:7px;border:1px solid var(--line);border-radius:8px"><b>${safe(label)}</b><div style="color:${color};overflow-wrap:anywhere">${safe(value.replaceAll("_"," "))}</div></div>`;
+    }).join("");
+    const deps = (p.dependencies || []).length ? p.dependencies.join(", ") : "Aucune";
+    const status = p.status === "integrated_local" ? "Intégré localement" : p.status === "planned" ? "Planifié" : p.status === "external_worker_source_received_unverified" ? "Source externe reçue — non vérifiée" : p.status;
+    return `<article class="side"><div class="row" style="justify-content:space-between"><strong>${safe(p.name)}</strong><span class="badge">${safe(status)}</span></div><p>Version : ${safe(p.version || "non déclarée")} · Dépendances : ${safe(deps)}</p><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:8px 0">${stages}</div><p class="hint">Activé : ${p.enabled ? "oui" : "non"} · Disponible : ${p.available ? "oui" : "non"} · Requis : ${p.required ? "oui" : "non"}</p></article>`;
+  }).join("");
+})();
+</script>
+
 <script type="module">
 import { runAutoConfig } from "./MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js";
 (() => {
