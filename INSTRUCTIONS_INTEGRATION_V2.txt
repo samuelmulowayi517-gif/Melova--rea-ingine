@@ -1,0 +1,13 @@
+MELOVA PROGRESSION 30 — PROCESSOR REGISTRY V2
+
+1. Sauvegarder le dépôt et l’index.html actuellement en production.
+2. Comparer l’index.html de cette archive à la version du dépôt avant tout remplacement.
+3. Importer le dossier MELOVA_PROCESSOR_REGISTRY_V2 et conserver les dossiers AUTO CONFIG / QUALITY CONTROL existants.
+4. L’index.html de cette archive charge déjà le registre V2 avant AUTO CONFIG. Ne pas remplacer le Worker Pages par le Worker RÉA.
+5. Le dossier MELOVA_REA_ENGINE_REFERENCE_V4 est une référence séparée. Déployer le Worker RÉA uniquement dans son service Cloudflare dédié après revue sécurité.
+6. Définir FAL_KEY dans les secrets du Worker et ALLOWED_ORIGIN dans ses variables. Ne jamais placer la clé dans Pages, HTML, Git ou ce ZIP.
+7. Après déploiement séparé, renseigner l’URL réelle du Worker dans la configuration d’intégration (à réaliser dans une étape suivante), puis exécuter les contrôles GET.
+8. N’exécuter aucun POST upload/separate pendant le contrôle automatique : ces routes peuvent engager stockage ou crédits.
+9. Autoriser la production uniquement après validation indépendante des quatre niveaux et des tests sur appareils.
+
+Aucun déploiement n’a été effectué par cette livraison.

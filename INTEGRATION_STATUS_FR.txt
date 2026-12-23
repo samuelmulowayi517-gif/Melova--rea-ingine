@@ -1,0 +1,5 @@
+MELOVA RÉA ENGINE V4 — RÉFÉRENCE EXTERNE
+
+Cette copie conserve le Worker fourni dans l’archive séparée. Elle sert à documenter le processeur RÉA dans le registre V2. Elle n’est pas intégrée au Worker Cloudflare Pages et ne constitue pas une preuve de déploiement.
+
+Avant raccordement : déployer/contrôler ce Worker séparément, fournir son URL réelle, configurer FAL_KEY comme secret Cloudflare, ALLOWED_ORIGIN comme variable exacte, puis tester uniquement les routes GET. Les routes POST audio ne doivent être testées qu’avec autorisation explicite et contrôle des coûts.

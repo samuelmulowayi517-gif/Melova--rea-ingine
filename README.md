@@ -1,55 +1,43 @@
-# MELOVA DSP V1 — moteur de traitement audio
+# MELOVA RÉA ENGINE — API unifiée corrigée
 
-## Objet
-Premier module logiciel autonome de traitement numérique du signal pour le compartiment
-« Nettoyer la voix et le son » de MELOVA. Il fonctionne sur des échantillons audio
-mono `Float32Array` dans le navigateur ou dans un environnement JavaScript compatible.
+Version : `unified-v3`
 
-## Fonctions incluses
-- Filtre passe-haut réglable pour réduire les très basses fréquences indésirables.
-- Réparation prudente de pics isolés (clics/transitoires).
-- Réducteur de bruit de type gate doux, avec attaque et relâchement progressifs.
-- Contrôle facultatif des passages de faible niveau, à utiliser avec prudence.
-- Normalisation de crête facultative.
-- Rapport de traitement avec durée, étapes, crête et RMS.
+## Contenu
+- `src/index.js` : Cloudflare Worker.
+- `wrangler.toml` : configuration minimale de déploiement.
+- Routes d’upload audio, séparation fal.ai/Demucs, suivi de tâche et diagnostic en lecture seule pour MELOVA AUTO CONFIG ENGINE.
 
-## Intégration
-Copier `src/melova-dsp.js` dans le projet MELOVA puis importer :
+## Routes
+- `GET /health`
+- `GET /api/version`
+- `GET /api/engines/status`
+- `GET /api/autoconfig/diagnostics`
+- `POST /api/audio/upload-url`
+- `POST /api/audio/separate`
+- `GET /api/audio/separate/status?status_url=...`
+- `GET /api/audio/separate/status?response_url=...`
 
-```js
-import { processMelovaDSP } from "./melova-dsp.js";
+## Configuration Cloudflare
+- Ajouter `FAL_KEY` comme **Secret** du Worker (jamais dans le code, GitHub ou le ZIP).
+- `FAL_MODEL_ID` est facultatif, valeur par défaut : `fal-ai/demucs`.
+- Ajouter `ALLOWED_ORIGIN` comme variable avec la valeur exacte `https://melova-progression-30.pages.dev`.
+- Sans `ALLOWED_ORIGIN`, les requêtes navigateur sont refusées. Aucun CORS générique `*` n’est activé.
 
-const { audio: cleaned, report } = processMelovaDSP(
-  monoFloat32Array,
-  audioContext.sampleRate,
-  {
-    highPass: { enabled: true, cutoffHz: 55 },
-    clickRepair: { enabled: true, strength: 0.55 },
-    noiseGate: { enabled: true, thresholdDb: -48, floor: 0.72 },
-    breathControl: { enabled: false },
-    normalize: false
-  }
-);
-```
+## Flux de séparation
+1. `POST /api/audio/upload-url` avec `file_name`, `content_type`, `file_size`.
+2. Envoyer les octets audio vers l’`upload_url` retournée avec les en-têtes fournis.
+3. `POST /api/audio/separate` avec `file_url` (ou `audio_url`).
+4. Si l’état est `queued`, interroger `status_url` jusqu’à la fin.
+5. Appeler le statut avec `response_url` pour récupérer les pistes.
 
-Le module traite un canal mono. Pour un fichier stéréo, traiter séparément gauche et droite
-avec les mêmes paramètres, puis reconstruire les deux canaux dans le conteneur audio.
+## Déploiement
+Depuis la racine : `npx wrangler deploy`. Tester ensuite `/health`, `/api/version`, `/api/autoconfig/diagnostics` et `/api/engines/status`.
 
-## Limites et précautions
-- Ce moteur est un premier DSP déterministe, pas un modèle IA ni un séparateur de sources.
-- Un gate ne sait pas distinguer parfaitement un souffle d'une parole faible. Le contrôle
-  des souffles est désactivé par défaut afin de préserver les fins de mots et le timbre.
-- La réparation de clics est volontairement conservatrice et doit être évaluée sur des voix
-  réelles avant activation par défaut.
-- Il ne remplace pas encore les traitements avancés de débruitage spectral, de dé-réverbération,
-  de séparation voix/instruments ou de restauration par modèle entraîné.
-- Ne pas remplacer un moteur validé de production sans tests A/B, tests de non-régression
-  et validation d'écoute sur plusieurs voix, musiques et niveaux de bruit.
+## Sécurité et limites
+- Le diagnostic est en lecture seule : il vérifie la présence des paramètres et les routes déclarées, mais ne valide pas la clé auprès de fal.ai.
+- CORS n’est **pas** une authentification. Avant ouverture publique, configurer une authentification applicative, des limites de débit et des règles WAF Cloudflare.
+- Les appels audio peuvent consommer des crédits fal.ai. Aucun secret n’est créé ou modifié automatiquement.
+- Le raccordement dans l’interface Progression 30 et le déploiement effectif du Worker ne sont pas réalisés par cette archive.
 
-## Tests minimum avant intégration en production
-1. Voix parlée calme, voix chantée et chœurs.
-2. Fins de mots, consonnes sifflantes et respirations naturelles.
-3. Musique avec batterie, cymbales et instruments aigus.
-4. Comparaison avant/après à volume égal.
-5. Vérification de la durée, de la fréquence d'échantillonnage, des canaux et de l'absence
-   de clipping ou de vibrations introduites à l'export.
+## Intégration Progression 30
+Le ZIP contenant le code source de MELOVA Progression 30 est nécessaire pour raccorder les appels API dans l’interface et préserver les composants existants. Cette archive contient uniquement le Worker RÉA ENGINE.

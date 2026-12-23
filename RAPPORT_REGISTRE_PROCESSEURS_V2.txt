@@ -1,0 +1,9 @@
+MELOVA PROGRESSION 30 — PROCESSOR REGISTRY V2.0.0
+
+- Registre V2 ajouté avec compatibilité du tableau historique attendu par AUTO CONFIG V1.2.
+- Grille de vérification à quatre niveaux : présence du code, configuration/dépendances, connectivité/exécution réelle, validation fonctionnelle.
+- MELOVA RÉA ENGINE déclaré à partir de l’archive Worker V4 séparée, mais désactivé/indisponible dans Progression 30 tant que le déploiement et les tests ne sont pas prouvés.
+- Routes RÉA documentées. Aucun job fal.ai, upload audio ou appel POST n’a été lancé.
+- index.html mis à jour pour charger le registre V2 avant AUTO CONFIG.
+- Aucun secret, binding, Worker Cloudflare ni route de production modifié.
+- Production non autorisée. Livraison de préproduction uniquement.
