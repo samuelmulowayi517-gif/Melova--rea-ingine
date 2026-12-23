@@ -5,7 +5,7 @@ import { detectRuntime, runAutoConfig, validateProcessorRegistry, AUTO_CONFIG_EN
 function fakeDocument(ids) { return { getElementById: id => ids.includes(id) ? ({ id }) : null }; }
 
 test("AUTO CONFIG exposes a versioned engine", () => {
-  assert.equal(AUTO_CONFIG_ENGINE_VERSION, "1.2.0");
+  assert.equal(AUTO_CONFIG_ENGINE_VERSION, "1.3.0");
 });
 
 test("runtime discovery detects present and missing interfaces", () => {
@@ -59,4 +59,23 @@ test("preproduction report never authorizes production deployment", async () => 
   const report = await runAutoConfig({ baseUrl: "https://melova.test", documentRef: fakeDocument(["hubRunAutoConfig", "melovaQcRun", "engineSpeed", "originalFile"]), windowRef: { isSecureContext: true, fetch: fetchImpl, AudioContext: function () {}, MELOVA_PROCESSOR_REGISTRY: [{ id: "core", required: true, enabled: true, available: true }] }, fetchImpl });
   assert.equal(report.deploymentDecision, "PREPRODUCTION_ONLY");
   assert.equal(report.productionDeploymentAuthorized, false);
+});
+
+test("processor registry validation warns when a processor is unavailable", () => {
+  const checks = validateProcessorRegistry([
+    { id: "CORE", required: true, enabled: true, available: true, dependencies: [], verification: { codePresence: "present", configuration: "declared", connectivity: "not_tested", functional: "not_certified" } },
+    { id: "DSP", required: false, enabled: false, available: false, dependencies: ["CORE"], verification: { codePresence: "planned", configuration: "not_configured", connectivity: "not_tested", functional: "not_tested" } }
+  ]);
+  assert.ok(checks.some(c => c.id === "processor:DSP" && c.status === "WARN"));
+  assert.ok(checks.some(c => c.id === "evidence:DSP:functional" && c.status === "WARN"));
+});
+
+test("processor registry validation detects missing dependencies and cycles", () => {
+  const checks = validateProcessorRegistry([
+    { id: "A", required: true, enabled: true, available: true, dependencies: ["B"], verification: {} },
+    { id: "B", required: true, enabled: true, available: true, dependencies: ["A"], verification: {} },
+    { id: "C", required: false, enabled: true, available: true, dependencies: ["MISSING"], verification: {} }
+  ]);
+  assert.ok(checks.some(c => c.id === "dependency-cycle:A" && c.status === "FAIL"));
+  assert.ok(checks.some(c => c.id === "dependency:C:MISSING" && c.status === "WARN"));
 });

@@ -1,5 +1,5 @@
 /*
- * MELOVA PROCESSOR REGISTRY — V2.0.0
+ * MELOVA PROCESSOR REGISTRY — V2.2.0
  * Registre déclaratif et grille de preuves à quatre niveaux.
  * Les champs historiques id/required/enabled/available/status/dependencies
  * restent compatibles avec AUTO CONFIG ENGINE V1.2.
@@ -331,9 +331,15 @@
     Object.freeze({ id: "functional", label: "Validation fonctionnelle" })
   ]);
   const registry = processors.map(function (item) {
-    return Object.freeze({ ...item, dependencies: Object.freeze([...(item.dependencies || [])]), routes: item.routes ? Object.freeze(item.routes.map(route => Object.freeze({ ...route }))) : undefined, verification: Object.freeze({ ...(item.verification || {}) }), deployment: item.deployment ? Object.freeze({ ...item.deployment }) : undefined });
+    return Object.freeze({ ...item,
+      lifecycle: Object.freeze({
+        state: item.enabled === false ? "DISABLED" : (item.available === false ? "NOT_AVAILABLE" : "DECLARED"),
+        operationalCertified: false,
+        productionAuthorized: false
+      }),
+      dependencies: Object.freeze([...(item.dependencies || [])]), routes: item.routes ? Object.freeze(item.routes.map(route => Object.freeze({ ...route }))) : undefined, verification: Object.freeze({ ...(item.verification || {}) }), deployment: item.deployment ? Object.freeze({ ...item.deployment }) : undefined });
   });
-  root.MELOVA_PROCESSOR_REGISTRY_VERSION = "2.0.0";
+  root.MELOVA_PROCESSOR_REGISTRY_VERSION = "2.2.0";
   root.MELOVA_PROCESSOR_VERIFICATION_STAGES = stages;
   root.MELOVA_PROCESSOR_REGISTRY = Object.freeze(registry);
   root.MELOVA_PROCESSOR_REGISTRY_SUMMARY = Object.freeze({
@@ -342,6 +348,7 @@
     integratedLocal: registry.filter(item => item.status === "integrated_local").length,
     planned: registry.filter(item => item.status === "planned").length,
     externalUnverified: registry.filter(item => item.status === "external_worker_source_received_unverified").length,
-    productionAuthorized: false
+    productionAuthorized: false,
+    governance: Object.freeze({ mode: "PREPRODUCTION_ONLY", schemaVersion: "2.2.0", evidenceRequiredForOperational: true, secretsRead: false, remoteMutationsAllowed: false, paidJobsAllowed: false })
   });
 })(typeof window !== "undefined" ? window : null);

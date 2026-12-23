@@ -1,0 +1,29 @@
+MELOVA PROGRESSION 30 — RAPPORT D'INTÉGRATION PROCESSOR REGISTRY V2.2
+
+BASE
+- Archive de départ : MELOVA_PROGRESSION30_PROCESSOR_REGISTRY_V2_1_CONTROLE_LOCAL.zip
+- Application existante et index.html conservés.
+- Registre V2.0 migré en V2.2 sans modifier la liste des processeurs ni leurs dépendances existantes.
+
+MODIFICATIONS
+- Version du registre : 2.2.0.
+- Version AUTO CONFIG : 1.3.0.
+- Ajout de métadonnées de gouvernance PREPRODUCTION_ONLY.
+- Ajout d'un état de cycle de vie non certifiant à chaque processeur.
+- Validation renforcée : dépendances absentes/dupliquées, cycles, preuves absentes ou non certifiées.
+- Une déclaration de processeur cohérente n'est plus assimilée à une validation fonctionnelle.
+- RÉA et les processeurs planifiés restent non disponibles/non certifiés.
+
+SÉCURITÉ
+- Aucun secret, FAL_KEY, token ou clé API lu ou ajouté.
+- Aucun Worker, binding, route ou variable Cloudflare modifié.
+- Aucun appel POST, upload audio, job fal.ai ou déploiement effectué.
+- Aucun accès réseau distant n'est requis pour les tests unitaires.
+
+VALIDATION
+- Tests Node.js locaux à exécuter dans cette livraison ; les résultats exacts sont consignés dans RESULTAT_CONTROLE_LOCAL_V2_2.txt.
+- Aucun test sur Cloudflare, Android, Chrome réel ou traitement audio réel n'est revendiqué.
+
+DÉCISION
+PRÉPRODUCTION UNIQUEMENT.
+AUTORISATION DE PRODUCTION : NON.

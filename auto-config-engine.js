@@ -5,7 +5,7 @@
  */
 import { runQualityControl, checkModuleRegistry, evaluateQualityGate } from "../../../MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js";
 
-export const AUTO_CONFIG_ENGINE_VERSION = "1.2.0";
+export const AUTO_CONFIG_ENGINE_VERSION = "1.3.0";
 
 const MODULES = Object.freeze([
   { id: "auto-config", label: "AUTO CONFIG ENGINE", required: true, elementIds: ["hubRunAutoConfig"], assetPaths: ["/MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js"] },
@@ -29,17 +29,46 @@ export function validateProcessorRegistry(registry) {
     if (byId.has(id)) { checks.push({ id: `processor:${id}`, status: "FAIL", message: "Identifiant de processeur dupliqué." }); continue; }
     byId.set(id, item);
   }
+
+  // Validate dependencies and distinguish declaration from actual operational proof.
   for (const [id, item] of byId) {
     const dependencies = Array.isArray(item.dependencies) ? item.dependencies : [];
+    if (!Array.isArray(item.dependencies)) checks.push({ id: `dependencies:${id}`, status: "FAIL", message: `La liste des dépendances de ${id} est invalide.` });
+    if (new Set(dependencies).size !== dependencies.length) checks.push({ id: `dependencies:${id}`, status: "FAIL", message: `Dépendance dupliquée pour ${id}.` });
     for (const dependency of dependencies) {
       const target = byId.get(dependency);
       if (!target) checks.push({ id: `dependency:${id}:${dependency}`, status: item.required ? "FAIL" : "WARN", message: `Dépendance ${dependency} absente pour ${id}.` });
       else if (target.enabled === false || target.available === false) checks.push({ id: `dependency:${id}:${dependency}`, status: item.required ? "FAIL" : "WARN", message: `Dépendance ${dependency} indisponible pour ${id}.` });
-      else checks.push({ id: `dependency:${id}:${dependency}`, status: "PASS", message: `Dépendance ${dependency} confirmée pour ${id}.` });
+      else checks.push({ id: `dependency:${id}:${dependency}`, status: "PASS", message: `Dépendance ${dependency} déclarée disponible pour ${id}.` });
     }
     if (item.required && (item.enabled === false || item.available === false)) checks.push({ id: `processor:${id}`, status: "FAIL", message: `Processeur requis ${id} désactivé ou indisponible.` });
-    else checks.push({ id: `processor:${id}`, status: "PASS", message: `Déclaration du processeur ${id} cohérente.` });
+    else if (item.enabled === false || item.available === false) checks.push({ id: `processor:${id}`, status: "WARN", message: `Processeur ${id} non disponible ; aucune capacité opérationnelle n'est certifiée.` });
+    else checks.push({ id: `processor:${id}`, status: "PASS", message: `Déclaration du processeur ${id} cohérente ; cela ne constitue pas une certification fonctionnelle.` });
+
+    const verification = item.verification || {};
+    for (const stage of ["codePresence", "configuration", "connectivity", "functional"]) {
+      if (typeof verification[stage] !== "string" || !verification[stage].trim()) {
+        checks.push({ id: `evidence:${id}:${stage}`, status: "WARN", message: `Preuve ${stage} absente pour ${id}.` });
+      } else if (/not_tested|not_certified|not_confirmed|requires_|unverified|planned/i.test(verification[stage])) {
+        checks.push({ id: `evidence:${id}:${stage}`, status: "WARN", message: `Étape ${stage} non certifiée pour ${id}.` });
+      }
+    }
   }
+
+  // Detect dependency cycles (including self-dependencies).
+  const visiting = new Set(), visited = new Set();
+  function visit(id, chain = []) {
+    if (visiting.has(id)) {
+      checks.push({ id: `dependency-cycle:${id}`, status: "FAIL", message: `Cycle de dépendances détecté : ${[...chain, id].join(" → ")}.` });
+      return;
+    }
+    if (visited.has(id)) return;
+    visiting.add(id);
+    for (const dep of (Array.isArray(byId.get(id)?.dependencies) ? byId.get(id).dependencies : [])) if (byId.has(dep)) visit(dep, [...chain, id]);
+    visiting.delete(id); visited.add(id);
+  }
+  for (const id of byId.keys()) visit(id);
+
   if (!checks.length) checks.push({ id: "processor-registry", status: "WARN", message: "Aucun processeur déclaré dans le registre." });
   return checks;
 }

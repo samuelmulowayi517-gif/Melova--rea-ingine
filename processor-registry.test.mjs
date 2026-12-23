@@ -10,7 +10,7 @@ const registry = context.window.MELOVA_PROCESSOR_REGISTRY;
 
 test("registry V2 is exposed and frozen", () => {
   assert.ok(Array.isArray(registry));
-  assert.equal(context.window.MELOVA_PROCESSOR_REGISTRY_VERSION, "2.0.0");
+  assert.equal(context.window.MELOVA_PROCESSOR_REGISTRY_VERSION, "2.2.0");
   assert.equal(Object.isFrozen(registry), true);
 });
 test("processor IDs are unique and dependencies are declared", () => {
@@ -38,4 +38,13 @@ test("Progression 30 loads registry V2 before AUTO CONFIG", () => {
   const registryPos = html.indexOf("MELOVA_PROCESSOR_REGISTRY_V2/processor-registry.js");
   const autoPos = html.indexOf("MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js");
   assert.ok(registryPos >= 0); assert.ok(autoPos > registryPos);
+});
+
+test("registry governance stays preproduction-only and never certifies production", () => {
+  assert.equal(context.window.MELOVA_PROCESSOR_REGISTRY_SUMMARY.productionAuthorized, false);
+  assert.equal(context.window.MELOVA_PROCESSOR_REGISTRY_SUMMARY.governance.mode, "PREPRODUCTION_ONLY");
+  for (const item of registry) {
+    assert.equal(item.lifecycle.operationalCertified, false);
+    assert.equal(item.lifecycle.productionAuthorized, false);
+  }
 });
