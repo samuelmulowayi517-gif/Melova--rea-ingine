@@ -23,11 +23,11 @@ test("health endpoint returns read-only JSON", async () => {
   assert.equal(response.headers.get("cache-control"), "no-store, max-age=0");
 });
 
-test("version endpoint reports V957", async () => {
+test("version endpoint reports V958", async () => {
   const response = await call("/api/version");
   const body = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(body.version, "V957");
+  assert.equal(body.version, "V958");
   assert.equal(body.apiVersion, "1.2.0");
 });
 

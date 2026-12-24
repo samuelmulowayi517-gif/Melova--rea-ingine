@@ -5972,10 +5972,20 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
   bind("hubRunAutoConfig", "autoConfigBound", async event => {
     const button = event.currentTarget, state = $("hubAutoConfigState"), reportNode = $("hubAutoConfigReport");
     button.disabled = true;
-    if (state) state.textContent = "AUTO CONFIG — diagnostic en cours…";
-    if (reportNode) reportNode.textContent = "Chargement du moteur AUTO CONFIG…";
+    if (state) state.textContent = "AUTO CONFIG — initialisation du moteur central…";
+    if (reportNode) reportNode.textContent = "Démarrage de MELOVA ENGINE à partir de cette action utilisateur, puis vérification des modules…";
+
+    // IMPORTANT: invoke Web Audio initialization synchronously inside this trusted click
+    // handler, before awaiting module downloads. Browsers require a user gesture for resume().
+    // AUTO CONFIG must not report the core engine as initialized unless this promise succeeds.
+    const coreEngine = window.MELOVA_ENGINE;
+    const coreInitResult = coreEngine && typeof coreEngine.init === "function"
+      ? coreEngine.init().then(() => ({ ok: true, state: coreEngine.state }), error => ({ ok: false, state: coreEngine.state, message: safeError(error) }))
+      : Promise.resolve({ ok: false, state: "missing", message: "MELOVA_ENGINE or its init() entry point is not loaded." });
+
     try {
       const engine = await loadEngine("/MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js");
+      const coreInit = await coreInitResult;
       const report = await engine.runAutoConfig({
         baseUrl: location.origin,
         reaWorkerUrl: $("melovaConnectionWorkerUrl")?.value.trim() || "",
@@ -5992,13 +6002,14 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
       recommendations.push("Relancer les tests après chaque correction. La production reste verrouillée jusqu'à validation.");
       const lines = [
         `${report.engine} ${report.version} — ${report.status}`,
+        `MELOVA ENGINE : ${coreInit.ok ? "INITIALISÉ · " + coreInit.state : "NON INITIALISÉ · " + coreInit.state + " · " + coreInit.message}`,
         `Contrôles : ${report.summary.passed} réussis · ${report.summary.warnings} avertissements · ${report.summary.failed} échecs · ${report.summary.total} au total`, "",
         "DÉTAIL DES CONTRÔLES", ...(report.checks||[]).map(x=>`[${x.status}] ${x.id} — ${x.message}`), "",
         "INTERVENTIONS HUMAINES", ...((report.interventions||[]).length?report.interventions:["Aucune intervention navigateur signalée."]), "",
         "RECOMMANDATIONS", ...recommendations.map(x=>"• "+x), "",
         "SÉCURITÉ : aucun secret lu, aucun paramètre serveur modifié, aucun job payant lancé."
       ];
-      if (state) state.textContent = `Diagnostic ${report.status} · ${report.summary.passed}/${report.summary.total} contrôles réussis`;
+      if (state) state.textContent = `Moteur ${coreInit.ok ? "INITIALISÉ" : "NON INITIALISÉ"} · Diagnostic ${report.status} · ${report.summary.passed}/${report.summary.total} contrôles réussis`;
       if (reportNode) reportNode.textContent = lines.join("\n");
       window.MELOVA_AUTO_CONFIG_LAST_REPORT = report;
     } catch (error) {

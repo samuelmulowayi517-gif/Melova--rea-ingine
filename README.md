@@ -1,4 +1,4 @@
-# MELOVA PROGRESSION 30 — V957 Corrective Preproduction Package
+# MELOVA PROGRESSION 30 — V958 Corrective Preproduction Package
 
 This package contains the MELOVA PROGRESSION 30 application, processor registry, AUTO CONFIG, QUALITY CONTROL, CONNECTION TEST, CLEAN fallback, and local separation module.
 
@@ -22,7 +22,7 @@ This package is prepared for **Cloudflare Pages Direct Upload**, including the d
 
 The API is read-only. It does not access secrets, change Cloudflare bindings, submit paid provider jobs, or authorize production deployment.
 
-## V957 corrective change\n\nThe central MELOVA ENGINE initialization is now retry-safe and idempotent. Resuming an existing suspended AudioContext restores the `ready` state, refreshes media routing, and emits the ready event. Concurrent initialization requests share one initialization promise. The source playback control now calls the same guarded initialization path.\n\n## Local validation
+## V958 corrective change\n\nThe central MELOVA ENGINE initialization is now retry-safe and idempotent. Resuming an existing suspended AudioContext restores the `ready` state, refreshes media routing, and emits the ready event. Concurrent initialization requests share one initialization promise. The source playback control now calls the same guarded initialization path.\n\n## Local validation
 
 Requirements: Node.js 18 or later.
 
@@ -45,3 +45,7 @@ npm test
 - Diagnostic endpoints accept GET only.
 - Diagnostics do not upload audio or submit paid jobs.
 - No remote configuration is modified.
+
+## V958 AUTO CONFIG / ENGINE connection
+
+The AUTO CONFIG action now starts the central `MELOVA_ENGINE.init()` call synchronously from the user's click, before awaiting any module download. This is required because browsers gate Web Audio context resume behind a user gesture. The diagnostic waits for the real result and reports the actual engine state and error if initialization is rejected. Audio is not force-started on page load.
