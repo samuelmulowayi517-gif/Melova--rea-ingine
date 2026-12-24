@@ -25,3 +25,13 @@ RACCOURCI PERMANENT AUTO CONFIG (V3)
 - Le bouton de la liste principale des raccourcis reste également disponible.
 - Le diagnostic reste en lecture/contrôle : il ne modifie pas les secrets Cloudflare,
   ne crée pas de routes Worker et ne déploie rien en production.
+
+
+CORRECTIF DIAGNOSTICS — V4.1
+- Les boutons AUTO CONFIG, QUALITY CONTROL et CONNECTION TEST utilisent un contrôleur
+  commun avec chargement explicite des moteurs au clic.
+- En cas d'échec de chargement, un message explicite est affiché dans le rapport ;
+  le bouton n'est plus silencieusement inactif.
+- Les tests restent en lecture seule : aucune clé, aucun secret, aucun job payant,
+  aucune modification de configuration Cloudflare et aucun déploiement automatique.
+- Après déploiement, tester les trois boutons sur Chrome Android et ordinateur.

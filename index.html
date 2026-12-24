@@ -5749,81 +5749,7 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
 </script>
 
 
-<script type="module">
-import {
-  runQualityControl,
-  analyzeAudioBuffer,
-  evaluateQualityGate
-} from "./MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js";
 
-(() => {
-  const $ = id => document.getElementById(id);
-  const reportNode = $("melovaQcReport");
-  const systemStatus = $("melovaQcSystemStatus");
-  const audioStatus = $("melovaQcAudioStatus");
-  const runButton = $("melovaQcRun");
-  const clearButton = $("melovaQcClear");
-  const audioInput = $("melovaQcAudioFile");
-  let audioContext = null;
-
-  function displayReport(report) {
-    const gate = evaluateQualityGate(report.checks || []);
-    const label = gate.status === "PASS" ? "CONTRÔLE RÉUSSI" :
-      gate.status === "WARN" ? "CONTRÔLE AVEC AVERTISSEMENTS" : "CONTRÔLE BLOQUANT";
-    systemStatus.textContent = `${label} — ${gate.passed}/${gate.total} réussis, ${gate.warnings} avertissement(s), ${gate.failed} échec(s).`;
-    reportNode.textContent = JSON.stringify(report, null, 2);
-  }
-
-  runButton?.addEventListener("click", async () => {
-    runButton.disabled = true;
-    systemStatus.textContent = "Diagnostic en cours…";
-    try {
-      const declaredModules = Array.isArray(window.MELOVA_ENGINE_REGISTRY)
-        ? window.MELOVA_ENGINE_REGISTRY : [];
-      const report = await runQualityControl({
-        baseUrl: window.location.origin,
-        modules: declaredModules,
-        timeoutMs: 6000
-      });
-      displayReport(report);
-    } catch (error) {
-      systemStatus.textContent = "Le diagnostic n’a pas pu être terminé.";
-      reportNode.textContent = String(error?.message || error);
-    } finally {
-      runButton.disabled = false;
-    }
-  });
-
-  clearButton?.addEventListener("click", () => {
-    reportNode.textContent = "Le rapport apparaîtra ici.";
-    systemStatus.textContent = "Rapport effacé. Aucun diagnostic exécuté.";
-    audioStatus.textContent = "Aucun fichier analysé.";
-    if (audioInput) audioInput.value = "";
-  });
-
-  audioInput?.addEventListener("change", async () => {
-    const file = audioInput.files?.[0];
-    if (!file) return;
-    audioStatus.textContent = "Décodage et analyse locale…";
-    try {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) throw new Error("Web Audio API indisponible.");
-      audioContext ||= new AudioContextClass();
-      const bytes = await file.arrayBuffer();
-      const decoded = await audioContext.decodeAudioData(bytes.slice(0));
-      const metrics = analyzeAudioBuffer(decoded);
-      audioStatus.textContent =
-        `Analyse locale terminée : ${file.name} · ${(file.size / 1048576).toFixed(2)} Mo · ` +
-        `${metrics.duration.toFixed(2)} s · ${metrics.channels} canal(aux) · ` +
-        `crête ${(metrics.peak * 100).toFixed(1)} % · RMS ${(metrics.rms * 100).toFixed(2)} % · ` +
-        `écrêtage ${(metrics.clippedRatio * 100).toFixed(3)} % · silence ${(metrics.silenceRatio * 100).toFixed(1)} %.`;
-      reportNode.textContent = JSON.stringify({ file: file.name, metrics }, null, 2);
-    } catch (error) {
-      audioStatus.textContent = "Analyse impossible : " + (error?.message || "erreur de décodage.");
-    }
-  });
-})();
-</script>
 
 
 <section class="card" id="melovaProcessorRegistryCard">
@@ -5885,130 +5811,142 @@ import {
   <pre id="melovaConnectionReport" class="side" style="white-space:pre-wrap;overflow-wrap:anywhere">Aucun diagnostic exécuté.</pre>
   <p class="hint warning">Les processeurs sans point d’entrée réel restent NOT_TESTED. Une route Worker accessible ne prouve pas que la clé fal.ai est valide. Production verrouillée.</p>
 </section>
-<script type="module">
-import { testProcessorConnections, testWorkerConnections } from "./MELOVA_CONNECTION_TEST_ENGINE_V2/engines/connection-test/connection-test-engine.js";
+
+
+
+
+
+
+
+
+<script>
+/* MELOVA diagnostic controller — resilient initialization, visible failures. */
 (() => {
+  "use strict";
   const $ = id => document.getElementById(id);
-  const button = $("melovaConnectionRun");
-  const state = $("melovaConnectionState");
-  const summaryNode = $("melovaConnectionSummary");
-  const reportNode = $("melovaConnectionReport");
-  const workerInput = $("melovaConnectionWorkerUrl");
-  if (!button || button.dataset.connectionBound === "true") return;
-  button.dataset.connectionBound = "true";
-  button.addEventListener("click", async () => {
+  const safeError = error => String(error && (error.message || error) || "Erreur inconnue").slice(0, 260);
+  const bind = (id, key, handler) => {
+    const button = $(id);
+    if (!button || button.dataset[key] === "true") return;
+    button.dataset[key] = "true";
+    button.addEventListener("click", handler);
+  };
+
+  bind("melovaQcRun", "qcBound", async buttonEvent => {
+    const button = buttonEvent.currentTarget, state = $("melovaQcSystemStatus"), reportNode = $("melovaQcReport");
     button.disabled = true;
-    state.textContent = "DIAGNOSTIC EN COURS";
-    reportNode.textContent = "Vérification GET en lecture seule…";
+    if (state) state.textContent = "Diagnostic système en cours…";
+    if (reportNode) reportNode.textContent = "Chargement du moteur QUALITY CONTROL…";
     try {
-      const registry = Array.isArray(window.MELOVA_PROCESSOR_REGISTRY) ? window.MELOVA_PROCESSOR_REGISTRY : [];
-      const processors = await testProcessorConnections({
-        baseUrl: window.location.origin,
-        registry,
-        timeoutMs: 6000
-      });
-      const worker = await testWorkerConnections({
-        workerUrl: workerInput?.value?.trim() || "",
-        timeoutMs: 6000
-      });
-      const report = { processors, worker, productionAuthorized: false, secretsExposed: false };
-      const s = processors.summary;
-      summaryNode.innerHTML = [
-        ["Processeurs ciblés", s.total],
-        ["Points d’entrée accessibles", s.passed],
-        ["Connexions bloquées", s.blocked],
-        ["Non testés", s.notTested]
-      ].map(([label,value]) => `<div class="tile"><strong>${value}</strong><p>${label}</p></div>`).join("");
-      const lines = [
-        `MELOVA CONNECTION TEST ENGINE V2.0.0 — ${new Date().toISOString()}`,
-        `PROCESSEURS : ${s.passed} PASS · ${s.blocked} BLOCKED · ${s.notTested} NOT_TESTED`,
-        "",
-        ...processors.results.map(x => `[${x.status}] ${x.id} — ${x.message}`),
-        "",
-        "WORKER RÉA",
-        `[${worker.status}] ${worker.message || "Diagnostic distant exécuté."}`,
-        ...(worker.routes || []).map(x => `[${x.status}] ${x.path} — ${x.message}`),
-        "",
-        "SÉCURITÉ : GET uniquement ; aucun fichier audio, aucun job payant, aucun secret lu ou retourné.",
-        "DÉCISION : PRODUCTION NON AUTORISÉE."
-      ];
-      reportNode.textContent = lines.join("\n");
-      state.textContent = s.blocked ? "CONNEXION BLOQUÉE" : s.notTested ? "CONTRÔLE PARTIEL" : "POINTS D’ENTRÉE CONTRÔLÉS";
-      window.MELOVA_CONNECTION_TEST_LAST_REPORT = report;
-      window.MELOVA_ENGINE_HUB?.emit?.("system.connection-test.completed", {
-        productionAuthorized: false, summary: s, workerStatus: worker.status, checkedAt: new Date().toISOString()
-      });
+      const engine = await import("./MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js");
+      const modules = Array.isArray(window.MELOVA_ENGINE_REGISTRY) ? window.MELOVA_ENGINE_REGISTRY : [];
+      const report = await engine.runQualityControl({baseUrl: location.origin, modules, timeoutMs: 6000});
+      const gate = engine.evaluateQualityGate(report.checks || []);
+      if (state) state.textContent = `${gate.status} — ${gate.passed}/${gate.total} réussis · ${gate.warnings} avertissement(s) · ${gate.failed} échec(s).`;
+      if (reportNode) reportNode.textContent = JSON.stringify(report, null, 2);
     } catch (error) {
-      state.textContent = "DIAGNOSTIC INTERROMPU";
-      reportNode.textContent = String(error?.message || error);
-    } finally {
-      button.disabled = false;
+      if (state) state.textContent = "DIAGNOSTIC IMPOSSIBLE — moteur non chargé";
+      if (reportNode) reportNode.textContent = "Le diagnostic QUALITY CONTROL n'a pas démarré : " + safeError(error) +
+        "\nVérifier que le fichier du moteur est déployé à son emplacement exact et que le navigateur autorise les modules JavaScript.";
+    } finally { button.disabled = false; }
+  });
+
+  bind("melovaQcClear", "qcClearBound", () => {
+    if ($("melovaQcReport")) $("melovaQcReport").textContent = "Le rapport apparaîtra ici.";
+    if ($("melovaQcSystemStatus")) $("melovaQcSystemStatus").textContent = "Rapport effacé. Aucun diagnostic exécuté.";
+    if ($("melovaQcAudioStatus")) $("melovaQcAudioStatus").textContent = "Aucun fichier analysé.";
+    if ($("melovaQcAudioFile")) $("melovaQcAudioFile").value = "";
+  });
+
+  bind("melovaQcAudioFile", "qcAudioBound", async event => {
+    const file = event.currentTarget.files && event.currentTarget.files[0];
+    if (!file) return;
+    const status = $("melovaQcAudioStatus"), report = $("melovaQcReport");
+    if (status) status.textContent = "Décodage et analyse locale…";
+    try {
+      const engine = await import("./MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js");
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) throw new Error("Web Audio API indisponible.");
+      const ctx = new AudioContextClass();
+      try {
+        const decoded = await ctx.decodeAudioData((await file.arrayBuffer()).slice(0));
+        const metrics = engine.analyzeAudioBuffer(decoded);
+        if (status) status.textContent = `Analyse terminée : ${file.name} · ${metrics.duration.toFixed(2)} s · ${metrics.channels} canal(aux) · crête ${(metrics.peak*100).toFixed(1)} % · RMS ${(metrics.rms*100).toFixed(2)} % · écrêtage ${(metrics.clippedRatio*100).toFixed(3)} % · silence ${(metrics.silenceRatio*100).toFixed(1)} %.`;
+        if (report) report.textContent = JSON.stringify({file:file.name, metrics}, null, 2);
+      } finally { await ctx.close().catch(()=>{}); }
+    } catch (error) {
+      if (status) status.textContent = "Analyse impossible : " + safeError(error);
     }
   });
-})();
-</script>
 
-<script type="module">
-import { runAutoConfig } from "./MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js";
-(() => {
-  const byId = id => document.getElementById(id);
-  const button = byId("hubRunAutoConfig");
-  const state = byId("hubAutoConfigState");
-  const reportNode = byId("hubAutoConfigReport");
-  function buildAutoConfigRecommendations(report) {
-    const recommendations = [];
-    const failed = (report.checks || []).filter(item => item.status === "FAIL");
-    const warnings = (report.checks || []).filter(item => item.status === "WARN");
-    if (failed.length) recommendations.push("Traiter d'abord les contrôles bloquants : " + failed.slice(0, 5).map(item => item.id).join(", ") + ".");
-    if (warnings.length) recommendations.push("Examiner les avertissements et confirmer les interventions humaines nécessaires.");
-    if ((report.interventions || []).length) recommendations.push("Compléter les paramètres protégés et interventions signalées dans Cloudflare/Worker, sans exposer les secrets.");
-    recommendations.push("Relancer les tests après chaque correction et conserver le rapport avant/après.");
-    recommendations.push("Ne pas autoriser la production tant que les moteurs critiques et leurs tests fonctionnels ne sont pas validés.");
-    return recommendations.map(item => "• " + item);
-  }
-
-  if (!button || button.dataset.autoConfigBound === "true") return;
-  button.dataset.autoConfigBound = "true";
-  button.addEventListener("click", async () => {
+  bind("melovaConnectionRun", "connectionBound", async event => {
+    const button = event.currentTarget, state = $("melovaConnectionState"), summary = $("melovaConnectionSummary"), reportNode = $("melovaConnectionReport"), workerInput = $("melovaConnectionWorkerUrl");
     button.disabled = true;
-    if (state) state.textContent = "AUTO CONFIG V1.3 · diagnostic de préproduction en cours…";
-    if (reportNode) reportNode.textContent = "Détection des modules, contrôle des fichiers moteurs et vérification GET des routes. Aucun secret ne sera lu.";
+    if (state) state.textContent = "DIAGNOSTIC EN COURS…";
+    if (reportNode) reportNode.textContent = "Chargement du moteur de test de connexion…";
     try {
-      const report = await runAutoConfig({ baseUrl: window.location.origin, documentRef: document, windowRef: window, timeoutMs: 6000 });
-      const labels = { PASS: "RÉUSSI", WARN: "AVERTISSEMENT", FAIL: "BLOQUANT" };
+      const engine = await import("./MELOVA_CONNECTION_TEST_ENGINE_V2/engines/connection-test/connection-test-engine.js");
+      const registry = Array.isArray(window.MELOVA_PROCESSOR_REGISTRY) ? window.MELOVA_PROCESSOR_REGISTRY : [];
+      const processors = await engine.testProcessorConnections({baseUrl: location.origin, registry, timeoutMs:6000});
+      const worker = await engine.testWorkerConnections({workerUrl: workerInput && workerInput.value.trim() || "", timeoutMs:6000});
+      const s = processors.summary;
+      if (summary) summary.innerHTML = [["Processeurs ciblés",s.total],["Points d’entrée accessibles",s.passed],["Connexions bloquées",s.blocked],["Non testés",s.notTested]]
+        .map(([label,value])=>`<div class="tile"><strong>${value}</strong><p>${label}</p></div>`).join("");
       const lines = [
-        `${report.engine} ${report.version} — ${labels[report.status] || report.status}`,
-        `Contrôles : ${report.summary.passed} réussis · ${report.summary.warnings} avertissements · ${report.summary.failed} échecs · ${report.summary.total} au total`,
-        `Limites de référence : 90 Mo / 900 secondes`,
-        `Contexte sécurisé : ${report.limits.secureContext ? "oui" : "non"}`,
-        "",
-        "DÉTAIL DES CONTRÔLES",
-        ...report.checks.map(item => `[${item.status}] ${item.id} — ${item.message}`),
-        "",
-        "INTERVENTIONS HUMAINES",
-        ...(report.interventions.length ? report.interventions : ["Aucune intervention navigateur signalée."]),
-        "",
-        "",
-        "RECOMMANDATIONS PRIORITAIRES",
-        ...buildAutoConfigRecommendations(report),
-        "",
-        "SÉCURITÉ : FAL_KEY, secrets Cloudflare et tokens ne sont jamais lus. Aucun paramètre serveur n'est modifié. Aucun job payant ni déploiement n'est lancé."
+        `MELOVA CONNECTION TEST ENGINE ${engine.CONNECTION_TEST_ENGINE_VERSION}`,
+        `PROCESSEURS : ${s.passed} PASS · ${s.blocked} BLOCKED · ${s.notTested} NOT_TESTED`, "",
+        ...processors.results.map(x=>`[${x.status}] ${x.id} — ${x.message}`), "",
+        "WORKER RÉA", `[${worker.status}] ${worker.message || "Diagnostic distant exécuté."}`,
+        ...(worker.routes||[]).map(x=>`[${x.status}] ${x.path} — ${x.message}`), "",
+        "Lecture seule : GET uniquement. Aucun fichier audio, job payant ou secret."
       ];
-      if (state) state.textContent = report.status === "PASS" ? "Diagnostic PASS · configuration contrôlée" : report.status === "WARN" ? "Diagnostic WARN · intervention conseillée" : "Diagnostic FAIL · publication bloquée";
+      if (reportNode) reportNode.textContent = lines.join("\n");
+      if (state) state.textContent = s.blocked ? "CONNEXION BLOQUÉE" : s.notTested ? "CONTRÔLE PARTIEL" : "POINTS D’ENTRÉE CONTRÔLÉS";
+      window.MELOVA_CONNECTION_TEST_LAST_REPORT = {processors,worker,productionAuthorized:false,secretsExposed:false};
+    } catch (error) {
+      if (state) state.textContent = "DIAGNOSTIC IMPOSSIBLE — moteur non chargé";
+      if (reportNode) reportNode.textContent = "Le test de connexion n'a pas démarré : " + safeError(error);
+    } finally { button.disabled = false; }
+  });
+
+  bind("hubRunAutoConfig", "autoConfigBound", async event => {
+    const button = event.currentTarget, state = $("hubAutoConfigState"), reportNode = $("hubAutoConfigReport");
+    button.disabled = true;
+    if (state) state.textContent = "AUTO CONFIG — diagnostic en cours…";
+    if (reportNode) reportNode.textContent = "Chargement du moteur AUTO CONFIG…";
+    try {
+      const engine = await import("./MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js");
+      const report = await engine.runAutoConfig({baseUrl:location.origin, documentRef:document, windowRef:window, timeoutMs:6000});
+      const recommendations = [];
+      const failed = (report.checks||[]).filter(x=>x.status==="FAIL");
+      const warnings = (report.checks||[]).filter(x=>x.status==="WARN");
+      if (failed.length) recommendations.push("Corriger d'abord les contrôles bloquants : "+failed.slice(0,5).map(x=>x.id).join(", "));
+      if (warnings.length) recommendations.push("Examiner les avertissements et confirmer les interventions humaines.");
+      if ((report.interventions||[]).length) recommendations.push("Compléter les interventions protégées dans Cloudflare/Worker sans exposer les secrets.");
+      recommendations.push("Relancer les tests après chaque correction. La production reste verrouillée jusqu'à validation.");
+      const lines = [
+        `${report.engine} ${report.version} — ${report.status}`,
+        `Contrôles : ${report.summary.passed} réussis · ${report.summary.warnings} avertissements · ${report.summary.failed} échecs · ${report.summary.total} au total`, "",
+        "DÉTAIL DES CONTRÔLES", ...(report.checks||[]).map(x=>`[${x.status}] ${x.id} — ${x.message}`), "",
+        "INTERVENTIONS HUMAINES", ...((report.interventions||[]).length?report.interventions:["Aucune intervention navigateur signalée."]), "",
+        "RECOMMANDATIONS", ...recommendations.map(x=>"• "+x), "",
+        "SÉCURITÉ : aucun secret lu, aucun paramètre serveur modifié, aucun job payant lancé."
+      ];
+      if (state) state.textContent = `Diagnostic ${report.status} · ${report.summary.passed}/${report.summary.total} contrôles réussis`;
       if (reportNode) reportNode.textContent = lines.join("\n");
       window.MELOVA_AUTO_CONFIG_LAST_REPORT = report;
-      window.MELOVA_ENGINE_HUB?.emit?.("system.auto-config.completed", { status: report.status, releaseAllowed: report.releaseAllowed, summary: report.summary, checkedAt: report.completedAt });
     } catch (error) {
-      if (state) state.textContent = "Diagnostic interrompu";
-      if (reportNode) reportNode.textContent = `AUTO CONFIG ENGINE n'a pas pu terminer le contrôle : ${String(error?.message || error).slice(0, 220)}. Aucun changement serveur n'a été effectué.`;
-    } finally {
-      button.disabled = false;
-    }
+      if (state) state.textContent = "DIAGNOSTIC IMPOSSIBLE — moteur non chargé";
+      if (reportNode) reportNode.textContent = "AUTO CONFIG n'a pas démarré : " + safeError(error) +
+        "\nVérifier le déploiement du fichier moteur et l'accès aux modules JavaScript.";
+    } finally { button.disabled = false; }
+  });
+
+  window.addEventListener("error", event => {
+    const msg = safeError(event.error || event.message);
+    if ($("hubAutoConfigState") && !$("hubAutoConfigReport")?.textContent) $("hubAutoConfigState").textContent = "Erreur JavaScript : " + msg;
   });
 })();
 </script>
-
-
-
 
 </body></html>
