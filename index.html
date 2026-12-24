@@ -78,6 +78,21 @@ audio{width:100%;margin-top:8px;height:40px}.compare{display:grid;grid-template-
 .melova-services-entry-button:focus-visible{outline:3px solid #fff0c7;outline-offset:3px}
 #melovaServicesCard{scroll-margin-top:18px}
 @media(max-width:560px){.melova-services-entry{align-items:stretch;flex-direction:column;padding:14px}.melova-services-entry-button{width:100%;min-height:46px}.melova-services-entry strong{font-size:16px}}
+
+/* Raccourci permanent MELOVA AUTO CONFIG ENGINE */
+#melovaAutoConfigFloatingButton{
+  position:fixed;right:14px;bottom:calc(192px + env(safe-area-inset-bottom));
+  z-index:100001;display:flex;align-items:center;gap:8px;
+  padding:12px 15px;border-radius:999px;border:1px solid #d7ad53;
+  background:#302513;color:#f3d78a;font-weight:850;
+  box-shadow:0 6px 22px rgba(0,0,0,.5);cursor:pointer;
+  max-width:calc(100vw - 28px)
+}
+#melovaAutoConfigFloatingButton:focus-visible{outline:3px solid #f3d78a;outline-offset:3px}
+@media(max-width:560px){
+  #melovaAutoConfigFloatingButton{padding:10px 12px;font-size:12px;bottom:calc(192px + env(safe-area-inset-bottom))}
+}
+
 </style>
 </head>
 <body><main class="app">
@@ -5985,6 +6000,35 @@ import { runAutoConfig } from "./MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-confi
       if (reportNode) reportNode.textContent = `AUTO CONFIG ENGINE n'a pas pu terminer le contrôle : ${String(error?.message || error).slice(0, 220)}. Aucun changement serveur n'a été effectué.`;
     } finally {
       button.disabled = false;
+    }
+  });
+})();
+</script>
+
+
+<button id="melovaAutoConfigFloatingButton" type="button"
+  aria-label="Activer MELOVA AUTO CONFIG ENGINE"
+  title="Activer MELOVA AUTO CONFIG ENGINE">
+  ⚙️ AUTO CONFIG
+</button>
+<script>
+(() => {
+  const shortcut = document.getElementById("melovaAutoConfigFloatingButton");
+  if (!shortcut || shortcut.dataset.bound === "true") return;
+  shortcut.dataset.bound = "true";
+  shortcut.addEventListener("click", () => {
+    const panel = document.getElementById("melovaAutoConfigCard");
+    const runButton = document.getElementById("hubRunAutoConfig");
+    if (panel) {
+      panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      panel.setAttribute("tabindex", "-1");
+      panel.focus({ preventScroll: true });
+    }
+    if (runButton && !runButton.disabled) {
+      window.setTimeout(() => runButton.click(), 180);
+    } else if (runButton && runButton.disabled) {
+      const state = document.getElementById("hubAutoConfigState");
+      if (state) state.textContent = "Diagnostic déjà en cours…";
     }
   });
 })();
