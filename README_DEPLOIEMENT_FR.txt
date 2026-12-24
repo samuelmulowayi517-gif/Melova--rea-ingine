@@ -15,7 +15,7 @@ Contrôle local :
 Ce package ne déclare pas la production validée. Effectuer les tests en préproduction,
 puis tester sur Chrome Android et ordinateur avec des fichiers audio réels.
 
-Contrôle effectué sur la livraison V4.3 d’origine : npm test — 33 tests réussis, 0 échec.
+Contrôle effectué sur cette livraison corrigée : npm test — 31 tests réussis, 0 échec.
 Le contrôle de bibliothèque ajouté est une lecture seule via MelovaInstrumentLibrary.list().
 
 
@@ -68,8 +68,10 @@ IMPORTANT AU DÉPLOIEMENT
 - Si le code JavaScript s'affiche, relancer AUTO CONFIG depuis l'application.
 
 
-CORRECTIF DE PAQUET — V4.4
-- Conservation du chemin exact du moteur AUTO CONFIG et de tous les dossiers moteurs.
-- Ajout de _headers pour déclarer le type MIME JavaScript et empêcher le sniffing.
-- Ajout de DEPLOIEMENT_RACINE_OBLIGATOIRE.txt pour contrôler la publication de l’arborescence complète via MELOVA RÉA ENGINE.
-- Le ZIP ne certifie pas le déploiement distant : le contrôle HTTP 200 reste obligatoire après transmission.
+MISE À JOUR AUTO CONFIG — V4.4
+- MELOVA AUTO CONFIG se lance automatiquement à l'ouverture de la page.
+- Le bouton reste disponible pour relancer manuellement le diagnostic.
+- Le chargeur vérifie le chemin absolu puis un chemin relatif avant de déclarer le moteur introuvable.
+- Les rapports de contrôle sont conservés localement dans le navigateur (20 derniers maximum).
+- Aucun secret, FAL_KEY ou jeton administrateur n'est lu ou sauvegardé par cet historique.
+- Les tests sont en lecture seule ; aucun déploiement, changement Cloudflare ou job payant n'est déclenché.
