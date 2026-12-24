@@ -4,7 +4,7 @@
 
 1. Open the existing `melova-progression-30` Pages project.
 2. Create a new deployment using **Direct Upload**.
-3. Upload `MELOVA_PROGRESSION30_V955_AUTOCONFIG_API_V1.zip` as a ZIP asset bundle.
+3. Upload `MELOVA_PROGRESSION30_V956_REA_AUTOCONFIG.zip` as a ZIP asset bundle.
 4. Confirm that the archive contents are deployed from their root. `index.html`, `_worker.js`, `404.html`, and the `MELOVA_*` folders must be at the root.
 5. Deploy, then open the site.
 
@@ -32,3 +32,7 @@ The central audio engine is loaded as part of the page, but its AudioContext rem
 ## Deployment safety
 
 Do not add secrets to the ZIP. Keep provider keys in protected Cloudflare secrets or environment variables. Do not authorize production until the live routes, browser modules, audio input/output, and target devices have been tested.
+
+## MELOVA RÉA Worker connection
+
+Enter the deployed MELOVA RÉA Worker URL in the existing **Worker RÉA** URL field in the Connection Test section, then run AUTO CONFIG. AUTO CONFIG reuses that URL to check the Worker health, version, engine-status, and diagnostics routes using GET only. If no URL is entered, the report clearly marks the remote connection as NOT TESTED/WARN. No audio is uploaded and no paid provider job is submitted.

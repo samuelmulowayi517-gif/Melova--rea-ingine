@@ -1,8 +1,8 @@
-# MELOVA PROGRESSION 30 — V955 Package Validation Report
+# MELOVA PROGRESSION 30 — V956 Package Validation Report
 
 ## Package revision
 
-`MELOVA_PROGRESSION30_V955_AUTOCONFIG_API_V2_ENGLISH`
+`MELOVA_PROGRESSION30_V956_REA_AUTOCONFIG`
 
 ## Changes applied
 
@@ -16,8 +16,8 @@
 ## Automated test result
 
 - Command: `npm test`
-- Tests: 43
-- Passed: 43
+- Tests: 45
+- Passed: 45
 - Failed: 0
 
 ## Important limitations
@@ -26,3 +26,7 @@
 - The deployed API routes, JavaScript asset URLs, Chrome Android behavior, desktop behavior, and real audio processing must still be tested after deployment.
 - The central audio engine requires the user to press its initialization control because browser audio contexts require a user gesture.
 - No production deployment is authorized by this package.
+
+## V956 RÉA connection improvement
+
+AUTO CONFIG now reuses the Worker RÉA URL entered in the Connection Test section and checks `/health`, `/api/version`, `/api/engines/status`, and `/api/autoconfig/diagnostics` with GET requests only. If no Worker URL is supplied, the report explicitly records the remote RÉA connection as not tested. No audio upload, provider job, secret read, or Cloudflare mutation is performed.

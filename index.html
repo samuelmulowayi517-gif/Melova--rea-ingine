@@ -5938,7 +5938,13 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
     if (reportNode) reportNode.textContent = "Chargement du moteur AUTO CONFIG…";
     try {
       const engine = await loadEngine("/MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js");
-      const report = await engine.runAutoConfig({baseUrl:location.origin, documentRef:document, windowRef:window, timeoutMs:6000});
+      const report = await engine.runAutoConfig({
+        baseUrl: location.origin,
+        reaWorkerUrl: $("melovaConnectionWorkerUrl")?.value.trim() || "",
+        documentRef: document,
+        windowRef: window,
+        timeoutMs: 6000
+      });
       const recommendations = [];
       const failed = (report.checks||[]).filter(x=>x.status==="FAIL");
       const warnings = (report.checks||[]).filter(x=>x.status==="WARN");

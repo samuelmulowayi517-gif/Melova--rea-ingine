@@ -1,4 +1,4 @@
-# MELOVA PROGRESSION 30 — V955 Preproduction Package
+# MELOVA PROGRESSION 30 — V956 Preproduction Package
 
 This package contains the MELOVA PROGRESSION 30 application, processor registry, AUTO CONFIG, QUALITY CONTROL, CONNECTION TEST, CLEAN fallback, and local separation module.
 

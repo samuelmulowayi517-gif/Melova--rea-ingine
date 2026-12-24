@@ -5,7 +5,7 @@
  */
 import { runQualityControl, checkModuleRegistry, evaluateQualityGate } from "../../../MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js";
 
-export const AUTO_CONFIG_ENGINE_VERSION = "1.3.0";
+export const AUTO_CONFIG_ENGINE_VERSION = "1.4.0";
 
 const MODULES = Object.freeze([
   { id: "auto-config", label: "AUTO CONFIG ENGINE", required: true, elementIds: ["hubRunAutoConfig"], assetPaths: ["/MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js"] },
@@ -174,6 +174,30 @@ export async function runAutoConfig(options = {}) {
     ]
   });
   checks.push(...endpointReport.checks);
+
+  // Optional live connection to the separate MELOVA RÉA Worker.
+  // Only public GET health/metadata routes are queried; no audio or paid job is submitted.
+  const reaWorkerUrl = String(options.reaWorkerUrl || "").trim();
+  if (reaWorkerUrl) {
+    const reaReport = await runQualityControl({
+      baseUrl: reaWorkerUrl,
+      fetchImpl,
+      timeoutMs: options.timeoutMs || 5000,
+      endpoints: [
+        { id: "rea-health", path: "/health", critical: false, expectJson: true },
+        { id: "rea-version", path: "/api/version", critical: false, expectJson: true },
+        { id: "rea-engine-status", path: "/api/engines/status", critical: false, expectJson: true },
+        { id: "rea-autoconfig-diagnostics", path: "/api/autoconfig/diagnostics", critical: false, expectJson: true }
+      ]
+    });
+    checks.push(...reaReport.checks.map(check => ({ ...check, id: `rea-worker:${check.id}` })));
+  } else {
+    checks.push({
+      id: "rea-worker:url",
+      status: "WARN",
+      message: "MELOVA RÉA Worker URL not provided; remote engine connectivity was not tested."
+    });
+  }
 
   if (typeof fetchImpl === "function" && baseUrl) {
     for (const spec of MODULES.filter(item => item.assetPaths)) {
