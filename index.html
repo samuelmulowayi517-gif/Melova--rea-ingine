@@ -93,7 +93,7 @@ audio{width:100%;margin-top:8px;height:40px}.compare{display:grid;grid-template-
 <section class="card" id="autoControlCenter"><h2>✨ Arrangement automatique — centre de commande MELOVA</h2>
 <p>Toutes les fonctions du projet sont réunies ici : importation, tempo, instruments, Studio Pro, harmonies, mixage, comparaison, sauvegarde et export. Le bouton automatique prépare un plan de travail commun et coordonne les réglages déjà disponibles.</p>
 <div class="card" id="melovaShortcutList" style="margin:12px 0;border:1px solid var(--gold);padding:12px">
-<h3>📌 Liste des raccourcis MELOVA</h3><button class="tile" type="button" onclick="document.getElementById('melovaQualityControlCard').scrollIntoView({behavior:'smooth',block:'start'})"><span class="icon">🛡️</span><strong>MELOVA QUALITY CONTROL</strong><p>Diagnostiquer les routes et analyser les fichiers audio localement</p></button>
+<h3>📌 Liste des raccourcis MELOVA</h3><button class="tile" type="button" onclick="document.getElementById('melovaAutoConfigCard').scrollIntoView({behavior:'smooth',block:'start'})"><span class="icon">⚙️</span><strong>MELOVA AUTO CONFIG ENGINE</strong><p>Détecter les modules, vérifier les connexions et lancer le diagnostic de configuration</p></button><button class="tile" type="button" onclick="document.getElementById('melovaQualityControlCard').scrollIntoView({behavior:'smooth',block:'start'})"><span class="icon">🛡️</span><strong>MELOVA QUALITY CONTROL</strong><p>Diagnostiquer les routes et analyser les fichiers audio localement</p></button>
 <p class="hint">Accès direct aux trois espaces, depuis le centre de commande.</p>
 <div class="grid">
 <button class="tile" onclick="document.getElementById('melovaIntelligenceCard').scrollIntoView({behavior:'smooth',block:'start'})" type="button"><span class="icon">🧠</span><strong>MELOVA IA</strong><p>Ouvrir l'espace intelligent</p></button>
@@ -1833,7 +1833,7 @@ Amina retrouve son frère devant la maison." style="width:100%;box-sizing:border
   <div class="filebox"><strong>🎧 ÉCOUTE</strong><p class="hint">API de réception et suivi via Cloudflare Worker + D1</p><span class="pill" id="hubModEcoute">À tester</span></div>
  </div>
  <div class="status" id="hubIntegrationReport" role="status" aria-live="polite">Le test vérifiera le bus de communication local, les interfaces présentes et l'état du service Cloudflare.</div>
- <div class="filebox" style="margin-top:12px;border:1px solid #8a713b">
+ <div class="filebox" id="melovaAutoConfigCard" style="margin-top:12px;border:1px solid #8a713b;scroll-margin-top:18px">
   <strong>🤖 MELOVA AUTO CONFIG ENGINE</strong>
   <p class="hint">Détecte les modules, vérifie les fichiers moteurs, les routes GET de diagnostic et les prérequis navigateur. Ne lit pas FAL_KEY, ne teste pas l’authentification fal.ai et ne lance aucun traitement audio. Les secrets et ressources Cloudflare manquants restent des interventions humaines protégées.</p>
   <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
