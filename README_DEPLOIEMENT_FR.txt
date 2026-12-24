@@ -66,3 +66,19 @@ IMPORTANT AU DÉPLOIEMENT
 - Si 404 s'affiche, le fichier n'a pas été inclus dans le répertoire publié :
   corriger le répertoire de sortie / la méthode de déploiement avant de retester.
 - Si le code JavaScript s'affiche, relancer AUTO CONFIG depuis l'application.
+
+
+CORRECTIF CHARGEMENT MODULE — V4.4
+- Le contrôleur vérifie le fichier moteur sur son URL publique canonique.
+- L'import ES module utilise la même URL sans paramètre artificiel de cache.
+- Les imports relatifs internes du moteur sont ainsi résolus depuis son dossier publié.
+- Les erreurs distinguent le fichier absent, une réponse HTML et une dépendance de module
+  qui ne se charge pas.
+- La version déclarée dans l'en-tête du moteur est alignée sur V1.3.0.
+- Le moteur reste en diagnostic préproduction, lecture seule : aucune clé ou ressource
+  Cloudflare n'est modifiée et aucun déploiement n'est déclenché.
+
+VALIDATION V4.4
+- Tests automatisés : npm test — 34 tests réussis, 0 échec.
+- Cette validation couvre les fichiers et les chemins dans le ZIP ; elle ne remplace
+  pas le test du chargement réel après publication sur Cloudflare Pages.
