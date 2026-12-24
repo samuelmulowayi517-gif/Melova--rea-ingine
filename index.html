@@ -5825,6 +5825,28 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
   "use strict";
   const $ = id => document.getElementById(id);
   const safeError = error => String(error && (error.message || error) || "Erreur inconnue").slice(0, 260);
+  const loadEngine = async assetPath => {
+    const assetUrl = new URL(assetPath, document.baseURI);
+    assetUrl.searchParams.set("_melova_check", "1");
+    let response;
+    try {
+      response = await fetch(assetUrl.href, { method: "GET", cache: "no-store", credentials: "same-origin" });
+    } catch (error) {
+      throw new Error("Vérification HTTP impossible pour " + assetPath + " : " + safeError(error));
+    }
+    if (!response.ok) {
+      throw new Error("Fichier moteur inaccessible : " + assetPath + " (HTTP " + response.status + "). Vérifier le déploiement du dossier et la casse du chemin.");
+    }
+    const contentType = response.headers.get("content-type") || "";
+    if (contentType.toLowerCase().includes("text/html")) {
+      throw new Error("Le chemin " + assetPath + " renvoie une page HTML au lieu d'un module JavaScript. Vérifier le chemin et la règle de fallback Pages.");
+    }
+    try {
+      return await import(assetUrl.href);
+    } catch (error) {
+      throw new Error("Le fichier existe mais son module JavaScript ne peut pas être chargé : " + safeError(error));
+    }
+  };
   const bind = (id, key, handler) => {
     const button = $(id);
     if (!button || button.dataset[key] === "true") return;
@@ -5838,15 +5860,15 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
     if (state) state.textContent = "Diagnostic système en cours…";
     if (reportNode) reportNode.textContent = "Chargement du moteur QUALITY CONTROL…";
     try {
-      const engine = await import("./MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js");
+      const engine = await loadEngine("/MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js");
       const modules = Array.isArray(window.MELOVA_ENGINE_REGISTRY) ? window.MELOVA_ENGINE_REGISTRY : [];
       const report = await engine.runQualityControl({baseUrl: location.origin, modules, timeoutMs: 6000});
       const gate = engine.evaluateQualityGate(report.checks || []);
       if (state) state.textContent = `${gate.status} — ${gate.passed}/${gate.total} réussis · ${gate.warnings} avertissement(s) · ${gate.failed} échec(s).`;
       if (reportNode) reportNode.textContent = JSON.stringify(report, null, 2);
     } catch (error) {
-      if (state) state.textContent = "DIAGNOSTIC IMPOSSIBLE — moteur non chargé";
-      if (reportNode) reportNode.textContent = "Le diagnostic QUALITY CONTROL n'a pas démarré : " + safeError(error) +
+      if (state) state.textContent = "DIAGNOSTIC EN ÉCHEC — voir la cause détaillée";
+      if (reportNode) reportNode.textContent = "QUALITY CONTROL : échec de chargement ou d’exécution : " + safeError(error) +
         "\nVérifier que le fichier du moteur est déployé à son emplacement exact et que le navigateur autorise les modules JavaScript.";
     } finally { button.disabled = false; }
   });
@@ -5864,7 +5886,7 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
     const status = $("melovaQcAudioStatus"), report = $("melovaQcReport");
     if (status) status.textContent = "Décodage et analyse locale…";
     try {
-      const engine = await import("./MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js");
+      const engine = await loadEngine("/MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js");
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) throw new Error("Web Audio API indisponible.");
       const ctx = new AudioContextClass();
@@ -5885,7 +5907,7 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
     if (state) state.textContent = "DIAGNOSTIC EN COURS…";
     if (reportNode) reportNode.textContent = "Chargement du moteur de test de connexion…";
     try {
-      const engine = await import("./MELOVA_CONNECTION_TEST_ENGINE_V2/engines/connection-test/connection-test-engine.js");
+      const engine = await loadEngine("/MELOVA_CONNECTION_TEST_ENGINE_V2/engines/connection-test/connection-test-engine.js");
       const registry = Array.isArray(window.MELOVA_PROCESSOR_REGISTRY) ? window.MELOVA_PROCESSOR_REGISTRY : [];
       const processors = await engine.testProcessorConnections({baseUrl: location.origin, registry, timeoutMs:6000});
       const worker = await engine.testWorkerConnections({workerUrl: workerInput && workerInput.value.trim() || "", timeoutMs:6000});
@@ -5904,8 +5926,8 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
       if (state) state.textContent = s.blocked ? "CONNEXION BLOQUÉE" : s.notTested ? "CONTRÔLE PARTIEL" : "POINTS D’ENTRÉE CONTRÔLÉS";
       window.MELOVA_CONNECTION_TEST_LAST_REPORT = {processors,worker,productionAuthorized:false,secretsExposed:false};
     } catch (error) {
-      if (state) state.textContent = "DIAGNOSTIC IMPOSSIBLE — moteur non chargé";
-      if (reportNode) reportNode.textContent = "Le test de connexion n'a pas démarré : " + safeError(error);
+      if (state) state.textContent = "DIAGNOSTIC EN ÉCHEC — voir la cause détaillée";
+      if (reportNode) reportNode.textContent = "CONNECTION TEST : échec de chargement ou d’exécution : " + safeError(error);
     } finally { button.disabled = false; }
   });
 
@@ -5915,7 +5937,7 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
     if (state) state.textContent = "AUTO CONFIG — diagnostic en cours…";
     if (reportNode) reportNode.textContent = "Chargement du moteur AUTO CONFIG…";
     try {
-      const engine = await import("./MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js");
+      const engine = await loadEngine("/MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js");
       const report = await engine.runAutoConfig({baseUrl:location.origin, documentRef:document, windowRef:window, timeoutMs:6000});
       const recommendations = [];
       const failed = (report.checks||[]).filter(x=>x.status==="FAIL");
@@ -5936,8 +5958,8 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
       if (reportNode) reportNode.textContent = lines.join("\n");
       window.MELOVA_AUTO_CONFIG_LAST_REPORT = report;
     } catch (error) {
-      if (state) state.textContent = "DIAGNOSTIC IMPOSSIBLE — moteur non chargé";
-      if (reportNode) reportNode.textContent = "AUTO CONFIG n'a pas démarré : " + safeError(error) +
+      if (state) state.textContent = "DIAGNOSTIC EN ÉCHEC — voir la cause détaillée";
+      if (reportNode) reportNode.textContent = "AUTO CONFIG : échec de chargement ou d’exécution : " + safeError(error) +
         "\nVérifier le déploiement du fichier moteur et l'accès aux modules JavaScript.";
     } finally { button.disabled = false; }
   });

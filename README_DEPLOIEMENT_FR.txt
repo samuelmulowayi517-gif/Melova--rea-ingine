@@ -35,3 +35,13 @@ CORRECTIF DIAGNOSTICS — V4.1
 - Les tests restent en lecture seule : aucune clé, aucun secret, aucun job payant,
   aucune modification de configuration Cloudflare et aucun déploiement automatique.
 - Après déploiement, tester les trois boutons sur Chrome Android et ordinateur.
+
+
+CORRECTIF DIAGNOSTICS — V4.2
+- Pré-vérification HTTP du fichier moteur avant chaque import dynamique.
+- Résolution des moteurs depuis l'URL absolue du site (document.baseURI).
+- Affichage du chemin exact et du statut HTTP si le fichier est absent (404/403/etc.).
+- Détection d'une réponse HTML de fallback à la place du module JavaScript.
+- Distinction entre échec réseau, fichier inaccessible et erreur d'import JavaScript.
+- Aucun changement aux secrets, aux routes Worker ou aux traitements audio.
+Validation locale : 31 tests automatisés réussis ; syntaxe du contrôleur vérifiée.
