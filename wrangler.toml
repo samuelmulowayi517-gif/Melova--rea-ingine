@@ -1,7 +1,11 @@
-name = "melova-rea-engine"
+name = "melova-rea-engine-bridge-v958"
 main = "src/index.js"
-compatibility_date = "2026-12-21"
+compatibility_date = "2026-12-25"
+workers_dev = true
 
 [vars]
-FAL_MODEL_ID = "fal-ai/demucs"
-# Définir ALLOWED_ORIGIN dans le tableau de bord Cloudflare.
+# Set real HTTPS service URLs only after deploying the corresponding services.
+# AUDIO_PROCESSING_URL = "https://your-audio-service.example"
+# SEPARATION_API_URL = "https://your-separation-service.example"
+
+# Store FAL_KEY with: npx wrangler secret put FAL_KEY

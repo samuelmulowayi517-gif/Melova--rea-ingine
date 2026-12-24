@@ -1,51 +1,37 @@
-# MELOVA PROGRESSION 30 — V958 Corrective Preproduction Package
+# MELOVA REA ENGINE Bridge — V958
 
-This package contains the MELOVA PROGRESSION 30 application, processor registry, AUTO CONFIG, QUALITY CONTROL, CONNECTION TEST, CLEAN fallback, and local separation module.
+This package provides a real Cloudflare Worker API gateway and honest initialization diagnostics for the MELOVA REA ENGINE integration path.
 
-## Deployment target
+## API routes
 
-This package is prepared for **Cloudflare Pages Direct Upload**, including the dashboard ZIP upload workflow.
+- `GET /api/health` — runtime and route health.
+- `GET /api/engine/status` — configuration status.
+- `GET /api/engine/diagnostics` — route and environment diagnostics.
+- `POST /api/engine/initialize` — checks runtime and required service configuration.
 
-- Keep `index.html`, `_worker.js`, `404.html`, and all `MELOVA_*` folders at the package root.
-- Upload the ZIP itself using the Pages dashboard Direct Upload workflow, or extract it and upload the complete root folder.
-- Do not upload only `index.html`.
-- `_worker.js` uses Cloudflare Pages Advanced Mode and handles the read-only `/api/*` endpoints before forwarding all other requests to `env.ASSETS.fetch(request)`.
-- The former `functions/` directory has been removed because dashboard drag-and-drop Direct Upload does not compile a Pages `functions/` directory.
-- No build command is required for this prebuilt static package.
+## Deploy
 
-## API endpoints
+1. Install Node.js and run `npm install`.
+2. Authenticate with Cloudflare: `npx wrangler login`.
+3. Deploy: `npm run deploy`.
+4. Test the deployed Worker:
+   - `GET https://YOUR-WORKER.workers.dev/api/health`
+   - `GET https://YOUR-WORKER.workers.dev/api/engine/status`
+   - `GET https://YOUR-WORKER.workers.dev/api/engine/diagnostics`
+   - `POST https://YOUR-WORKER.workers.dev/api/engine/initialize`
 
-- `GET /api/health`
-- `GET /api/version`
-- `GET /api/engines/status`
-- `GET /api/autoconfig/diagnostics`
+## Configuration
 
-The API is read-only. It does not access secrets, change Cloudflare bindings, submit paid provider jobs, or authorize production deployment.
+Set `AUDIO_PROCESSING_URL` and `SEPARATION_API_URL` as Worker variables only when the corresponding HTTPS services actually exist. Store `FAL_KEY` as a secret:
 
-## V958 corrective change\n\nThe central MELOVA ENGINE initialization is now retry-safe and idempotent. Resuming an existing suspended AudioContext restores the `ready` state, refreshes media routing, and emits the ready event. Concurrent initialization requests share one initialization promise. The source playback control now calls the same guarded initialization path.\n\n## Local validation
+`npx wrangler secret put FAL_KEY`
 
-Requirements: Node.js 18 or later.
+Never place API keys in source code, the browser, or `wrangler.toml`.
 
-```bash
-npm test
-```
+## Important integration boundary
 
-## Important operational limits
+This bridge fixes a common API-routing failure pattern by exposing explicit routes and structured 404 responses. It does **not** contain an audio DSP engine, a vocal-cleaning implementation, or a source-code patch for the current MELOVA PROGRESSION 30 application. A configured endpoint or secret is not proof of working audio processing. Full integration requires the current PROGRESSION 30 source and the deployed REA ENGINE routing configuration, followed by real audio input/output tests.
 
-- Local automated tests do not prove that the deployed Cloudflare project is serving the package correctly.
-- A successful API response proves API availability only. It does not prove browser module loading, audio initialization, fal.ai authentication, or real audio processing.
-- The central MELOVA ENGINE is intentionally not auto-started. Browsers generally require a user gesture to start Web Audio. Use the **Initialize Audio Engine** control in the application.
-- The local separation module does not include its ONNX model or runtime assets in this ZIP. It downloads the required assets during preparation.
-- RÉA remains an external, unverified service. No live Worker URL or provider job was tested in this package.
-- Production deployment remains unauthorized until Cloudflare, Android, desktop-browser, and real-audio checks pass.
+## Local tests
 
-## Security
-
-- No API key, `FAL_KEY`, token, or Cloudflare secret is embedded in this package.
-- Diagnostic endpoints accept GET only.
-- Diagnostics do not upload audio or submit paid jobs.
-- No remote configuration is modified.
-
-## V958 AUTO CONFIG / ENGINE connection
-
-The AUTO CONFIG action now starts the central `MELOVA_ENGINE.init()` call synchronously from the user's click, before awaiting any module download. This is required because browsers gate Web Audio context resume behind a user gesture. The diagnostic waits for the real result and reports the actual engine state and error if initialization is rejected. Audio is not force-started on page load.
+Run `npm test` after `npm install`. Tests cover health, status, initialization honesty, and unknown-route behavior.
