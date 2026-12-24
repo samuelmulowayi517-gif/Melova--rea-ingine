@@ -1,9 +1,9 @@
 MELOVA QUALITY CONTROL ENGINE V1.0.0
-Livraison : intégré à MELOVA PROGRESSION 30 via index.html
-Interface : panneau QUALITY CONTROL et raccourci présents
-Coordination : utilisé par AUTO CONFIG ENGINE et MELOVA ENGINE HUB
-Fonctions : contrôles GET en lecture seule, registre de modules, analyse audio locale et porte de validation
-Tests automatisés : 8 réussis / 0 échec lors de l’audit local du 22-12-2026
-Tests réels Cloudflare / Android / navigateur : NON EFFECTUÉS
-Déploiement Cloudflare : NON EFFECTUÉ
-FAL_KEY et secrets : non lus, non modifiés, non exposés
+Delivery: integrated into MELOVA PROGRESSION 30 through index.html
+Interface: QUALITY CONTROL panel and shortcut included
+Coordination: used by AUTO CONFIG ENGINE and MELOVA ENGINE HUB
+Capabilities: read-only GET checks, module registry checks, local audio analysis, quality gate
+Automated tests: included in the package test suite
+Live Cloudflare, Android, and browser tests: NOT PERFORMED
+Production deployment: NOT PERFORMED
+FAL_KEY and secrets: NOT READ, MODIFIED, OR EXPOSED

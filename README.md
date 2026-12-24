@@ -1,35 +1,47 @@
-# MELOVA AUTO CONFIG API — V1
+# MELOVA PROGRESSION 30 — V955 Preproduction Package
 
-API autonome pour Cloudflare Pages Functions. Aucun compte OpenAI, aucune clé API et aucun service externe ne sont nécessaires.
+This package contains the MELOVA PROGRESSION 30 application, processor registry, AUTO CONFIG, QUALITY CONTROL, CONNECTION TEST, CLEAN fallback, and local separation module.
 
-## Routes
+## Deployment target
 
-- `GET /api/auto-config/health` — état dynamique de l'API, horodatage et identifiant de requête.
-- `GET /api/auto-config/routes` — inventaire des routes exposées.
-- `POST /api/auto-config/diagnose` — vérifie réellement les chemins locaux fournis et détecte notamment une réponse HTML renvoyée à la place d'un fichier JavaScript.
+This package is prepared for **Cloudflare Pages Direct Upload**, including the dashboard ZIP upload workflow.
 
-## Intégration
+- Keep `index.html`, `_worker.js`, `404.html`, and all `MELOVA_*` folders at the package root.
+- Upload the ZIP itself using the Pages dashboard Direct Upload workflow, or extract it and upload the complete root folder.
+- Do not upload only `index.html`.
+- `_worker.js` uses Cloudflare Pages Advanced Mode and handles the read-only `/api/*` endpoints before forwarding all other requests to `env.ASSETS.fetch(request)`.
+- The former `functions/` directory has been removed because dashboard drag-and-drop Direct Upload does not compile a Pages `functions/` directory.
+- No build command is required for this prebuilt static package.
 
-Copier le dossier `functions/` à la racine du projet MELOVA PROGRESSION 30, sans remplacer les fichiers existants. Cloudflare Pages détecte automatiquement les fonctions dans ce dossier.
+## API endpoints
 
-Tester ensuite :
+- `GET /api/health`
+- `GET /api/version`
+- `GET /api/engines/status`
+- `GET /api/autoconfig/diagnostics`
 
-```bash
-curl https://VOTRE-SITE.pages.dev/api/auto-config/health
-curl https://VOTRE-SITE.pages.dev/api/auto-config/routes
-curl -X POST https://VOTRE-SITE.pages.dev/api/auto-config/diagnose \
-  -H 'content-type: application/json' \
-  -d '{"targets":["/MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js"]}'
-```
+The API is read-only. It does not access secrets, change Cloudflare bindings, submit paid provider jobs, or authorize production deployment.
 
-Le diagnostic vérifie uniquement les chemins transmis : il ne prétend pas réparer automatiquement un fichier. La V1 n'effectue aucune écriture, aucun déploiement et aucune modification de secrets.
+## Local validation
 
-## Tests locaux du contrat API
-
-Nécessite Node.js 18 ou plus :
+Requirements: Node.js 18 or later.
 
 ```bash
 npm test
 ```
 
-Les tests locaux valident le contrat des routes et la validation des entrées. Le test HTTP réel doit être effectué après déploiement sur Cloudflare Pages.
+## Important operational limits
+
+- Local automated tests do not prove that the deployed Cloudflare project is serving the package correctly.
+- A successful API response proves API availability only. It does not prove browser module loading, audio initialization, fal.ai authentication, or real audio processing.
+- The central MELOVA ENGINE is intentionally not auto-started. Browsers generally require a user gesture to start Web Audio. Use the **Initialize Audio Engine** control in the application.
+- The local separation module does not include its ONNX model or runtime assets in this ZIP. It downloads the required assets during preparation.
+- RÉA remains an external, unverified service. No live Worker URL or provider job was tested in this package.
+- Production deployment remains unauthorized until Cloudflare, Android, desktop-browser, and real-audio checks pass.
+
+## Security
+
+- No API key, `FAL_KEY`, token, or Cloudflare secret is embedded in this package.
+- Diagnostic endpoints accept GET only.
+- Diagnostics do not upload audio or submit paid jobs.
+- No remote configuration is modified.

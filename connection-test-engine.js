@@ -20,7 +20,7 @@ export const PROCESSOR_TARGETS = Object.freeze([
 ]);
 
 const NOT_TESTED = "NOT_TESTED";
-const safeMessage = value => String(value ?? "").replace(/(FAL_KEY|API_KEY|TOKEN|SECRET)\s*[:=]\s*[^\s,;]+/gi, "$1=[MASQUÉ]").slice(0, 220);
+const safeMessage = value => String(value ?? "").replace(/(FAL_KEY|API_KEY|TOKEN|SECRET)\s*[:=]\s*[^\s,;]+/gi, "$1=[REDACTED]").slice(0, 220);
 
 async function getWithTimeout(fetchImpl, url, timeoutMs) {
   const controller = new AbortController();
@@ -41,7 +41,7 @@ async function getWithTimeout(fetchImpl, url, timeoutMs) {
 function normalizeHttpsBase(value) {
   const url = new URL(String(value || ""));
   if (url.protocol !== "https:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
-    throw new TypeError("L’URL du Worker doit utiliser HTTPS.");
+    throw new TypeError("The Worker URL must use HTTPS.");
   }
   url.pathname = url.pathname.replace(/\/+$/, "");
   url.search = "";
@@ -64,19 +64,19 @@ export async function testProcessorConnections(options = {}) {
   for (const target of PROCESSOR_TARGETS) {
     const declared = byId.get(target.id);
     if (!declared) {
-      results.push({ id: target.id, label: target.label, status: NOT_TESTED, message: "Processeur absent du registre fourni." });
+      results.push({ id: target.id, label: target.label, status: NOT_TESTED, message: "Processor is missing from the supplied registry." });
       continue;
     }
     if (declared.enabled === false || declared.available === false || declared.status === "planned") {
-      results.push({ id: target.id, label: target.label, status: NOT_TESTED, message: "Processeur déclaré indisponible ou planifié ; aucune sonde réelle disponible." });
+      results.push({ id: target.id, label: target.label, status: NOT_TESTED, message: "Processor is declared unavailable or planned; no live probe is available." });
       continue;
     }
     if (!target.asset) {
-      results.push({ id: target.id, label: target.label, status: NOT_TESTED, message: "Aucun point d’entrée ou endpoint de santé réel n’est fourni pour ce processeur." });
+      results.push({ id: target.id, label: target.label, status: NOT_TESTED, message: "No real entry point or health endpoint is provided for this processor." });
       continue;
     }
     if (typeof fetchImpl !== "function" || !baseUrl) {
-      results.push({ id: target.id, label: target.label, status: NOT_TESTED, message: "Environnement de vérification HTTP indisponible." });
+      results.push({ id: target.id, label: target.label, status: NOT_TESTED, message: "HTTP verification environment is unavailable." });
       continue;
     }
     try {
@@ -85,11 +85,11 @@ export async function testProcessorConnections(options = {}) {
       results.push({
         id: target.id, label: target.label,
         status: response.ok ? "PASS" : "BLOCKED",
-        message: response.ok ? "Fichier moteur servi par l’application." : `Fichier moteur inaccessible (HTTP ${response.status}).`,
+        message: response.ok ? "Engine asset is served by the application." : `Engine asset is inaccessible (HTTP ${response.status}).`,
         httpStatus: response.status
       });
     } catch (error) {
-      results.push({ id: target.id, label: target.label, status: "BLOCKED", message: safeMessage(error?.message || "Échec de connexion.") });
+      results.push({ id: target.id, label: target.label, status: "BLOCKED", message: safeMessage(error?.message || "Connection failed.") });
     }
   }
 
@@ -121,7 +121,7 @@ export async function testWorkerConnections(options = {}) {
   } catch (error) {
     return {
       status: NOT_TESTED,
-      message: options.workerUrl ? safeMessage(error.message) : "URL du Worker non fournie ; vérification distante non exécutée.",
+      message: options.workerUrl ? safeMessage(error.message) : "Worker URL not provided; remote verification was not run.",
       routes: [],
       secretsExposed: false
     };
@@ -134,11 +134,11 @@ export async function testWorkerConnections(options = {}) {
       routes.push({
         path, status: response.ok ? "PASS" : "BLOCKED",
         httpStatus: response.status,
-        message: response.ok ? "Route GET accessible." :
-          response.status === 503 ? "Route accessible mais service/configuration indisponible (HTTP 503)." : `Route non validée (HTTP ${response.status}).`
+        message: response.ok ? "GET route is accessible." :
+          response.status === 503 ? "Route is reachable, but the service or configuration is unavailable (HTTP 503)." : `Route not validated (HTTP ${response.status}).`
       });
     } catch (error) {
-      routes.push({ path, status: "BLOCKED", message: safeMessage(error?.message || "Échec de connexion.") });
+      routes.push({ path, status: "BLOCKED", message: safeMessage(error?.message || "Connection failed.") });
     }
   }
   const passed = routes.filter(x => x.status === "PASS").length;
@@ -149,6 +149,6 @@ export async function testWorkerConnections(options = {}) {
     routes,
     summary: { total: routes.length, passed, blocked },
     secretsExposed: false,
-    note: "Un HTTP 200 sur /api/engines/status ne prouve pas la validité de l’authentification fal.ai."
+    note: "HTTP 200 from /api/engines/status does not prove that fal.ai authentication is valid."
   };
 }
