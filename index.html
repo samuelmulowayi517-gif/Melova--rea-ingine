@@ -5931,13 +5931,15 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
     } finally { button.disabled = false; }
   });
 
-  bind("hubRunAutoConfig", "autoConfigBound", async event => {
-    const button = event.currentTarget, state = $("hubAutoConfigState"), reportNode = $("hubAutoConfigReport");
-    button.disabled = true;
+  const runAutoConfigNow = async () => {
+    const button = $("hubRunAutoConfig"), state = $("hubAutoConfigState"), reportNode = $("hubAutoConfigReport");
+    if (button) button.disabled = true;
     if (state) state.textContent = "AUTO CONFIG — diagnostic en cours…";
     if (reportNode) reportNode.textContent = "Chargement du moteur AUTO CONFIG…";
     try {
-      const engine = await loadEngine("/MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js");
+      const enginePath = "/MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js";
+      const engine = await loadEngine(enginePath);
+      if (typeof engine.runAutoConfig !== "function") throw new Error("Le fichier est chargé, mais runAutoConfig est absent de ses exports.");
       const report = await engine.runAutoConfig({baseUrl:location.origin, documentRef:document, windowRef:window, timeoutMs:6000});
       const recommendations = [];
       const failed = (report.checks||[]).filter(x=>x.status==="FAIL");
@@ -5958,27 +5960,28 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
       if (reportNode) reportNode.textContent = lines.join("\n");
       window.MELOVA_AUTO_CONFIG_LAST_REPORT = report;
     } catch (error) {
-      if (state) state.textContent = "DIAGNOSTIC EN ÉCHEC — voir la cause détaillée";
-      if (reportNode) reportNode.textContent = "AUTO CONFIG : échec de chargement ou d’exécution : " + safeError(error) +
-        "\nVérifier le déploiement du fichier moteur et l'accès aux modules JavaScript.";
-    } finally { button.disabled = false; }
-  });
+      const detail = "AUTO CONFIG : " + safeError(error);
+      if (state) state.textContent = "ÉCHEC DE CHARGEMENT — cause affichée ci-dessous";
+      if (reportNode) reportNode.textContent = detail + "\nChemin attendu : /MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js\nVérifier que le ZIP complet a été publié depuis sa racine.";
+      window.MELOVA_AUTO_CONFIG_LAST_ERROR = detail;
+    } finally { if (button) button.disabled = false; }
+  };
+  bind("hubRunAutoConfig", "autoConfigBound", runAutoConfigNow);
 
-  // Démarrage automatique : lance le diagnostic une fois à chaque chargement de la page.
-  // Le bouton reste disponible pour relancer manuellement un contrôle.
+  // Démarrage automatique direct : aucun clic synthétique requis.
+  // Attend le DOM complet, puis exécute exactement le même contrôleur que le bouton.
+  let autoConfigStarted = false;
   const autoStartAutoConfig = () => {
-    const button = $("hubRunAutoConfig");
+    if (autoConfigStarted || !$("hubRunAutoConfig")) return;
+    autoConfigStarted = true;
     const state = $("hubAutoConfigState");
-    if (!button || button.dataset.autoStartAttempted === "true") return;
-    button.dataset.autoStartAttempted = "true";
-    if (state) state.textContent = "Démarrage automatique du diagnostic…";
-    // Le clic réutilise le même gestionnaire testé que le lancement manuel.
-    button.click();
+    if (state) state.textContent = "Démarrage automatique — contrôle en cours…";
+    runAutoConfigNow();
   };
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", autoStartAutoConfig, { once: true });
   } else {
-    queueMicrotask(autoStartAutoConfig);
+    setTimeout(autoStartAutoConfig, 0);
   }
 
   window.addEventListener("error", event => {

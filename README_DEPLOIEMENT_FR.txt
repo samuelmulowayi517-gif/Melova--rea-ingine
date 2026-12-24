@@ -79,3 +79,14 @@ IMPORTANT AU DÉPLOIEMENT
   n'est modifié(e) ou lancé(e).
 - Déploiement : publier le contenu complet du ZIP à la racine Cloudflare Pages,
   avec index.html, 404.html et tous les dossiers MELOVA_*.
+
+
+CORRECTIF V4.5 — AUTOSTART ROBUSTE
+- AUTO CONFIG n'importe plus QUALITY CONTROL comme dépendance d'exécution :
+  son contrôle GET en lecture seule est embarqué dans le moteur AUTO CONFIG.
+- Le démarrage automatique appelle directement la fonction de diagnostic ;
+  il ne dépend plus d'un clic synthétique sur le bouton.
+- Le bouton manuel réutilise la même fonction de diagnostic.
+- En cas d'échec de chargement, la cause technique et le chemin exact sont affichés.
+- Les contrôles restent GET uniquement ; aucun secret, aucun traitement audio,
+  aucun job payant et aucune mutation Cloudflare ne sont exécutés.

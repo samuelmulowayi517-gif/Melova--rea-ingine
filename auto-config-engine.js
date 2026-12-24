@@ -3,9 +3,70 @@
  * Read-only preproduction discovery, dependency validation and safe planning. Never reads secrets,
  * writes Worker bindings, changes routes, or submits provider jobs.
  */
-import { runQualityControl, checkModuleRegistry, evaluateQualityGate } from "../../../MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js";
+export const AUTO_CONFIG_ENGINE_VERSION = "1.4.0";
 
-export const AUTO_CONFIG_ENGINE_VERSION = "1.3.0";
+
+// AUTO CONFIG is self-contained: it must not fail merely because a secondary
+// QUALITY CONTROL module is absent or has a bad public path.
+function checkModuleRegistry(modules = []) {
+  const checks = [], seen = new Set();
+  if (!Array.isArray(modules)) return [{ id:"module-registry", status:"FAIL", message:"Le registre des modules doit être une liste." }];
+  for (const module of modules) {
+    const id = typeof module?.id === "string" ? module.id.trim() : "";
+    if (!id) { checks.push({id:"module-id",status:"FAIL",message:"Un module ne possède pas d'identifiant."}); continue; }
+    if (seen.has(id)) { checks.push({id:`module:${id}`,status:"FAIL",message:"Identifiant de module dupliqué."}); continue; }
+    seen.add(id);
+    if (module.enabled === false) checks.push({id:`module:${id}`,status:"WARN",message:"Module désactivé."});
+    else if (module.required === true && module.available === false) checks.push({id:`module:${id}`,status:"FAIL",message:"Module requis indisponible."});
+    else if (module.available === false) checks.push({id:`module:${id}`,status:"WARN",message:"Module facultatif indisponible."});
+    else checks.push({id:`module:${id}`,status:"PASS",message:"Déclaration du module cohérente."});
+  }
+  if (!checks.length) checks.push({id:"module-registry",status:"WARN",message:"Aucun module n'a été fourni au contrôle."});
+  return checks;
+}
+function evaluateQualityGate(checks = []) {
+  const list = Array.isArray(checks) ? checks : [];
+  const failed = list.filter(x => x?.status === "FAIL"), warnings = list.filter(x => x?.status === "WARN");
+  return { status:failed.length?"FAIL":warnings.length?"WARN":"PASS", releaseAllowed:failed.length===0,
+    failed:failed.length,warnings:warnings.length,passed:list.filter(x=>x?.status==="PASS").length,total:list.length };
+}
+async function runQualityControl(options = {}) {
+  const checks = [];
+  let base;
+  try {
+    const u = new URL(options.baseUrl);
+    if (u.protocol !== "https:" && !["localhost","127.0.0.1"].includes(u.hostname)) throw new Error();
+    u.hash=""; u.search=""; base=u.toString().replace(/\/$/,"");
+  } catch { checks.push({id:"base-url",status:"FAIL",message:"Adresse de diagnostic HTTPS invalide."}); }
+  const fetcher = options.fetchImpl || globalThis.fetch;
+  if (base && typeof fetcher !== "function") checks.push({id:"fetch-api",status:"FAIL",message:"API fetch indisponible."});
+  if (base && typeof fetcher === "function") {
+    for (const endpoint of (Array.isArray(options.endpoints)?options.endpoints:[
+      {id:"app-version",path:"/api/version",critical:true,expectJson:true},
+      {id:"engine-readiness",path:"/api/engines/status",critical:false,expectJson:true},
+      {id:"autoconfig-diagnostics",path:"/api/autoconfig/diagnostics",critical:false,expectJson:true}
+    ])) {
+      const id=typeof endpoint?.id==="string"?endpoint.id:"endpoint-unknown";
+      if (typeof endpoint?.path!=="string" || !endpoint.path.startsWith("/")) {
+        checks.push({id:`route:${id}`,status:"FAIL",message:"Déclaration de route invalide."}); continue;
+      }
+      try {
+        const response=await fetcher(`${base}${endpoint.path}`,{method:"GET",headers:{accept:"application/json"},cache:"no-store",redirect:"error"});
+        if(response.ok) checks.push({id:`route:${id}`,status:"PASS",message:`Route disponible (${response.status}).`,details:{httpStatus:response.status}});
+        else {
+          const protectedOptional=[401,403,503].includes(response.status)&&endpoint.critical!==true;
+          checks.push({id:`route:${id}`,status:protectedOptional?"WARN":endpoint.critical===true?"FAIL":"WARN",
+            message:protectedOptional?`Route protégée ou dépendance non configurée (${response.status}).`:`Route indisponible (${response.status}).`,details:{httpStatus:response.status}});
+        }
+      } catch {
+        checks.push({id:`route:${id}`,status:endpoint.critical===true?"FAIL":"WARN",message:"Connexion impossible ou réponse invalide."});
+      }
+    }
+  }
+  if (Array.isArray(options.modules)) checks.push(...checkModuleRegistry(options.modules));
+  const gate=evaluateQualityGate(checks);
+  return {engine:"MELOVA QUALITY CONTROL ENGINE",version:"embedded-readonly",startedAt:new Date().toISOString(),completedAt:new Date().toISOString(),...gate,checks};
+}
 
 const MODULES = Object.freeze([
   { id: "auto-config", label: "AUTO CONFIG ENGINE", required: true, elementIds: ["hubRunAutoConfig"], assetPaths: ["/MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js"] },
