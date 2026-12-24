@@ -79,20 +79,6 @@ audio{width:100%;margin-top:8px;height:40px}.compare{display:grid;grid-template-
 #melovaServicesCard{scroll-margin-top:18px}
 @media(max-width:560px){.melova-services-entry{align-items:stretch;flex-direction:column;padding:14px}.melova-services-entry-button{width:100%;min-height:46px}.melova-services-entry strong{font-size:16px}}
 
-/* Raccourci permanent MELOVA AUTO CONFIG ENGINE */
-#melovaAutoConfigFloatingButton{
-  position:fixed;right:14px;bottom:calc(192px + env(safe-area-inset-bottom));
-  z-index:100001;display:flex;align-items:center;gap:8px;
-  padding:12px 15px;border-radius:999px;border:1px solid #d7ad53;
-  background:#302513;color:#f3d78a;font-weight:850;
-  box-shadow:0 6px 22px rgba(0,0,0,.5);cursor:pointer;
-  max-width:calc(100vw - 28px)
-}
-#melovaAutoConfigFloatingButton:focus-visible{outline:3px solid #f3d78a;outline-offset:3px}
-@media(max-width:560px){
-  #melovaAutoConfigFloatingButton{padding:10px 12px;font-size:12px;bottom:calc(192px + env(safe-area-inset-bottom))}
-}
-
 </style>
 </head>
 <body><main class="app">
@@ -108,7 +94,7 @@ audio{width:100%;margin-top:8px;height:40px}.compare{display:grid;grid-template-
 <section class="card" id="autoControlCenter"><h2>✨ Arrangement automatique — centre de commande MELOVA</h2>
 <p>Toutes les fonctions du projet sont réunies ici : importation, tempo, instruments, Studio Pro, harmonies, mixage, comparaison, sauvegarde et export. Le bouton automatique prépare un plan de travail commun et coordonne les réglages déjà disponibles.</p>
 <div class="card" id="melovaShortcutList" style="margin:12px 0;border:1px solid var(--gold);padding:12px">
-<h3>📌 Liste des raccourcis MELOVA</h3><button class="tile" type="button" onclick="document.getElementById('melovaAutoConfigCard').scrollIntoView({behavior:'smooth',block:'start'})"><span class="icon">⚙️</span><strong>MELOVA AUTO CONFIG ENGINE</strong><p>Détecter les modules, vérifier les connexions et lancer le diagnostic de configuration</p></button><button class="tile" type="button" onclick="document.getElementById('melovaQualityControlCard').scrollIntoView({behavior:'smooth',block:'start'})"><span class="icon">🛡️</span><strong>MELOVA QUALITY CONTROL</strong><p>Diagnostiquer les routes et analyser les fichiers audio localement</p></button>
+<h3>📌 Liste des raccourcis MELOVA</h3><button class="tile" type="button" onclick="document.getElementById('melovaAutoConfigCard').scrollIntoView({behavior:'smooth',block:'start'})"><span class="icon">⚙️</span><strong>MELOVA AUTO CONFIG ENGINE</strong><p>Détecter les modules, vérifier les connexions et lancer le diagnostic de configuration</p></button><button class="tile" type="button" onclick="document.getElementById('cleanVoiceCard').scrollIntoView({behavior:'smooth',block:'start'})"><span class="icon">✨</span><strong>MELOVA CLEAN</strong><p>Ouvrir le nettoyage de la voix et du son — accès fixe dans cette liste</p></button><button class="tile" type="button" onclick="document.getElementById('melovaQualityControlCard').scrollIntoView({behavior:'smooth',block:'start'})"><span class="icon">🛡️</span><strong>MELOVA QUALITY CONTROL</strong><p>Diagnostiquer les routes et analyser les fichiers audio localement</p></button>
 <p class="hint">Accès direct aux trois espaces, depuis le centre de commande.</p>
 <div class="grid">
 <button class="tile" onclick="document.getElementById('melovaIntelligenceCard').scrollIntoView({behavior:'smooth',block:'start'})" type="button"><span class="icon">🧠</span><strong>MELOVA IA</strong><p>Ouvrir l'espace intelligent</p></button>
@@ -1854,6 +1840,18 @@ Amina retrouve son frère devant la maison." style="width:100%;box-sizing:border
   <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
    <button class="btn primary" id="hubRunAutoConfig" type="button">⚙️ Lancer l’auto-diagnostic</button>
    <span class="pill" id="hubAutoConfigState">En attente</span>
+  </div>
+  <div class="filebox" style="margin-top:10px">
+   <strong>🧭 Recommandations MELOVA AUTO CONFIG</strong>
+   <ul class="hint" style="padding-left:20px;margin-bottom:6px">
+    <li>Détecter les modules absents, dépendances incompatibles et paramètres incomplets.</li>
+    <li>Initialiser automatiquement uniquement les composants locaux sûrs ; préserver les configurations fonctionnelles.</li>
+    <li>Vérifier les fichiers moteurs, routes API, connexions et entrées/sorties avec des tests réels en lecture seule.</li>
+    <li>Proposer les corrections prioritaires et les technologies manquantes, sans les installer ni modifier le serveur sans autorisation.</li>
+    <li>Conserver un historique des contrôles, afficher les preuves et permettre un retour arrière pour toute correction autorisée.</li>
+    <li>Protéger FAL_KEY, tokens et secrets Cloudflare ; demander une validation humaine pour toute action sensible.</li>
+   </ul>
+   <p class="hint"><strong>Cycle :</strong> Détecter → Analyser → Recommander → Configurer → Tester → Valider.</p>
   </div>
   <div class="status" id="hubAutoConfigReport" role="status" aria-live="polite">Le diagnostic vérifiera les interfaces, les fichiers moteurs, les routes GET de diagnostic et les prérequis navigateur. Il ne vérifie ni FAL_KEY, ni l’authentification fal.ai, ni les routes de traitement audio.</div>
  </div>
@@ -5703,18 +5701,7 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
 </script>
 
 
-<style>
-#melovaCleanQuickAccess{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9998;border:1px solid #e4bd62;border-radius:999px;background:#17140e;color:#ffe4a0;padding:12px 16px;font-weight:800;box-shadow:0 5px 22px #0009;cursor:pointer;font-size:13px}
-#melovaCleanQuickAccess:focus-visible{outline:3px solid #fff;outline-offset:3px}
-@media(max-width:520px){#melovaCleanQuickAccess{right:10px;bottom:calc(10px + env(safe-area-inset-bottom));padding:11px 13px;font-size:12px}}
-</style>
-<button id="melovaCleanQuickAccess" type="button" aria-label="Accéder directement au nettoyage de la voix et du son">✨ MELOVA CLEAN</button>
-<script>
-(()=>{const b=document.getElementById('melovaCleanQuickAccess');b?.addEventListener('click',()=>{
- const section=document.getElementById('cleanVoiceCard');
- if(section){section.scrollIntoView({behavior:'smooth',block:'start'});section.setAttribute('tabindex','-1');setTimeout(()=>section.focus({preventScroll:true}),350);}
-});})();
-</script>
+
 
 
 <script>
@@ -5968,6 +5955,18 @@ import { runAutoConfig } from "./MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-confi
   const button = byId("hubRunAutoConfig");
   const state = byId("hubAutoConfigState");
   const reportNode = byId("hubAutoConfigReport");
+  function buildAutoConfigRecommendations(report) {
+    const recommendations = [];
+    const failed = (report.checks || []).filter(item => item.status === "FAIL");
+    const warnings = (report.checks || []).filter(item => item.status === "WARN");
+    if (failed.length) recommendations.push("Traiter d'abord les contrôles bloquants : " + failed.slice(0, 5).map(item => item.id).join(", ") + ".");
+    if (warnings.length) recommendations.push("Examiner les avertissements et confirmer les interventions humaines nécessaires.");
+    if ((report.interventions || []).length) recommendations.push("Compléter les paramètres protégés et interventions signalées dans Cloudflare/Worker, sans exposer les secrets.");
+    recommendations.push("Relancer les tests après chaque correction et conserver le rapport avant/après.");
+    recommendations.push("Ne pas autoriser la production tant que les moteurs critiques et leurs tests fonctionnels ne sont pas validés.");
+    return recommendations.map(item => "• " + item);
+  }
+
   if (!button || button.dataset.autoConfigBound === "true") return;
   button.dataset.autoConfigBound = "true";
   button.addEventListener("click", async () => {
@@ -5989,6 +5988,10 @@ import { runAutoConfig } from "./MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-confi
         "INTERVENTIONS HUMAINES",
         ...(report.interventions.length ? report.interventions : ["Aucune intervention navigateur signalée."]),
         "",
+        "",
+        "RECOMMANDATIONS PRIORITAIRES",
+        ...buildAutoConfigRecommendations(report),
+        "",
         "SÉCURITÉ : FAL_KEY, secrets Cloudflare et tokens ne sont jamais lus. Aucun paramètre serveur n'est modifié. Aucun job payant ni déploiement n'est lancé."
       ];
       if (state) state.textContent = report.status === "PASS" ? "Diagnostic PASS · configuration contrôlée" : report.status === "WARN" ? "Diagnostic WARN · intervention conseillée" : "Diagnostic FAIL · publication bloquée";
@@ -6006,32 +6009,6 @@ import { runAutoConfig } from "./MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-confi
 </script>
 
 
-<button id="melovaAutoConfigFloatingButton" type="button"
-  aria-label="Activer MELOVA AUTO CONFIG ENGINE"
-  title="Activer MELOVA AUTO CONFIG ENGINE">
-  ⚙️ AUTO CONFIG
-</button>
-<script>
-(() => {
-  const shortcut = document.getElementById("melovaAutoConfigFloatingButton");
-  if (!shortcut || shortcut.dataset.bound === "true") return;
-  shortcut.dataset.bound = "true";
-  shortcut.addEventListener("click", () => {
-    const panel = document.getElementById("melovaAutoConfigCard");
-    const runButton = document.getElementById("hubRunAutoConfig");
-    if (panel) {
-      panel.scrollIntoView({ behavior: "smooth", block: "start" });
-      panel.setAttribute("tabindex", "-1");
-      panel.focus({ preventScroll: true });
-    }
-    if (runButton && !runButton.disabled) {
-      window.setTimeout(() => runButton.click(), 180);
-    } else if (runButton && runButton.disabled) {
-      const state = document.getElementById("hubAutoConfigState");
-      if (state) state.textContent = "Diagnostic déjà en cours…";
-    }
-  });
-})();
-</script>
+
 
 </body></html>
