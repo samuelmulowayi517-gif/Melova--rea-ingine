@@ -67,11 +67,15 @@ IMPORTANT AU DÉPLOIEMENT
   corriger le répertoire de sortie / la méthode de déploiement avant de retester.
 - Si le code JavaScript s'affiche, relancer AUTO CONFIG depuis l'application.
 
-
-MISE À JOUR AUTO CONFIG — V4.4
-- MELOVA AUTO CONFIG se lance automatiquement à l'ouverture de la page.
-- Le bouton reste disponible pour relancer manuellement le diagnostic.
-- Le chargeur vérifie le chemin absolu puis un chemin relatif avant de déclarer le moteur introuvable.
-- Les rapports de contrôle sont conservés localement dans le navigateur (20 derniers maximum).
-- Aucun secret, FAL_KEY ou jeton administrateur n'est lu ou sauvegardé par cet historique.
-- Les tests sont en lecture seule ; aucun déploiement, changement Cloudflare ou job payant n'est déclenché.
+\nCORRECTIF V4.4 — DÉMARRAGE AUTOMATIQUE AUTO CONFIG
+- Au chargement de MELOVA Progression 30, le contrôleur déclenche une fois le même
+  diagnostic que le bouton manuel, sans intervention de l'utilisateur.
+- Le bouton reste disponible pour relancer un diagnostic à la demande.
+- Le statut passe de « Démarrage automatique… » à un résultat PASS/WARN/FAIL,
+  ou affiche explicitement la cause si le moteur ne se charge pas.
+- Le démarrage automatique ne signifie pas réparation automatique du serveur :
+  il conserve les contrôles en lecture seule. Aucune clé, aucun secret, aucune
+  variable Cloudflare, route Worker, opération fal.ai ou publication production
+  n'est modifié(e) ou lancé(e).
+- Déploiement : publier le contenu complet du ZIP à la racine Cloudflare Pages,
+  avec index.html, 404.html et tous les dossiers MELOVA_*.

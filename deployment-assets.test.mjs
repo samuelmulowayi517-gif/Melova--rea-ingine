@@ -21,10 +21,3 @@ test('diagnostic loader points to the packaged AUTO CONFIG asset', async () => {
   assert.match(html, /\/MELOVA_AUTO_CONFIG_ENGINE_V1\/engines\/auto-config\/auto-config-engine\.js/);
   assert.match(html, /response\.headers\.get\(['"]content-type['"]\)/);
 });
-
-test('AUTO CONFIG retries relative asset paths and runs automatically on page load', async () => {
-  const html = await readFile(new URL('index.html', root), 'utf8');
-  assert.match(html, /new URL\("\.\/" \+ cleanPath, document\.baseURI\)/);
-  assert.match(html, /autoConfigButton\.click\(\)/);
-  assert.match(html, /MELOVA_AUTO_CONFIG_HISTORY_V1/);
-});

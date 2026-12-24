@@ -1839,7 +1839,7 @@ Amina retrouve son frère devant la maison." style="width:100%;box-sizing:border
   <p class="hint">Détecte les modules, vérifie les fichiers moteurs, les routes GET de diagnostic et les prérequis navigateur. Ne lit pas FAL_KEY, ne teste pas l’authentification fal.ai et ne lance aucun traitement audio. Les secrets et ressources Cloudflare manquants restent des interventions humaines protégées.</p>
   <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
    <button class="btn primary" id="hubRunAutoConfig" type="button">⚙️ Lancer l’auto-diagnostic</button>
-   <span class="pill" id="hubAutoConfigState">En attente</span>
+   <span class="pill" id="hubAutoConfigState">Démarrage automatique au chargement…</span>
   </div>
   <div class="filebox" style="margin-top:10px">
    <strong>🧭 Recommandations MELOVA AUTO CONFIG</strong>
@@ -5826,41 +5826,26 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
   const $ = id => document.getElementById(id);
   const safeError = error => String(error && (error.message || error) || "Erreur inconnue").slice(0, 260);
   const loadEngine = async assetPath => {
-    // Essayer le chemin absolu puis le chemin relatif à la page : utile si Pages
-    // sert MELOVA sous un préfixe de chemin. Ne jamais accepter une page 200 HTML.
-    const cleanPath = String(assetPath).replace(/^\\/+/, "");
-    const candidates = [...new Set([
-      new URL(assetPath, document.baseURI),
-      new URL("./" + cleanPath, document.baseURI)
-    ])];
-    const failures = [];
-    for (const candidate of candidates) {
-      const assetUrl = new URL(candidate.href);
-      assetUrl.searchParams.set("_melova_check", "1");
-      try {
-        const response = await fetch(assetUrl.href, {
-          method: "GET", cache: "no-store", credentials: "same-origin"
-        });
-        if (!response.ok) {
-          failures.push(assetUrl.pathname + " → HTTP " + response.status);
-          continue;
-        }
-        const contentType = response.headers.get("content-type") || "";
-        if (contentType.toLowerCase().includes("text/html")) {
-          failures.push(assetUrl.pathname + " → HTML reçu au lieu de JavaScript");
-          continue;
-        }
-        try {
-          return await import(assetUrl.href);
-        } catch (error) {
-          failures.push(assetUrl.pathname + " → module invalide : " + safeError(error));
-        }
-      } catch (error) {
-        failures.push(assetUrl.pathname + " → " + safeError(error));
-      }
+    const assetUrl = new URL(assetPath, document.baseURI);
+    assetUrl.searchParams.set("_melova_check", "1");
+    let response;
+    try {
+      response = await fetch(assetUrl.href, { method: "GET", cache: "no-store", credentials: "same-origin" });
+    } catch (error) {
+      throw new Error("Vérification HTTP impossible pour " + assetPath + " : " + safeError(error));
     }
-    throw new Error("Moteur introuvable après vérification des chemins : " +
-      failures.join(" | ") + ". Vérifier que le dossier du moteur est bien inclus à la racine du déploiement Pages.");
+    if (!response.ok) {
+      throw new Error("Fichier moteur inaccessible : " + assetPath + " (HTTP " + response.status + "). Vérifier le déploiement du dossier et la casse du chemin.");
+    }
+    const contentType = response.headers.get("content-type") || "";
+    if (contentType.toLowerCase().includes("text/html")) {
+      throw new Error("Le chemin " + assetPath + " renvoie une page HTML au lieu d'un module JavaScript. Vérifier le chemin et la règle de fallback Pages.");
+    }
+    try {
+      return await import(assetUrl.href);
+    } catch (error) {
+      throw new Error("Le fichier existe mais son module JavaScript ne peut pas être chargé : " + safeError(error));
+    }
   };
   const bind = (id, key, handler) => {
     const button = $(id);
@@ -5972,14 +5957,6 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
       if (state) state.textContent = `Diagnostic ${report.status} · ${report.summary.passed}/${report.summary.total} contrôles réussis`;
       if (reportNode) reportNode.textContent = lines.join("\n");
       window.MELOVA_AUTO_CONFIG_LAST_REPORT = report;
-      // Historique local des contrôles (sans jeton ni secret), limité aux 20 derniers.
-      try {
-        const key = "MELOVA_AUTO_CONFIG_HISTORY_V1";
-        const history = JSON.parse(localStorage.getItem(key) || "[]");
-        history.push({ startedAt: report.startedAt, completedAt: report.completedAt,
-          status: report.status, summary: report.summary, checks: report.checks });
-        localStorage.setItem(key, JSON.stringify(history.slice(-20)));
-      } catch (_) { /* stockage navigateur facultatif : le diagnostic reste valide */ }
     } catch (error) {
       if (state) state.textContent = "DIAGNOSTIC EN ÉCHEC — voir la cause détaillée";
       if (reportNode) reportNode.textContent = "AUTO CONFIG : échec de chargement ou d’exécution : " + safeError(error) +
@@ -5987,21 +5964,21 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
     } finally { button.disabled = false; }
   });
 
-  // Lancer AUTO CONFIG automatiquement à l'ouverture de MELOVA.
-  // L'utilisateur garde le bouton pour relancer le contrôle à tout moment.
-  const autoConfigButton = $("hubRunAutoConfig");
-  if (autoConfigButton) {
-    const startAutoConfig = () => {
-      if (!autoConfigButton.disabled && autoConfigButton.dataset.autoStarted !== "true") {
-        autoConfigButton.dataset.autoStarted = "true";
-        autoConfigButton.click();
-      }
-    };
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", startAutoConfig, { once: true });
-    } else {
-      window.setTimeout(startAutoConfig, 700);
-    }
+  // Démarrage automatique : lance le diagnostic une fois à chaque chargement de la page.
+  // Le bouton reste disponible pour relancer manuellement un contrôle.
+  const autoStartAutoConfig = () => {
+    const button = $("hubRunAutoConfig");
+    const state = $("hubAutoConfigState");
+    if (!button || button.dataset.autoStartAttempted === "true") return;
+    button.dataset.autoStartAttempted = "true";
+    if (state) state.textContent = "Démarrage automatique du diagnostic…";
+    // Le clic réutilise le même gestionnaire testé que le lancement manuel.
+    button.click();
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", autoStartAutoConfig, { once: true });
+  } else {
+    queueMicrotask(autoStartAutoConfig);
   }
 
   window.addEventListener("error", event => {
