@@ -45,3 +45,24 @@ CORRECTIF DIAGNOSTICS — V4.2
 - Distinction entre échec réseau, fichier inaccessible et erreur d'import JavaScript.
 - Aucun changement aux secrets, aux routes Worker ou aux traitements audio.
 Validation locale : 31 tests automatisés réussis ; syntaxe du contrôleur vérifiée.
+
+CORRECTIF DÉPLOIEMENT — V4.3
+- Ajout de 404.html à la racine. Cloudflare Pages ne doit plus transformer une
+  ressource statique manquante en réponse index.html (fallback SPA).
+- Si un moteur manque réellement au répertoire publié, le navigateur recevra
+  désormais une vraie réponse 404, au lieu d'une page HTML trompeuse.
+- Les fichiers moteurs sont conservés à leurs chemins publics exacts dans le ZIP.
+- Test automatisé supplémentaire : vérifie la présence des fichiers moteurs et
+  la correspondance entre le chemin demandé par AUTO CONFIG et le fichier livré.
+
+IMPORTANT AU DÉPLOIEMENT
+- Extraire le ZIP et publier le CONTENU de son dossier racine, pas le fichier ZIP
+  comme un unique document et pas uniquement index.html.
+- Le répertoire de sortie Cloudflare Pages doit être la racine contenant ensemble
+  index.html, 404.html et les dossiers MELOVA_*.
+- Après publication, ouvrir directement le chemin du moteur AUTO CONFIG :
+  /MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js
+  Le résultat attendu est le code JavaScript, jamais la page d'accueil.
+- Si 404 s'affiche, le fichier n'a pas été inclus dans le répertoire publié :
+  corriger le répertoire de sortie / la méthode de déploiement avant de retester.
+- Si le code JavaScript s'affiche, relancer AUTO CONFIG depuis l'application.
