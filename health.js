@@ -1,1 +1,20 @@
-export async function onRequest({env}) { const configured=!!(env.REA_PROVIDER_URL&&env.REA_PROVIDER_API_KEY); return Response.json({ok:true,service:'MELOVA REA V08 Integral',version:'08.0.0',providerConfigured:configured,capabilities:['script','characters','locations','storyboard','scene-video','animation-2d-3d','voice','lip-sync','dubbing','subtitles','music','effects','assembly','render','quality'],message:configured?'Passerelle configurée; tester les routes et les modèles.':'Passerelle active; fournisseur IA non configuré.'},{headers:{'Cache-Control':'no-store'}}); }
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data, null, 2), {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+  });
+}
+
+export async function onRequestGet({ request }) {
+  const url = new URL(request.url);
+  return json({
+    ok: true,
+    service: 'MELOVA AUTO CONFIG API',
+    module: 'health',
+    status: 'operational',
+    timestamp: new Date().toISOString(),
+    requestId: crypto.randomUUID(),
+    origin: url.origin,
+    dependencies: { openai: 'not_required', externalApi: 'not_required' }
+  });
+}
