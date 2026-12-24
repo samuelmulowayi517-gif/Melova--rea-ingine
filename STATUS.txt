@@ -1,9 +1,8 @@
 MELOVA QUALITY CONTROL ENGINE V1.0.0
-Delivery: integrated into MELOVA PROGRESSION 30 through index.html
+Delivery: integrated into MELOVA PROGRESSION 30 V957
 Interface: QUALITY CONTROL panel and shortcut included
 Coordination: used by AUTO CONFIG ENGINE and MELOVA ENGINE HUB
 Capabilities: read-only GET checks, module registry checks, local audio analysis, quality gate
-Automated tests: included in the package test suite
-Live Cloudflare, Android, and browser tests: NOT PERFORMED
+Audio certification: synthetic DSP path checks are included; real voice-cleaning, separation, device playback, and output listening remain separate acceptance tests
 Production deployment: NOT PERFORMED
 FAL_KEY and secrets: NOT READ, MODIFIED, OR EXPOSED

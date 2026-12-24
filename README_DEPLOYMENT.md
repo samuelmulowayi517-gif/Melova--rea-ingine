@@ -4,7 +4,7 @@
 
 1. Open the existing `melova-progression-30` Pages project.
 2. Create a new deployment using **Direct Upload**.
-3. Upload `MELOVA_PROGRESSION30_V956_REA_AUTOCONFIG.zip` as a ZIP asset bundle.
+3. Upload `MELOVA_PROGRESSION30_V957_REA_AUTOCONFIG.zip` as a ZIP asset bundle.
 4. Confirm that the archive contents are deployed from their root. `index.html`, `_worker.js`, `404.html`, and the `MELOVA_*` folders must be at the root.
 5. Deploy, then open the site.
 

@@ -5,7 +5,7 @@ import { detectRuntime, runAutoConfig, validateProcessorRegistry, AUTO_CONFIG_EN
 function fakeDocument(ids) { return { getElementById: id => ids.includes(id) ? ({ id }) : null }; }
 
 test("AUTO CONFIG exposes a versioned engine", () => {
-  assert.equal(AUTO_CONFIG_ENGINE_VERSION, "1.4.0");
+  assert.equal(AUTO_CONFIG_ENGINE_VERSION, "1.6.0");
 });
 
 test("runtime discovery detects present and missing interfaces", () => {
@@ -183,4 +183,37 @@ test("AUTO CONFIG explicitly marks the RÉA Worker as not tested when its URL is
     fetchImpl
   });
   assert.ok(report.checks.some(check => check.id === "rea-worker:url" && check.status === "WARN"));
+});
+
+
+test("AUTO CONFIG includes treatment execution results and keeps real-media-only functions pending", async () => {
+  const fetchImpl = async () => ({ ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ ok: true }) });
+  const win = {
+    isSecureContext: true, fetch: fetchImpl, AudioContext: function () {},
+    MELOVA_ENGINE: {
+      state: "ready", context: { state: "running" },
+      runAudioSelfTest: async () => ({ status: "PASS", checks: [{ id: "offline", status: "PASS", message: "render ok" }] }),
+      runTreatmentCertification: async () => ({
+        status: "WARN", message: "2 synthetic checks passed; 2 real-media tests pending.",
+        treatments: [
+          { id: "speed", status: "PASS", message: "speed path passed" },
+          { id: "mastering", status: "PASS", message: "mastering path passed" },
+          { id: "clean", status: "PENDING_REAL_MEDIA", message: "real voice sample required" },
+          { id: "separation", status: "PENDING_MODEL_AND_REAL_MEDIA", message: "model and real audio required" }
+        ]
+      })
+    },
+    MelovaInstrumentLibrary: { list: async () => [] }
+  };
+  const report = await runAutoConfig({
+    baseUrl: "https://melova.test",
+    documentRef: fakeDocument(["hubRunAutoConfig", "melovaQcRun", "engineSpeed", "originalFile", "cleanAudioFile", "separationFile", "masterInputFile"]),
+    windowRef: win, fetchImpl
+  });
+  assert.equal(report.checks.find(c => c.id === "audio-treatment-suite").status, "WARN");
+  assert.equal(report.checks.find(c => c.id === "audio-treatment:speed").status, "PASS");
+  assert.equal(report.checks.find(c => c.id === "audio-treatment:clean").status, "WARN");
+  assert.equal(report.checks.find(c => c.id === "audio-treatment:clean").details.status, "PENDING_REAL_MEDIA");
+  assert.equal(report.checks.find(c => c.id === "audio-treatment:separation").status, "WARN");
+  assert.equal(report.checks.find(c => c.id === "audio-treatment:separation").details.status, "PENDING_MODEL_AND_REAL_MEDIA");
 });

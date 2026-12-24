@@ -1,4 +1,4 @@
-# MELOVA PROGRESSION 30 — V956 Preproduction Package
+# MELOVA PROGRESSION 30 — V957 Preproduction Package
 
 This package contains the MELOVA PROGRESSION 30 application, processor registry, AUTO CONFIG, QUALITY CONTROL, CONNECTION TEST, CLEAN fallback, and local separation module.
 
@@ -34,7 +34,7 @@ npm test
 
 - Local automated tests do not prove that the deployed Cloudflare project is serving the package correctly.
 - A successful API response proves API availability only. It does not prove browser module loading, audio initialization, fal.ai authentication, or real audio processing.
-- The central MELOVA ENGINE is intentionally not auto-started. Browsers generally require a user gesture to start Web Audio. Use the **Initialize Audio Engine** control in the application.
+- The central MELOVA ENGINE is initialized from the AUTO CONFIG button click (a user gesture) before the runtime audit. The separate **Initialize Audio Engine** control remains available.
 - The local separation module does not include its ONNX model or runtime assets in this ZIP. It downloads the required assets during preparation.
 - RÉA remains an external, unverified service. No live Worker URL or provider job was tested in this package.
 - Production deployment remains unauthorized until Cloudflare, Android, desktop-browser, and real-audio checks pass.
