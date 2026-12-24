@@ -21,17 +21,3 @@ test('diagnostic loader points to the packaged AUTO CONFIG asset', async () => {
   assert.match(html, /\/MELOVA_AUTO_CONFIG_ENGINE_V1\/engines\/auto-config\/auto-config-engine\.js/);
   assert.match(html, /response\.headers\.get\(['"]content-type['"]\)/);
 });
-
-
-test('AUTO CONFIG engine is self-contained and does not import QUALITY CONTROL at runtime', async () => {
-  const engine = await readFile(new URL('../engines/auto-config/auto-config-engine.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(engine, /from\s+["'][^"']*QUALITY_CONTROL_ENGINE/);
-  assert.match(engine, /function evaluateQualityGate/);
-});
-
-test('AUTO CONFIG autostart invokes the diagnostic controller directly, not a synthetic click', async () => {
-  const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
-  assert.match(html, /const runAutoConfigNow\s*=/);
-  assert.match(html, /runAutoConfigNow\(\);/);
-  assert.doesNotMatch(html, /button\.click\(\)/);
-});

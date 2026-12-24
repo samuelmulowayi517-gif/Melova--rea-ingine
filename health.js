@@ -1,20 +1,13 @@
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data, null, 2), {
-    status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
-  });
-}
+import { json, methodNotAllowed } from './_shared/response.js';
 
-export async function onRequestGet({ request }) {
-  const url = new URL(request.url);
+export function onRequest(context) {
+  if (context.request.method !== 'GET') return methodNotAllowed();
   return json({
     ok: true,
-    service: 'MELOVA AUTO CONFIG API',
-    module: 'health',
-    status: 'operational',
+    service: 'MELOVA PROGRESSION 30 API',
+    status: 'API_READY',
+    mode: 'READ_ONLY_DIAGNOSTICS',
     timestamp: new Date().toISOString(),
-    requestId: crypto.randomUUID(),
-    origin: url.origin,
-    dependencies: { openai: 'not_required', externalApi: 'not_required' }
+    secretsRead: false
   });
 }

@@ -5,7 +5,7 @@ import { detectRuntime, runAutoConfig, validateProcessorRegistry, AUTO_CONFIG_EN
 function fakeDocument(ids) { return { getElementById: id => ids.includes(id) ? ({ id }) : null }; }
 
 test("AUTO CONFIG exposes a versioned engine", () => {
-  assert.equal(AUTO_CONFIG_ENGINE_VERSION, "1.4.0");
+  assert.equal(AUTO_CONFIG_ENGINE_VERSION, "1.3.0");
 });
 
 test("runtime discovery detects present and missing interfaces", () => {

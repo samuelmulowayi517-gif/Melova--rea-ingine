@@ -67,26 +67,14 @@ IMPORTANT AU DÉPLOIEMENT
   corriger le répertoire de sortie / la méthode de déploiement avant de retester.
 - Si le code JavaScript s'affiche, relancer AUTO CONFIG depuis l'application.
 
-\nCORRECTIF V4.4 — DÉMARRAGE AUTOMATIQUE AUTO CONFIG
-- Au chargement de MELOVA Progression 30, le contrôleur déclenche une fois le même
-  diagnostic que le bouton manuel, sans intervention de l'utilisateur.
-- Le bouton reste disponible pour relancer un diagnostic à la demande.
-- Le statut passe de « Démarrage automatique… » à un résultat PASS/WARN/FAIL,
-  ou affiche explicitement la cause si le moteur ne se charge pas.
-- Le démarrage automatique ne signifie pas réparation automatique du serveur :
-  il conserve les contrôles en lecture seule. Aucune clé, aucun secret, aucune
-  variable Cloudflare, route Worker, opération fal.ai ou publication production
-  n'est modifié(e) ou lancé(e).
-- Déploiement : publier le contenu complet du ZIP à la racine Cloudflare Pages,
-  avec index.html, 404.html et tous les dossiers MELOVA_*.
-
-
-CORRECTIF V4.5 — AUTOSTART ROBUSTE
-- AUTO CONFIG n'importe plus QUALITY CONTROL comme dépendance d'exécution :
-  son contrôle GET en lecture seule est embarqué dans le moteur AUTO CONFIG.
-- Le démarrage automatique appelle directement la fonction de diagnostic ;
-  il ne dépend plus d'un clic synthétique sur le bouton.
-- Le bouton manuel réutilise la même fonction de diagnostic.
-- En cas d'échec de chargement, la cause technique et le chemin exact sont affichés.
-- Les contrôles restent GET uniquement ; aucun secret, aucun traitement audio,
-  aucun job payant et aucune mutation Cloudflare ne sont exécutés.
+API AUTO CONFIG — V1.0.0 (Cloudflare Pages Functions)
+- Routes ajoutées : GET /api/health, GET /api/version,
+  GET /api/engines/status et GET /api/autoconfig/diagnostics.
+- Les routes retournent du JSON, utilisent no-store et refusent les méthodes autres que GET.
+- L'API confirme son propre fonctionnement. Elle ne prétend pas certifier le chargement
+  des moteurs navigateur, la validité de FAL_KEY ou l'exécution des traitements audio.
+- Aucun secret n'est lu, affiché ou modifié. Aucun job payant n'est lancé.
+- Pour Cloudflare Pages, publier le contenu du ZIP à la racine du projet afin que le
+  dossier functions/ soit au même niveau que index.html et les dossiers MELOVA_*.
+- Les fonctions Pages doivent être activées dans le projet Cloudflare Pages.
+- Après déploiement, tester /api/health puis /api/autoconfig/diagnostics.
