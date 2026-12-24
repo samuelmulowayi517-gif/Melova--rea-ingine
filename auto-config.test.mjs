@@ -79,3 +79,36 @@ test("processor registry validation detects missing dependencies and cycles", ()
   assert.ok(checks.some(c => c.id === "dependency-cycle:A" && c.status === "FAIL"));
   assert.ok(checks.some(c => c.id === "dependency:C:MISSING" && c.status === "WARN"));
 });
+
+
+test("AUTO CONFIG verifies the central instrument library through a read-only list call", async () => {
+  let reads = 0;
+  const fetchImpl = async () => ({ ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ ok: true }) });
+  const win = {
+    isSecureContext: true, fetch: fetchImpl, AudioContext: function () {},
+    MELOVA_PROCESSOR_REGISTRY: [],
+    MelovaInstrumentLibrary: { list: async () => { reads++; return [{ id: "sample-1" }, { id: "sample-2" }]; } }
+  };
+  const report = await runAutoConfig({
+    baseUrl: "https://melova.test",
+    documentRef: fakeDocument(["hubRunAutoConfig", "melovaQcRun", "engineSpeed", "originalFile", "melovaInstrumentLibrary", "milList"]),
+    windowRef: win, fetchImpl
+  });
+  const check = report.checks.find(c => c.id === "instrument-library:read");
+  assert.equal(reads, 1);
+  assert.equal(check.status, "PASS");
+  assert.equal(check.details.sampleCount, 2);
+  assert.equal(check.details.readOnly, true);
+});
+
+test("AUTO CONFIG blocks when the central instrument library API is unavailable", async () => {
+  const fetchImpl = async () => ({ ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ ok: true }) });
+  const report = await runAutoConfig({
+    baseUrl: "https://melova.test",
+    documentRef: fakeDocument(["hubRunAutoConfig", "melovaQcRun", "engineSpeed", "originalFile", "melovaInstrumentLibrary", "milList"]),
+    windowRef: { isSecureContext: true, fetch: fetchImpl, AudioContext: function () {} },
+    fetchImpl
+  });
+  assert.equal(report.checks.find(c => c.id === "instrument-library:read").status, "FAIL");
+  assert.equal(report.releaseAllowed, false);
+});

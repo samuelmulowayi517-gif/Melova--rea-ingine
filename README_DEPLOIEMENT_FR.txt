@@ -14,3 +14,6 @@ Contrôle local :
 
 Ce package ne déclare pas la production validée. Effectuer les tests en préproduction,
 puis tester sur Chrome Android et ordinateur avec des fichiers audio réels.
+
+Contrôle effectué sur cette livraison corrigée : npm test — 31 tests réussis, 0 échec.
+Le contrôle de bibliothèque ajouté est une lecture seule via MelovaInstrumentLibrary.list().

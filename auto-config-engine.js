@@ -14,7 +14,8 @@ const MODULES = Object.freeze([
   { id: "clean-ui", label: "CLEAN", required: false, elementIds: ["cleanAudioFile", "cleanFile"] },
   { id: "separation-ui", label: "SEPARATION", required: false, elementIds: ["separationFile", "separateAudioFile"] },
   { id: "rea-ui", label: "RÉA", required: false, elementIds: ["reaFilmProduction"] },
-  { id: "services-ui", label: "SERVICES", required: false, elementIds: ["melovaServicesCard"] }
+  { id: "services-ui", label: "SERVICES", required: false, elementIds: ["melovaServicesCard"] },
+  { id: "instrument-library", label: "BIBLIOTHÈQUE INSTRUMENTALE", required: true, elementIds: ["melovaInstrumentLibrary", "milList"] }
 ]);
 
 
@@ -107,6 +108,29 @@ export async function runAutoConfig(options = {}) {
   const fetchImpl = options.fetchImpl || globalThis.fetch;
   const checks = [...checkModuleRegistry(runtime.modules.map(({ id, required, available, enabled }) => ({ id, required, available, enabled })))];
   checks.push(...validateProcessorRegistry(options.processorRegistry ?? options.windowRef?.MELOVA_PROCESSOR_REGISTRY));
+
+  // Read-only verification of the real central instrument-library API.
+  // list() reads IndexedDB; it does not add, alter, or delete samples.
+  const instrumentLibrary = options.windowRef?.MelovaInstrumentLibrary;
+  if (typeof instrumentLibrary?.list === "function") {
+    try {
+      const samples = await instrumentLibrary.list();
+      if (Array.isArray(samples)) {
+        checks.push({
+          id: "instrument-library:read",
+          status: "PASS",
+          message: `Bibliothèque instrumentale accessible en lecture (${samples.length} échantillon(s)).`,
+          details: { sampleCount: samples.length, readOnly: true }
+        });
+      } else {
+        checks.push({ id: "instrument-library:read", status: "FAIL", message: "La bibliothèque a répondu avec un format inattendu." });
+      }
+    } catch {
+      checks.push({ id: "instrument-library:read", status: "FAIL", message: "La lecture de la bibliothèque instrumentale a échoué." });
+    }
+  } else {
+    checks.push({ id: "instrument-library:read", status: "FAIL", message: "API MelovaInstrumentLibrary.list indisponible ; liaison IndexedDB non confirmée." });
+  }
 
   for (const module of runtime.modules) {
     for (const elementId of module.foundIds) {
