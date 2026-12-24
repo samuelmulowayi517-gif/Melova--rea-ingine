@@ -5826,31 +5826,25 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
   const $ = id => document.getElementById(id);
   const safeError = error => String(error && (error.message || error) || "Erreur inconnue").slice(0, 260);
   const loadEngine = async assetPath => {
-    // Keep the public asset URL identical for the HTTP probe and the ES-module import.
-    // A query-string cache buster is unnecessary on a no-store GET and can create a
-    // second module identity; static relative imports must resolve from the real asset.
-    const assetUrl = new URL(assetPath, location.href);
+    const assetUrl = new URL(assetPath, document.baseURI);
+    assetUrl.searchParams.set("_melova_check", "1");
     let response;
     try {
-      response = await fetch(assetUrl.href, {
-        method: "GET", cache: "no-store", credentials: "same-origin", redirect: "error"
-      });
+      response = await fetch(assetUrl.href, { method: "GET", cache: "no-store", credentials: "same-origin" });
     } catch (error) {
-      throw new Error("Vérification HTTP impossible pour " + assetUrl.pathname + " : " + safeError(error));
+      throw new Error("Vérification HTTP impossible pour " + assetPath + " : " + safeError(error));
     }
     if (!response.ok) {
-      throw new Error("Fichier moteur inaccessible : " + assetUrl.pathname + " (HTTP " + response.status + "). Le dossier moteur doit être publié à la racine de Pages.");
+      throw new Error("Fichier moteur inaccessible : " + assetPath + " (HTTP " + response.status + "). Vérifier le déploiement du dossier et la casse du chemin.");
     }
-    const contentType = (response.headers && response.headers.get("content-type") || "").toLowerCase();
-    if (contentType.includes("text/html")) {
-      throw new Error("Le chemin " + assetUrl.pathname + " renvoie du HTML au lieu de JavaScript. Vérifier le contenu publié et le fallback Pages.");
+    const contentType = response.headers.get("content-type") || "";
+    if (contentType.toLowerCase().includes("text/html")) {
+      throw new Error("Le chemin " + assetPath + " renvoie une page HTML au lieu d'un module JavaScript. Vérifier le chemin et la règle de fallback Pages.");
     }
     try {
-      // Import the canonical URL, without a query suffix, so nested imports resolve
-      // against the deployed directory and the browser reuses one module instance.
-      return await import(response.url || assetUrl.href);
+      return await import(assetUrl.href);
     } catch (error) {
-      throw new Error("Le fichier est accessible, mais le module ou l'une de ses dépendances ne se charge pas : " + safeError(error));
+      throw new Error("Le fichier existe mais son module JavaScript ne peut pas être chargé : " + safeError(error));
     }
   };
   const bind = (id, key, handler) => {

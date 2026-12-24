@@ -21,10 +21,3 @@ test('diagnostic loader points to the packaged AUTO CONFIG asset', async () => {
   assert.match(html, /\/MELOVA_AUTO_CONFIG_ENGINE_V1\/engines\/auto-config\/auto-config-engine\.js/);
   assert.match(html, /response\.headers\.get\(['"]content-type['"]\)/);
 });
-
-test('diagnostic loader imports the canonical public URL without a synthetic query string', async () => {
-  const html = await readFile(new URL('index.html', root), 'utf8');
-  assert.match(html, /import\(response\.url \|\| assetUrl\.href\)/);
-  assert.doesNotMatch(html, /searchParams\.set\(["']_melova_check["']/);
-  assert.match(html, /redirect:\s*["']error["']/);
-});

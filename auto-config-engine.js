@@ -1,5 +1,5 @@
 /**
- * MELOVA AUTO CONFIG ENGINE — V1.3.0
+ * MELOVA AUTO CONFIG ENGINE — V1.2.0
  * Read-only preproduction discovery, dependency validation and safe planning. Never reads secrets,
  * writes Worker bindings, changes routes, or submits provider jobs.
  */

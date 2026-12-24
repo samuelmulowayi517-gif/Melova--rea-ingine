@@ -15,7 +15,7 @@ Contrôle local :
 Ce package ne déclare pas la production validée. Effectuer les tests en préproduction,
 puis tester sur Chrome Android et ordinateur avec des fichiers audio réels.
 
-Contrôle effectué sur cette livraison corrigée : npm test — 31 tests réussis, 0 échec.
+Contrôle effectué sur la livraison V4.3 d’origine : npm test — 33 tests réussis, 0 échec.
 Le contrôle de bibliothèque ajouté est une lecture seule via MelovaInstrumentLibrary.list().
 
 
@@ -68,17 +68,8 @@ IMPORTANT AU DÉPLOIEMENT
 - Si le code JavaScript s'affiche, relancer AUTO CONFIG depuis l'application.
 
 
-CORRECTIF CHARGEMENT MODULE — V4.4
-- Le contrôleur vérifie le fichier moteur sur son URL publique canonique.
-- L'import ES module utilise la même URL sans paramètre artificiel de cache.
-- Les imports relatifs internes du moteur sont ainsi résolus depuis son dossier publié.
-- Les erreurs distinguent le fichier absent, une réponse HTML et une dépendance de module
-  qui ne se charge pas.
-- La version déclarée dans l'en-tête du moteur est alignée sur V1.3.0.
-- Le moteur reste en diagnostic préproduction, lecture seule : aucune clé ou ressource
-  Cloudflare n'est modifiée et aucun déploiement n'est déclenché.
-
-VALIDATION V4.4
-- Tests automatisés : npm test — 34 tests réussis, 0 échec.
-- Cette validation couvre les fichiers et les chemins dans le ZIP ; elle ne remplace
-  pas le test du chargement réel après publication sur Cloudflare Pages.
+CORRECTIF DE PAQUET — V4.4
+- Conservation du chemin exact du moteur AUTO CONFIG et de tous les dossiers moteurs.
+- Ajout de _headers pour déclarer le type MIME JavaScript et empêcher le sniffing.
+- Ajout de DEPLOIEMENT_RACINE_OBLIGATOIRE.txt pour contrôler la publication de l’arborescence complète via MELOVA RÉA ENGINE.
+- Le ZIP ne certifie pas le déploiement distant : le contrôle HTTP 200 reste obligatoire après transmission.

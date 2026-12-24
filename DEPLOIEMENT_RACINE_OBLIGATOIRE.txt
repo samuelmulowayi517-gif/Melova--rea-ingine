@@ -1,0 +1,22 @@
+MELOVA PROGRESSION 30 — CONTRÔLE DU PAQUET
+
+Ce ZIP doit être traité comme un paquet de fichiers à extraire par le canal MELOVA RÉA ENGINE.
+Le contenu de l'archive doit être placé à la racine du répertoire publié de MELOVA PROGRESSION 30.
+Ne pas publier le ZIP comme un fichier unique. Ne pas publier uniquement index.html.
+
+À la racine publiée, ces éléments doivent coexister :
+- index.html
+- 404.html
+- _headers
+- MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js
+- MELOVA_CONNECTION_TEST_ENGINE_V2/engines/connection-test/connection-test-engine.js
+- MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js
+- MELOVA_PROCESSOR_REGISTRY_V2/processor-registry.js
+
+URL de contrôle après transmission et publication :
+/MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js
+
+Résultat attendu : réponse HTTP 200 avec le contenu JavaScript.
+Si une 404 persiste alors que le fichier est présent dans ce ZIP, le canal de déploiement n'a pas publié/extrait l'arborescence complète à la racine. Le ZIP seul ne permet pas de confirmer la réussite du déploiement distant.
+
+Les tests locaux vérifient le paquet, pas la disponibilité réelle sur Cloudflare.
