@@ -78,3 +78,14 @@ API AUTO CONFIG — V1.0.0 (Cloudflare Pages Functions)
   dossier functions/ soit au même niveau que index.html et les dossiers MELOVA_*.
 - Les fonctions Pages doivent être activées dans le projet Cloudflare Pages.
 - Après déploiement, tester /api/health puis /api/autoconfig/diagnostics.
+
+
+CORRECTIF COMPATIBILITE DIRECT UPLOAD — WORKER V1.1
+- Ajout de _worker.js à la racine pour exposer les quatre routes API avec le mode
+  avancé Cloudflare Pages. Le Worker sert les fichiers statiques via env.ASSETS.
+- Important : le dépôt du dossier functions/ par glisser-déposer dans le tableau
+  de bord Cloudflare ne compile pas les Pages Functions. Pour ce mode, _worker.js
+  est utilisé à la place des Pages Functions.
+- Les routes API restent GET uniquement, en lecture seule, sans lecture des secrets,
+  sans modification des variables Cloudflare et sans lancement de traitement payant.
+- Le moteur AUTO CONFIG doit encore être vérifié dans le navigateur après déploiement.
