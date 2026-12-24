@@ -42,7 +42,7 @@ function handleApi(request, url) {
         ok: true,
         application: "MELOVA PROGRESSION 30",
         version: "V957",
-        apiVersion: "1.1.0",
+        apiVersion: "1.2.0",
         deployment: "CLOUDFLARE_PAGES_ADVANCED_MODE",
         timestamp: new Date().toISOString()
       });

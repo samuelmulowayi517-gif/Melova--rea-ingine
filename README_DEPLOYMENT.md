@@ -1,10 +1,10 @@
-# Cloudflare Pages Deployment — MELOVA V955
+# Cloudflare Pages Deployment — MELOVA V957
 
 ## Dashboard ZIP deployment
 
 1. Open the existing `melova-progression-30` Pages project.
 2. Create a new deployment using **Direct Upload**.
-3. Upload `MELOVA_PROGRESSION30_V957_REA_AUTOCONFIG.zip` as a ZIP asset bundle.
+3. Upload `MELOVA_PROGRESSION30_V957_AUDIT_ENGINE_FIX.zip` as a ZIP asset bundle.
 4. Confirm that the archive contents are deployed from their root. `index.html`, `_worker.js`, `404.html`, and the `MELOVA_*` folders must be at the root.
 5. Deploy, then open the site.
 
@@ -25,7 +25,7 @@ Then verify that this exact JavaScript asset is served as JavaScript, not as HTM
 
 Finally, open MELOVA PROGRESSION 30 and run AUTO CONFIG, QUALITY CONTROL, and CONNECTION TEST.
 
-## Audio engine initialization
+## V957 audio-engine correction\n\nThe central engine now retries a suspended AudioContext safely and restores its ready state after successful resume. Use the existing **Initialize Audio Engine** control from a direct user gesture.\n\n## Audio engine initialization
 
 The central audio engine is loaded as part of the page, but its AudioContext remains idle until the user presses **Initialize Audio Engine**. This is expected browser behavior and must not be treated as a missing JavaScript file.
 

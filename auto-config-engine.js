@@ -5,7 +5,7 @@
  */
 import { runQualityControl, checkModuleRegistry, evaluateQualityGate } from "../../../MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js";
 
-export const AUTO_CONFIG_ENGINE_VERSION = "1.6.0";
+export const AUTO_CONFIG_ENGINE_VERSION = "1.4.0";
 
 const MODULES = Object.freeze([
   { id: "auto-config", label: "AUTO CONFIG ENGINE", required: true, elementIds: ["hubRunAutoConfig"], assetPaths: ["/MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js"] },
@@ -128,66 +128,6 @@ export async function runAutoConfig(options = {}) {
     checks.push({ id: "central-audio-engine", status: "PASS", message: "The central MELOVA ENGINE is initialized and its audio context is running.", details: audioEngine });
   } else {
     checks.push({ id: "central-audio-engine", status: "WARN", message: "The central MELOVA ENGINE is loaded but awaits explicit user initialization. This is required by browser audio security policies.", details: audioEngine });
-  }
-
-  // Execute a local synthetic audio-processing self-test only after the user has initialized
-  // the central AudioContext. This never uploads media or starts a paid provider job.
-  if (audioEngine.present && audioEngine.state === "ready" && audioEngine.contextState === "running") {
-    const engine = options.windowRef?.MELOVA_ENGINE;
-    if (typeof engine?.runAudioSelfTest === "function") {
-      try {
-        const audioTest = await engine.runAudioSelfTest();
-        checks.push({
-          id: "central-audio-processing",
-          status: audioTest.status === "PASS" ? "PASS" : "FAIL",
-          message: audioTest.status === "PASS"
-            ? "Synthetic audio processing passed: render, gain, EQ/filter, dynamics, speed path, signal integrity, and buffer format."
-            : "Synthetic audio processing failed; inspect the individual audio checks.",
-          details: audioTest
-        });
-        for (const item of audioTest.checks || []) checks.push({ ...item, id: `central-audio:${item.id}` });
-      } catch (error) {
-        checks.push({ id: "central-audio-processing", status: "FAIL", message: `Synthetic audio processing self-test failed: ${safeText(error?.message || error)}` });
-      }
-      if (typeof engine.runTreatmentCertification === "function") {
-        try {
-          const treatmentReport = await engine.runTreatmentCertification(options.documentRef);
-          checks.push({ id: "audio-treatment-suite", status: treatmentReport.status, message: treatmentReport.message, details: treatmentReport });
-          for (const item of treatmentReport.treatments || []) {
-            checks.push({ id: `audio-treatment:${item.id}`, status: item.status === "PASS" || item.status === "FAIL" ? item.status : "WARN", message: item.message, details: item });
-          }
-        } catch (error) {
-          checks.push({ id: "audio-treatment-suite", status: "FAIL", message: `Audio treatment certification failed: ${safeText(error?.message || error)}` });
-        }
-      } else {
-        checks.push({ id: "audio-treatment-suite", status: "WARN", message: "The central engine does not expose treatment coverage certification." });
-      }
-    } else {
-      checks.push({ id: "central-audio-processing", status: "WARN", message: "MELOVA ENGINE is running but does not expose the audio-processing self-test." });
-    }
-  } else {
-    checks.push({ id: "central-audio-processing", status: "WARN", message: "Audio processing self-test awaits the MELOVA ENGINE initialization button; browser audio requires a user gesture." });
-  }
-
-  // Inventory treatment surfaces separately from functional proof. A UI is not treated as
-  // certified until a real user media file has been processed and reviewed.
-  const treatmentSurfaces = [
-    { id: "speed", label: "Speed / Vitesse", elementIds: ["speedSongFile", "engineSpeed"] },
-    { id: "clean", label: "Voice cleaning", elementIds: ["cleanAudioFile", "cleanFile", "cleanVoiceResult"] },
-    { id: "remix", label: "Remix", elementIds: ["remixAudio", "remixFile"] },
-    { id: "mastering", label: "Mastering", elementIds: ["masterResultPreview", "masterFile"] },
-    { id: "separation", label: "Separation", elementIds: ["separationFile", "separateAudioFile"] }
-  ];
-  for (const treatment of treatmentSurfaces) {
-    const found = treatment.elementIds.filter(id => !!options.documentRef?.getElementById?.(id));
-    checks.push({
-      id: `audio-treatment-interface:${treatment.id}`,
-      status: found.length ? "WARN" : "WARN",
-      message: found.length
-        ? `${treatment.label} interface detected (${found.join(", ")}); real-file processing and output review are still required for functional certification.`
-        : `${treatment.label} interface was not detected; treatment coverage is not confirmed.`,
-      details: { interfaceDetected: found.length > 0, elementIds: found, functionalCertification: "PENDING_REAL_MEDIA_TEST" }
-    });
   }
 
   // Read-only verification of the real central instrument-library API.

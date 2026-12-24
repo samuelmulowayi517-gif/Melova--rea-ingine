@@ -10,7 +10,7 @@ const registry = context.window.MELOVA_PROCESSOR_REGISTRY;
 
 test("registry V2 is exposed and frozen", () => {
   assert.ok(Array.isArray(registry));
-  assert.equal(context.window.MELOVA_PROCESSOR_REGISTRY_VERSION, "2.3.0");
+  assert.equal(context.window.MELOVA_PROCESSOR_REGISTRY_VERSION, "2.2.0");
   assert.equal(Object.isFrozen(registry), true);
 });
 test("processor IDs are unique and dependencies are declared", () => {

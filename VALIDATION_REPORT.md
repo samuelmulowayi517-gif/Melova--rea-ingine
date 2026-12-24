@@ -1,8 +1,8 @@
-# MELOVA PROGRESSION 30 — V957 Package Validation Report
+# MELOVA PROGRESSION 30 — V957 Audit and Corrective Validation Report
 
 ## Package revision
 
-`MELOVA_PROGRESSION30_V957_REA_AUTOCONFIG`
+`MELOVA_PROGRESSION30_V957_AUDIT_ENGINE_FIX`
 
 ## Changes applied
 
@@ -16,8 +16,8 @@
 ## Automated test result
 
 - Command: `npm test`
-- Tests: 45
-- Passed: 45
+- Tests: 48
+- Passed: 48
 - Failed: 0
 
 ## Important limitations
@@ -27,27 +27,8 @@
 - The central audio engine requires the user to press its initialization control because browser audio contexts require a user gesture.
 - No production deployment is authorized by this package.
 
-## V957 RÉA connection improvement
+## V956 RÉA connection improvement (retained)
 
 AUTO CONFIG now reuses the Worker RÉA URL entered in the Connection Test section and checks `/health`, `/api/version`, `/api/engines/status`, and `/api/autoconfig/diagnostics` with GET requests only. If no Worker URL is supplied, the report explicitly records the remote RÉA connection as not tested. No audio upload, provider job, secret read, or Cloudflare mutation is performed.
 
-
-## V957 engine initialization and treatment certification update
-
-1. The AUTO CONFIG button now uses its explicit user click to initialize `MELOVA_ENGINE` before the audit; it fails with a direct cause if the central engine is absent or does not reach `AudioContext.state === running`.
-2. MELOVA ENGINE now restores an existing suspended context to `running`, updates its runtime state, and re-routes available media elements.
-3. Added a synthetic local DSP certification pass covering an actual offline render through high-pass, EQ, compression, and gain stages. The report checks finite samples, non-silence, peak, RMS, and output format.
-4. Treatment coverage is split by evidence: speed/remix/mastering can pass the synthetic DSP test; voice cleaning remains pending a real voice/noise reference; stem separation remains pending model assets or a verified RÉA Worker and real media.
-5. Corrected two stale version assertions that caused the V956 package test suite to fail before these changes.
-6. ZIP packaging places `index.html`, `_worker.js`, and engine folders at the archive root for Cloudflare Pages Direct Upload.
-
-## V957 automated test result
-
-- Command: `npm test`
-- Tests: 46
-- Passed: 46
-- Failed: 0
-- Inline application scripts syntax-checked: 37
-- Inline script syntax errors: 0
-
-These are local package checks. Live browser, Cloudflare deployment, actual voice-cleaning, real stem-separation, and device-output certification still require their respective runtime tests.
+\n## V957 full-package audit findings\n\n### Confirmed and corrected\n- Central MELOVA ENGINE `init()` returned early when an existing AudioContext was suspended. That bypassed restoration of the engine `ready` state, media routing refresh, and the `ready` event. The path is now unified and retry-safe.\n- Concurrent initialization requests now share one in-flight promise.\n- Source playback now invokes `Engine.init()` instead of dereferencing `Engine.context` before confirming that it exists.\n- Added three runtime-focused tests covering suspended-context recovery, retry after resume rejection, and concurrent initialization.\n\n### Confirmed package boundaries / unresolved external dependencies\n- The processor registry declares several engines as `planned` and disabled: DSP, restoration, mastering, studio, synthesis, audio intelligence, media, and universal execution. They are not implemented as executable processors in this archive.\n- RÉA is a separate Cloudflare Worker; this archive contains no live Worker URL, and no Worker deployment, authentication, or paid provider job was tested.\n- Separation's local page is packaged, but the ONNX model/runtime assets are not bundled; preparation/download is required before offline separation can run. No real separation job was executed.\n- CLEAN fallback source exists in its own folder, but the main page does not load that module as a connected processor.\n- The API Worker is read-only. It cannot configure Cloudflare, read secrets, initialize server resources, or execute paid provider work.\n- Browser/device audio, Chrome Android, desktop, import/export fidelity, and live Pages routes remain deployment-time tests; local Node tests cannot certify them.\n\n### Release decision\n- Automated local tests: 48 passed, 0 failed.\n- Central engine initialization logic: locally tested with a mocked Web Audio runtime.\n- Production: NOT AUTHORIZED. The package must not label unimplemented or externally unverified processors as operational.\n

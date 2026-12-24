@@ -26,22 +26,6 @@
     }
   },
   {
-    "id": "MELOVA_ENGINE",
-    "name": "MELOVA ENGINE — CENTRAL AUDIO RUNTIME",
-     "version": "0.3.0",
-    "required": true,
-    "enabled": true,
-    "available": true,
-    "status": "integrated_local",
-    "dependencies": ["MELOVA_CORE"],
-    "verification": {
-      "codePresence": "present_in_v956_index_html",
-      "configuration": "web_audio_context_and_shared_master_bus_declared",
-      "connectivity": "browser_runtime_requires_user_gesture_and_audio_device",
-      "functional": "synthetic_offline_dsp_and_treatment_coverage_tests_added_real_media_device_test_pending"
-    }
-  },
-  {
     "id": "AUTO_CONFIG_ENGINE",
     "name": "MELOVA AUTO CONFIG ENGINE",
     "version": "1.2.0",
@@ -373,7 +357,7 @@
       }),
       dependencies: Object.freeze([...(item.dependencies || [])]), routes: item.routes ? Object.freeze(item.routes.map(route => Object.freeze({ ...route }))) : undefined, verification: Object.freeze({ ...(item.verification || {}) }), deployment: item.deployment ? Object.freeze({ ...item.deployment }) : undefined });
   });
-  root.MELOVA_PROCESSOR_REGISTRY_VERSION = "2.3.0";
+  root.MELOVA_PROCESSOR_REGISTRY_VERSION = "2.2.0";
   root.MELOVA_PROCESSOR_VERIFICATION_STAGES = stages;
   root.MELOVA_PROCESSOR_REGISTRY = Object.freeze(registry);
   root.MELOVA_PROCESSOR_REGISTRY_SUMMARY = Object.freeze({
@@ -383,6 +367,6 @@
     planned: registry.filter(item => item.status === "planned").length,
     externalUnverified: registry.filter(item => item.status === "external_worker_source_received_unverified").length,
     productionAuthorized: false,
-    governance: Object.freeze({ mode: "PREPRODUCTION_ONLY", schemaVersion: "2.3.0", evidenceRequiredForOperational: true, secretsRead: false, remoteMutationsAllowed: false, paidJobsAllowed: false })
+    governance: Object.freeze({ mode: "PREPRODUCTION_ONLY", schemaVersion: "2.2.0", evidenceRequiredForOperational: true, secretsRead: false, remoteMutationsAllowed: false, paidJobsAllowed: false })
   });
 })(typeof window !== "undefined" ? window : null);

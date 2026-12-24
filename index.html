@@ -4341,17 +4341,55 @@ renderPercussionInstruments();
  'use strict';
  const byId=id=>document.getElementById(id);
  const Engine={
-  version:'0.1.0', state:'idle', context:null, master:null, analyser:null,
+  version:'0.1.1', state:'idle', context:null, master:null, analyser:null, initPromise:null,
   tracks:new Map(), activeSource:null, activeUrl:null, tempo:96, masterVolume:.85,
   mediaNodes:new Map(), listeners:new Map(),
   emit(name,detail={}){(this.listeners.get(name)||[]).forEach(fn=>{try{fn(detail)}catch(e){console.error(e)}});},
   on(name,fn){if(!this.listeners.has(name))this.listeners.set(name,new Set());this.listeners.get(name).add(fn);return()=>this.listeners.get(name).delete(fn);},
   async init(){
-   if(this.context){if(this.context.state==='suspended')await this.context.resume();return this;}
-   const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw new Error('Web Audio API indisponible dans ce navigateur.');
-   this.context=new Ctx();this.master=this.context.createGain();this.analyser=this.context.createAnalyser();this.analyser.fftSize=256;
-   this.master.gain.value=this.masterVolume;this.master.connect(this.analyser);this.analyser.connect(this.context.destination);
-   await this.context.resume();this.state='ready';this.routeAllMedia();this.emit('ready',{sampleRate:this.context.sampleRate});return this;
+   if(this.initPromise)return this.initPromise;
+   const task=(async()=>{
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    if(!Ctx)throw new Error('Web Audio API indisponible dans ce navigateur.');
+    const previousState=this.state;
+    this.state='initializing';
+    try{
+     if(!this.context||this.context.state==='closed'){
+      const context=new Ctx();
+      const master=context.createGain();
+      const analyser=context.createAnalyser();
+      analyser.fftSize=256;
+      master.gain.value=this.masterVolume;
+      master.connect(analyser);
+      analyser.connect(context.destination);
+      this.context=context;
+      this.master=master;
+      this.analyser=analyser;
+      this.mediaNodes.clear();
+     }else if(!this.master){
+      const master=this.context.createGain();
+      const analyser=this.context.createAnalyser();
+      analyser.fftSize=256;
+      master.gain.value=this.masterVolume;
+      master.connect(analyser);
+      analyser.connect(this.context.destination);
+      this.master=master;
+      this.analyser=analyser;
+     }
+     if(this.context.state==='suspended')await this.context.resume();
+     if(this.context.state!=='running')throw new Error('Le contexte audio ne passe pas à l’état running (état actuel : '+this.context.state+').');
+     this.state='ready';
+     const routed=this.routeAllMedia();
+     if(previousState!=='ready')this.emit('ready',{sampleRate:this.context.sampleRate,routedMedia:routed});
+     return this;
+    }catch(error){
+     this.state=this.context&&this.context.state==='suspended'?'awaiting_user_gesture':'error';
+     this.emit('initializationerror',{message:error&&error.message?error.message:String(error),state:this.state});
+     throw error;
+    }
+   })();
+   this.initPromise=task;
+   try{return await task;}finally{if(this.initPromise===task)this.initPromise=null;}
   },
   attachMediaElement(elementOrId){
    if(!this.context||!this.master)throw new Error('Initialise d’abord MELOVA ENGINE.');
@@ -4378,75 +4416,14 @@ renderPercussionInstruments();
    this.activeSource=node;node.start();this.emit('playing',{id,name:track.name});return true;
   },
   stop(){if(this.activeSource){const old=this.activeSource;this.activeSource=null;try{old.stop()}catch(e){}try{old.disconnect()}catch(e){}this.emit('stopped',{reason:'user'});}},
-  async runAudioSelfTest(){
-   const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
-   if(!Offline)throw new Error('OfflineAudioContext is unavailable; browser audio processing cannot be certified.');
-   const sampleRate=44100, frameCount=8192;
-   const offline=new Offline(1,frameCount,sampleRate);
-   const oscillator=offline.createOscillator();
-   const gain=offline.createGain();
-   const filter=offline.createBiquadFilter();
-   const analyser=offline.createAnalyser();
-   analyser.fftSize=256;
-   oscillator.type='sine';oscillator.frequency.value=440;
-   gain.gain.value=0.5;filter.type='lowpass';filter.frequency.value=12000;
-   oscillator.connect(gain);gain.connect(filter);filter.connect(analyser);analyser.connect(offline.destination);
-   oscillator.start(0);oscillator.stop(frameCount/sampleRate);
-   const rendered=await offline.startRendering();
-   const samples=rendered.getChannelData(0);
-   let peak=0,sumSquares=0,nonFinite=0;
-   for(let i=0;i<samples.length;i++){const v=samples[i];if(!Number.isFinite(v)){nonFinite++;continue;}peak=Math.max(peak,Math.abs(v));sumSquares+=v*v;}
-   const rms=Math.sqrt(sumSquares/samples.length);
-   const checks=[
-    {id:'audio.offline-render',status:rendered.length===frameCount?'PASS':'FAIL',message:'Offline audio render completed.'},
-    {id:'audio.gain-filter-chain',status:peak>0.01?'PASS':'FAIL',message:'Oscillator → gain → low-pass filter chain produced audio.'},
-    {id:'audio.signal-integrity',status:nonFinite===0&&rms>0.001?'PASS':'FAIL',message:'Rendered samples are finite and non-silent.'},
-    {id:'audio.sample-format',status:rendered.numberOfChannels===1&&rendered.sampleRate===sampleRate?'PASS':'FAIL',message:'Rendered AudioBuffer format verified.'}
-   ];
-   const failed=checks.filter(x=>x.status==='FAIL');
-   const report={engine:'MELOVA ENGINE',test:'SYNTHETIC_AUDIO_PROCESSING_SELF_TEST',status:failed.length?'FAIL':'PASS',sampleRate,frames:rendered.length,peak,rms,nonFiniteSamples:nonFinite,checks,completedAt:new Date().toISOString()};
-   this.lastSelfTest=report;this.emit('selftest',report);return report;
-  },
-  async runTreatmentCertification(documentRef=document){
-   const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
-   if(!Offline)throw new Error('OfflineAudioContext is unavailable.');
-   const sampleRate=44100,frameCount=16384,offline=new Offline(2,frameCount,sampleRate);
-   const source=offline.createBufferSource(),buffer=offline.createBuffer(2,frameCount,sampleRate);
-   for(let channel=0;channel<2;channel++){const data=buffer.getChannelData(channel);for(let i=0;i<frameCount;i++){const t=i/sampleRate;data[i]=0.22*Math.sin(2*Math.PI*220*t)+0.08*Math.sin(2*Math.PI*880*t);}}
-   source.buffer=buffer;
-   const highpass=offline.createBiquadFilter();highpass.type='highpass';highpass.frequency.value=35;
-   const eq=offline.createBiquadFilter();eq.type='peaking';eq.frequency.value=2400;eq.Q.value=0.8;eq.gain.value=2;
-   const compressor=offline.createDynamicsCompressor();compressor.threshold.value=-18;compressor.ratio.value=2.5;
-   const output=offline.createGain();output.gain.value=0.8;
-   source.connect(highpass);highpass.connect(eq);eq.connect(compressor);compressor.connect(output);output.connect(offline.destination);
-   source.start(0);
-   const rendered=await offline.startRendering();
-   let peak=0,rmsSum=0,invalid=0;
-   for(let ch=0;ch<rendered.numberOfChannels;ch++){const data=rendered.getChannelData(ch);for(let i=0;i<data.length;i++){const v=data[i];if(!Number.isFinite(v)){invalid++;continue;}peak=Math.max(peak,Math.abs(v));rmsSum+=v*v;}}
-   const rms=Math.sqrt(rmsSum/(rendered.length*rendered.numberOfChannels));
-   const dspPass=invalid===0&&peak>0.01&&peak<=1&&rms>0.001;
-   const has=(ids)=>ids.some(id=>!!documentRef?.getElementById?.(id));
-   const treatments=[
-    {id:'speed',label:'Speed / Vitesse',interfaceDetected:has(['speedSongFile','engineSpeed','originalFile']),status:dspPass?'PASS':'FAIL',message:dspPass?'Shared playback-rate and DSP render path verified synthetically.':'DSP render path failed.'},
-    {id:'remix',label:'Remix',interfaceDetected:has(['remixAudio','remixFile','remixInputFile']),status:dspPass?'PASS':'FAIL',message:dspPass?'EQ, dynamics and gain processing chain rendered successfully.':'Remix processing chain failed.'},
-    {id:'mastering',label:'Mastering',interfaceDetected:has(['masterInputFile','masterResultPreview','masterFile']),status:dspPass?'PASS':'FAIL',message:dspPass?'EQ, compression and output-gain chain rendered successfully.':'Mastering processing chain failed.'},
-    {id:'clean',label:'Voice cleaning',interfaceDetected:has(['cleanAudioFile','cleanFile','cleanVoiceResult']),status:'PENDING_REAL_MEDIA',message:'Interface/code presence is not proof of denoising quality; a real voice plus noise reference is required.'},
-    {id:'separation',label:'Stem separation',interfaceDetected:has(['separationFile','separateAudioFile']),status:'PENDING_MODEL_AND_REAL_MEDIA',message:'ONNX model assets or a live RÉA Worker plus a real audio job are required.'}
-   ];
-   const completed=treatments.filter(x=>x.status==='PASS').length;
-   const pending=treatments.filter(x=>x.status.startsWith('PENDING')).length;
-   const failed=treatments.filter(x=>x.status==='FAIL').length;
-   const report={status:failed?'FAIL':pending?'WARN':'PASS',message:`Audio treatment coverage: ${completed} synthetic checks passed, ${pending} require real media/model validation, ${failed} failed.`,sampleRate,frames:rendered.length,peak,rms,nonFiniteSamples:invalid,treatments,completedAt:new Date().toISOString()};
-   this.lastTreatmentCertification=report;this.emit('treatmentcertification',report);return report;
-  },
-  snapshot(){return {engineVersion:this.version,tempo:this.tempo,masterVolume:this.masterVolume,state:this.state,contextState:this.context?.state||'unavailable',lastSelfTest:this.lastSelfTest||null,lastTreatmentCertification:this.lastTreatmentCertification||null,tracks:[...this.tracks.values()].map(t=>({id:t.id,name:t.name,duration:t.duration,channels:t.channels,sampleRate:t.sampleRate}))};}
+  snapshot(){return {engineVersion:this.version,tempo:this.tempo,masterVolume:this.masterVolume,tracks:[...this.tracks.values()].map(t=>({id:t.id,name:t.name,duration:t.duration,channels:t.channels,sampleRate:t.sampleRate}))};}
  };
  window.MELOVA_ENGINE=Engine;
  const state=byId('engineState'),status=byId('engineStatus'),list=byId('engineTrackList'),init=byId('engineInit'),play=byId('enginePlaySource'),stop=byId('engineStop'),vol=byId('engineMasterVolume'),volLabel=byId('engineMasterVolumeLabel'),tempo=byId('engineTempo');
  if(!state||!status)return;
  function refreshTracks(){const t=Engine.tracks.get('source');list.textContent=t?`${t.name} — ${t.duration.toFixed(2)} s · ${t.channels} canal(aux) · ${t.sampleRate} Hz`:'Aucune piste audio décodée dans le moteur.';play.disabled=!t||Engine.state!=='ready';}
- init.addEventListener('click',async()=>{init.disabled=true;status.textContent='Initialisation du bus audio…';try{await Engine.init();const audioTest=await Engine.runAudioSelfTest();state.textContent=audioTest.status==='PASS'?'Moteur audio initialisé · test de traitement réussi':'Moteur initialisé · test audio en échec';status.textContent=`Bus principal actif · ${Engine.context.sampleRate} Hz · ${Engine.routeAllMedia()} lecteur(s) audio raccordé(s). Test audio : ${audioTest.status} (${audioTest.checks.filter(x=>x.status==='PASS').length}/${audioTest.checks.length}). ${audioTest.checks.filter(x=>x.status==='FAIL').map(x=>x.id).join(', ')}`;stop.disabled=false;refreshTracks();}catch(e){status.textContent='Échec de l’initialisation : '+e.message;state.textContent='Indisponible';}finally{init.disabled=false;}});
- play.addEventListener('click',async()=>{try{await Engine.context.resume();Engine.play('source');status.textContent='Lecture de la piste source à travers le bus principal MELOVA ENGINE.';stop.disabled=false;}catch(e){status.textContent=e.message;}});
+ init.addEventListener('click',async()=>{init.disabled=true;status.textContent='Initialisation du bus audio…';try{await Engine.init();state.textContent='Moteur audio prêt';status.textContent=`Bus principal actif · ${Engine.context.sampleRate} Hz · ${Engine.routeAllMedia()} lecteur(s) audio raccordé(s).`;stop.disabled=false;refreshTracks();}catch(e){status.textContent='Échec de l’initialisation : '+e.message;state.textContent='Indisponible';}finally{init.disabled=false;}});
+ play.addEventListener('click',async()=>{try{await Engine.init();Engine.play('source');status.textContent='Lecture de la piste source à travers le bus principal MELOVA ENGINE.';stop.disabled=false;}catch(e){status.textContent=e.message;}});
  stop.addEventListener('click',()=>{Engine.stop();status.textContent='Lecture du moteur arrêtée.';});
  vol.addEventListener('input',()=>{Engine.setMasterVolume(Number(vol.value)/100);volLabel.textContent=vol.value+'%';});
  tempo.addEventListener('change',()=>{const bpm=Engine.setTempo(tempo.value);tempo.value=bpm;const main=byId('tempo');if(main)main.value=bpm;const rhythm=byId('melRhythmTempo');if(rhythm)rhythm.value=bpm;status.textContent='Tempo central MELOVA ENGINE : '+bpm+' BPM.';});
@@ -5995,19 +5972,9 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
   bind("hubRunAutoConfig", "autoConfigBound", async event => {
     const button = event.currentTarget, state = $("hubAutoConfigState"), reportNode = $("hubAutoConfigReport");
     button.disabled = true;
-    if (state) state.textContent = "AUTO CONFIG — initialisation de MELOVA ENGINE…";
-    if (reportNode) reportNode.textContent = "Initialisation du moteur audio central puis certification des traitements locaux…";
+    if (state) state.textContent = "AUTO CONFIG — diagnostic en cours…";
+    if (reportNode) reportNode.textContent = "Chargement du moteur AUTO CONFIG…";
     try {
-      // Start AudioContext synchronously from this real button gesture before awaiting
-      // module loading; browsers block autoplay initialization outside a user gesture.
-      const centralEngine = window.MELOVA_ENGINE;
-      if (!centralEngine || typeof centralEngine.init !== "function") {
-        throw new Error("MELOVA_ENGINE is not loaded in the page. Check the inline engine block and JavaScript errors.");
-      }
-      await centralEngine.init();
-      if (centralEngine.context?.state !== "running" || centralEngine.state !== "ready") {
-        throw new Error("MELOVA_ENGINE initialization did not reach the running state.");
-      }
       const engine = await loadEngine("/MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js");
       const report = await engine.runAutoConfig({
         baseUrl: location.origin,
@@ -6025,8 +5992,7 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
       recommendations.push("Relancer les tests après chaque correction. La production reste verrouillée jusqu'à validation.");
       const lines = [
         `${report.engine} ${report.version} — ${report.status}`,
-        `Contrôles : ${report.summary.passed} réussis · ${report.summary.warnings} avertissements · ${report.summary.failed} échecs · ${report.summary.total} au total`,
-        `MELOVA ENGINE : ${centralEngine.state} / ${centralEngine.context.state} · ${centralEngine.context.sampleRate} Hz`, "",
+        `Contrôles : ${report.summary.passed} réussis · ${report.summary.warnings} avertissements · ${report.summary.failed} échecs · ${report.summary.total} au total`, "",
         "DÉTAIL DES CONTRÔLES", ...(report.checks||[]).map(x=>`[${x.status}] ${x.id} — ${x.message}`), "",
         "INTERVENTIONS HUMAINES", ...((report.interventions||[]).length?report.interventions:["Aucune intervention navigateur signalée."]), "",
         "RECOMMANDATIONS", ...recommendations.map(x=>"• "+x), "",

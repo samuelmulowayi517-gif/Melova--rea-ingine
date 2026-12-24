@@ -28,7 +28,7 @@ test("version endpoint reports V957", async () => {
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.version, "V957");
-  assert.equal(body.apiVersion, "1.1.0");
+  assert.equal(body.apiVersion, "1.2.0");
 });
 
 test("engine status does not claim functional certification", async () => {
