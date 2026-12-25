@@ -1,16 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { detectRuntime, runAutoConfig, validateProcessorRegistry, AUTO_CONFIG_ENGINE_VERSION } from "../engines/auto-config/auto-config-engine.js";
+import { detectRuntime, runAutoConfig, AUTO_CONFIG_ENGINE_VERSION } from "../engines/auto-config/auto-config-engine.js";
 
 function fakeDocument(ids) { return { getElementById: id => ids.includes(id) ? ({ id }) : null }; }
 
 test("AUTO CONFIG exposes a versioned engine", () => {
-  assert.equal(AUTO_CONFIG_ENGINE_VERSION, "1.3.0");
+  assert.equal(AUTO_CONFIG_ENGINE_VERSION, "1.1.0");
 });
 
 test("runtime discovery detects present and missing interfaces", () => {
-  const result = detectRuntime({ documentRef: fakeDocument(["hubRunAutoConfig", "melovaQcRun", "engineSpeed", "originalFile"]), windowRef: { isSecureContext: true, fetch, AudioContext: function () {} } });
+  const result = detectRuntime({ documentRef: fakeDocument(["hubRunAutoConfig", "melovaQcRun", "engineSpeed", "originalFile", "cleanVoiceFile", "cleanVoiceButton"]), windowRef: { isSecureContext: true, fetch, AudioContext: function () {}, runMelovaCleanFallback() {}, runMelovaFalVoiceClean() {} } });
   assert.equal(result.modules.find(m => m.id === "auto-config").available, true);
+  assert.equal(result.modules.find(m => m.id === "clean-fallback").available, true);
+  assert.equal(result.modules.find(m => m.id === "fal-clean-client").available, true);
   assert.equal(result.modules.find(m => m.id === "separation-ui").available, false);
   assert.equal(result.limits.maxFileSizeBytes, 90 * 1024 * 1024);
   assert.equal(result.limits.maxDurationSeconds, 900);
@@ -24,12 +26,13 @@ test("audit checks routes and engine assets without secret access", async () => 
   };
   const report = await runAutoConfig({
     baseUrl: "https://melova.test",
-    documentRef: fakeDocument(["hubRunAutoConfig", "melovaQcRun", "engineSpeed", "originalFile", "cleanAudioFile", "separationFile", "reaFilmProduction", "melovaServicesCard"]),
-    windowRef: { isSecureContext: true, fetch: fetchImpl, AudioContext: function () {} },
+    documentRef: fakeDocument(["hubRunAutoConfig", "melovaQcRun", "engineSpeed", "originalFile", "cleanVoiceFile", "cleanVoiceButton", "melovaSeparateButton", "reaFilmProduction", "melovaServicesCard"]),
+    windowRef: { isSecureContext: true, fetch: fetchImpl, AudioContext: function () {}, runMelovaCleanFallback() {}, runMelovaFalVoiceClean() {}, MELOVA_ENGINE_HUB: { testBus: async () => ({ ok: true, received: true }) } },
     fetchImpl
   });
   assert.equal(report.engine, "MELOVA AUTO CONFIG ENGINE");
   assert.ok(report.checks.some(c => c.id === "route:autoconfig-diagnostics"));
+  assert.ok(report.checks.some(c => c.id === "engine-hub-self-test" && c.status === "PASS"));
   assert.ok(report.checks.some(c => c.id === "asset:auto-config"));
   assert.ok(calls.every(c => c.method === "GET"));
   assert.ok(report.forbiddenAutomaticActions.some(x => x.includes("FAL_KEY")));
@@ -38,77 +41,20 @@ test("audit checks routes and engine assets without secret access", async () => 
 
 test("missing critical interface blocks release", async () => {
   const fetchImpl = async () => ({ ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ ok: true }) });
-  const report = await runAutoConfig({ baseUrl: "https://melova.test", documentRef: fakeDocument([]), windowRef: { isSecureContext: true, fetch: fetchImpl, AudioContext: function () {} }, fetchImpl });
+  const report = await runAutoConfig({ baseUrl: "https://melova.test", documentRef: fakeDocument([]), windowRef: { isSecureContext: true, fetch: fetchImpl, AudioContext: function () {}, MELOVA_ENGINE_HUB: { testBus: async () => ({ ok: true, received: true }) } }, fetchImpl });
   assert.equal(report.status, "FAIL");
   assert.equal(report.releaseAllowed, false);
 });
 
 
-test("processor registry validates dependencies and detects missing dependencies", () => {
-  const good = validateProcessorRegistry([
-    { id: "core", required: true, enabled: true, available: true },
-    { id: "dsp", required: true, enabled: true, available: true, dependencies: ["core"] }
-  ]);
-  assert.ok(good.some(item => item.id === "dependency:dsp:core" && item.status === "PASS"));
-  const bad = validateProcessorRegistry([{ id: "dsp", required: true, enabled: true, available: true, dependencies: ["core"] }]);
-  assert.ok(bad.some(item => item.id === "dependency:dsp:core" && item.status === "FAIL"));
-});
-
-test("preproduction report never authorizes production deployment", async () => {
-  const fetchImpl = async () => ({ ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ ok: true }) });
-  const report = await runAutoConfig({ baseUrl: "https://melova.test", documentRef: fakeDocument(["hubRunAutoConfig", "melovaQcRun", "engineSpeed", "originalFile"]), windowRef: { isSecureContext: true, fetch: fetchImpl, AudioContext: function () {}, MELOVA_PROCESSOR_REGISTRY: [{ id: "core", required: true, enabled: true, available: true }] }, fetchImpl });
-  assert.equal(report.deploymentDecision, "PREPRODUCTION_ONLY");
-  assert.equal(report.productionDeploymentAuthorized, false);
-});
-
-test("processor registry validation warns when a processor is unavailable", () => {
-  const checks = validateProcessorRegistry([
-    { id: "CORE", required: true, enabled: true, available: true, dependencies: [], verification: { codePresence: "present", configuration: "declared", connectivity: "not_tested", functional: "not_certified" } },
-    { id: "DSP", required: false, enabled: false, available: false, dependencies: ["CORE"], verification: { codePresence: "planned", configuration: "not_configured", connectivity: "not_tested", functional: "not_tested" } }
-  ]);
-  assert.ok(checks.some(c => c.id === "processor:DSP" && c.status === "WARN"));
-  assert.ok(checks.some(c => c.id === "evidence:DSP:functional" && c.status === "WARN"));
-});
-
-test("processor registry validation detects missing dependencies and cycles", () => {
-  const checks = validateProcessorRegistry([
-    { id: "A", required: true, enabled: true, available: true, dependencies: ["B"], verification: {} },
-    { id: "B", required: true, enabled: true, available: true, dependencies: ["A"], verification: {} },
-    { id: "C", required: false, enabled: true, available: true, dependencies: ["MISSING"], verification: {} }
-  ]);
-  assert.ok(checks.some(c => c.id === "dependency-cycle:A" && c.status === "FAIL"));
-  assert.ok(checks.some(c => c.id === "dependency:C:MISSING" && c.status === "WARN"));
-});
-
-
-test("AUTO CONFIG verifies the central instrument library through a read-only list call", async () => {
-  let reads = 0;
-  const fetchImpl = async () => ({ ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ ok: true }) });
-  const win = {
-    isSecureContext: true, fetch: fetchImpl, AudioContext: function () {},
-    MELOVA_PROCESSOR_REGISTRY: [],
-    MelovaInstrumentLibrary: { list: async () => { reads++; return [{ id: "sample-1" }, { id: "sample-2" }]; } }
-  };
-  const report = await runAutoConfig({
-    baseUrl: "https://melova.test",
-    documentRef: fakeDocument(["hubRunAutoConfig", "melovaQcRun", "engineSpeed", "originalFile", "melovaInstrumentLibrary", "milList"]),
-    windowRef: win, fetchImpl
-  });
-  const check = report.checks.find(c => c.id === "instrument-library:read");
-  assert.equal(reads, 1);
-  assert.equal(check.status, "PASS");
-  assert.equal(check.details.sampleCount, 2);
-  assert.equal(check.details.readOnly, true);
-});
-
-test("AUTO CONFIG blocks when the central instrument library API is unavailable", async () => {
+test("missing local fallback implementation blocks release", async () => {
   const fetchImpl = async () => ({ ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ ok: true }) });
   const report = await runAutoConfig({
     baseUrl: "https://melova.test",
-    documentRef: fakeDocument(["hubRunAutoConfig", "melovaQcRun", "engineSpeed", "originalFile", "melovaInstrumentLibrary", "milList"]),
-    windowRef: { isSecureContext: true, fetch: fetchImpl, AudioContext: function () {} },
+    documentRef: fakeDocument(["hubRunAutoConfig", "melovaQcRun", "engineSpeed", "originalFile", "cleanVoiceFile", "cleanVoiceButton"]),
+    windowRef: { isSecureContext: true, fetch: fetchImpl, AudioContext: function () {}, MELOVA_ENGINE_HUB: { testBus: async () => ({ ok: true, received: true }) } },
     fetchImpl
   });
-  assert.equal(report.checks.find(c => c.id === "instrument-library:read").status, "FAIL");
+  assert.equal(report.checks.find(c => c.id === "module:clean-fallback").status, "FAIL");
   assert.equal(report.releaseAllowed, false);
 });

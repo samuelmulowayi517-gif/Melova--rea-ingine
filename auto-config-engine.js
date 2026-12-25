@@ -1,78 +1,22 @@
 /**
- * MELOVA AUTO CONFIG ENGINE — V1.2.0
- * Read-only preproduction discovery, dependency validation and safe planning. Never reads secrets,
+ * MELOVA AUTO CONFIG ENGINE — V1.0.0
+ * Read-only discovery + safe initialization planner. Never reads secrets,
  * writes Worker bindings, changes routes, or submits provider jobs.
  */
 import { runQualityControl, checkModuleRegistry, evaluateQualityGate } from "../../../MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js";
 
-export const AUTO_CONFIG_ENGINE_VERSION = "1.3.0";
+export const AUTO_CONFIG_ENGINE_VERSION = "1.1.0";
 
 const MODULES = Object.freeze([
   { id: "auto-config", label: "AUTO CONFIG ENGINE", required: true, elementIds: ["hubRunAutoConfig"], assetPaths: ["/MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js"] },
   { id: "quality-control", label: "QUALITY CONTROL ENGINE", required: true, elementIds: ["melovaQcRun"], assetPaths: ["/MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js"] },
   { id: "studio-ui", label: "STUDIO", required: true, elementIds: ["engineSpeed", "originalFile"] },
-  { id: "clean-ui", label: "CLEAN", required: false, elementIds: ["cleanAudioFile", "cleanFile"] },
-  { id: "separation-ui", label: "SEPARATION", required: false, elementIds: ["separationFile", "separateAudioFile"] },
+  { id: "clean-fallback", label: "CLEAN FALLBACK ENGINE", required: true, elementIds: ["cleanVoiceFile", "cleanVoiceButton"], runtimeFunction: "runMelovaCleanFallback" },
+  { id: "fal-clean-client", label: "FAL.AI CLEAN CLIENT", required: false, elementIds: ["cleanVoiceButton"], runtimeFunction: "runMelovaFalVoiceClean" },
+  { id: "separation-ui", label: "SEPARATION CLIENT", required: false, elementIds: ["melovaSeparateButton"] },
   { id: "rea-ui", label: "RÉA", required: false, elementIds: ["reaFilmProduction"] },
-  { id: "services-ui", label: "SERVICES", required: false, elementIds: ["melovaServicesCard"] },
-  { id: "instrument-library", label: "BIBLIOTHÈQUE INSTRUMENTALE", required: true, elementIds: ["melovaInstrumentLibrary", "milList"] }
+  { id: "services-ui", label: "SERVICES", required: false, elementIds: ["melovaServicesCard"] }
 ]);
-
-
-/** Validate a declared processor dependency graph without executing processors. */
-export function validateProcessorRegistry(registry) {
-  if (!Array.isArray(registry)) return [{ id: "processor-registry", status: "WARN", message: "Registre des processeurs non déclaré : leur connectivité ne peut pas être confirmée." }];
-  const checks = [];
-  const byId = new Map();
-  for (const item of registry) {
-    const id = typeof item?.id === "string" ? item.id.trim() : "";
-    if (!id) { checks.push({ id: "processor-id", status: "FAIL", message: "Un processeur ne possède pas d'identifiant valide." }); continue; }
-    if (byId.has(id)) { checks.push({ id: `processor:${id}`, status: "FAIL", message: "Identifiant de processeur dupliqué." }); continue; }
-    byId.set(id, item);
-  }
-
-  // Validate dependencies and distinguish declaration from actual operational proof.
-  for (const [id, item] of byId) {
-    const dependencies = Array.isArray(item.dependencies) ? item.dependencies : [];
-    if (!Array.isArray(item.dependencies)) checks.push({ id: `dependencies:${id}`, status: "FAIL", message: `La liste des dépendances de ${id} est invalide.` });
-    if (new Set(dependencies).size !== dependencies.length) checks.push({ id: `dependencies:${id}`, status: "FAIL", message: `Dépendance dupliquée pour ${id}.` });
-    for (const dependency of dependencies) {
-      const target = byId.get(dependency);
-      if (!target) checks.push({ id: `dependency:${id}:${dependency}`, status: item.required ? "FAIL" : "WARN", message: `Dépendance ${dependency} absente pour ${id}.` });
-      else if (target.enabled === false || target.available === false) checks.push({ id: `dependency:${id}:${dependency}`, status: item.required ? "FAIL" : "WARN", message: `Dépendance ${dependency} indisponible pour ${id}.` });
-      else checks.push({ id: `dependency:${id}:${dependency}`, status: "PASS", message: `Dépendance ${dependency} déclarée disponible pour ${id}.` });
-    }
-    if (item.required && (item.enabled === false || item.available === false)) checks.push({ id: `processor:${id}`, status: "FAIL", message: `Processeur requis ${id} désactivé ou indisponible.` });
-    else if (item.enabled === false || item.available === false) checks.push({ id: `processor:${id}`, status: "WARN", message: `Processeur ${id} non disponible ; aucune capacité opérationnelle n'est certifiée.` });
-    else checks.push({ id: `processor:${id}`, status: "PASS", message: `Déclaration du processeur ${id} cohérente ; cela ne constitue pas une certification fonctionnelle.` });
-
-    const verification = item.verification || {};
-    for (const stage of ["codePresence", "configuration", "connectivity", "functional"]) {
-      if (typeof verification[stage] !== "string" || !verification[stage].trim()) {
-        checks.push({ id: `evidence:${id}:${stage}`, status: "WARN", message: `Preuve ${stage} absente pour ${id}.` });
-      } else if (/not_tested|not_certified|not_confirmed|requires_|unverified|planned/i.test(verification[stage])) {
-        checks.push({ id: `evidence:${id}:${stage}`, status: "WARN", message: `Étape ${stage} non certifiée pour ${id}.` });
-      }
-    }
-  }
-
-  // Detect dependency cycles (including self-dependencies).
-  const visiting = new Set(), visited = new Set();
-  function visit(id, chain = []) {
-    if (visiting.has(id)) {
-      checks.push({ id: `dependency-cycle:${id}`, status: "FAIL", message: `Cycle de dépendances détecté : ${[...chain, id].join(" → ")}.` });
-      return;
-    }
-    if (visited.has(id)) return;
-    visiting.add(id);
-    for (const dep of (Array.isArray(byId.get(id)?.dependencies) ? byId.get(id).dependencies : [])) if (byId.has(dep)) visit(dep, [...chain, id]);
-    visiting.delete(id); visited.add(id);
-  }
-  for (const id of byId.keys()) visit(id);
-
-  if (!checks.length) checks.push({ id: "processor-registry", status: "WARN", message: "Aucun processeur déclaré dans le registre." });
-  return checks;
-}
 
 function safeText(value) {
   return String(value ?? "").replace(/(FAL_KEY|API_KEY|TOKEN|SECRET)\s*[:=]\s*[^\s,;]+/gi, "$1=[MASQUÉ]").slice(0, 220);
@@ -81,8 +25,10 @@ function safeText(value) {
 export function detectRuntime({ documentRef = globalThis.document, windowRef = globalThis.window } = {}) {
   const modules = MODULES.map(spec => {
     const foundIds = spec.elementIds.filter(id => !!documentRef?.getElementById?.(id));
-    const available = spec.elementIds.length ? foundIds.length > 0 : true;
-    return { id: spec.id, label: spec.label, required: spec.required, available, enabled: true, foundIds };
+    const elementsReady = spec.elementIds.length ? foundIds.length === spec.elementIds.length : true;
+    const runtimeReady = spec.runtimeFunction ? typeof windowRef?.[spec.runtimeFunction] === "function" : true;
+    const available = elementsReady && runtimeReady;
+    return { id: spec.id, label: spec.label, required: spec.required, available, enabled: true, foundIds, runtimeFunction: spec.runtimeFunction || null };
   });
   const limits = {
     maxFileSizeBytes: 90 * 1024 * 1024,
@@ -107,30 +53,6 @@ export async function runAutoConfig(options = {}) {
   const runtime = detectRuntime({ documentRef: options.documentRef, windowRef: options.windowRef });
   const fetchImpl = options.fetchImpl || globalThis.fetch;
   const checks = [...checkModuleRegistry(runtime.modules.map(({ id, required, available, enabled }) => ({ id, required, available, enabled })))];
-  checks.push(...validateProcessorRegistry(options.processorRegistry ?? options.windowRef?.MELOVA_PROCESSOR_REGISTRY));
-
-  // Read-only verification of the real central instrument-library API.
-  // list() reads IndexedDB; it does not add, alter, or delete samples.
-  const instrumentLibrary = options.windowRef?.MelovaInstrumentLibrary;
-  if (typeof instrumentLibrary?.list === "function") {
-    try {
-      const samples = await instrumentLibrary.list();
-      if (Array.isArray(samples)) {
-        checks.push({
-          id: "instrument-library:read",
-          status: "PASS",
-          message: `Bibliothèque instrumentale accessible en lecture (${samples.length} échantillon(s)).`,
-          details: { sampleCount: samples.length, readOnly: true }
-        });
-      } else {
-        checks.push({ id: "instrument-library:read", status: "FAIL", message: "La bibliothèque a répondu avec un format inattendu." });
-      }
-    } catch {
-      checks.push({ id: "instrument-library:read", status: "FAIL", message: "La lecture de la bibliothèque instrumentale a échoué." });
-    }
-  } else {
-    checks.push({ id: "instrument-library:read", status: "FAIL", message: "API MelovaInstrumentLibrary.list indisponible ; liaison IndexedDB non confirmée." });
-  }
 
   for (const module of runtime.modules) {
     for (const elementId of module.foundIds) {
@@ -147,7 +69,8 @@ export async function runAutoConfig(options = {}) {
     fetchImpl,
     timeoutMs: options.timeoutMs || 5000,
     endpoints: options.endpoints || [
-      { id: "app-version", path: "/api/version", critical: true, expectJson: true },
+      { id: "worker-health", path: "/api/health", critical: true, expectJson: true },
+      { id: "engine-readiness-legacy", path: "/api/engine/status", critical: false, expectJson: true },
       { id: "engine-readiness", path: "/api/engines/status", critical: false, expectJson: true },
       { id: "autoconfig-diagnostics", path: "/api/autoconfig/diagnostics", critical: false, expectJson: true }
     ]
@@ -167,6 +90,24 @@ export async function runAutoConfig(options = {}) {
     }
   }
 
+  const engineHub = options.windowRef?.MELOVA_ENGINE_HUB || globalThis.window?.MELOVA_ENGINE_HUB;
+  if (engineHub && typeof engineHub.testBus === "function") {
+    try {
+      const busResult = await engineHub.testBus();
+      checks.push({
+        id: "engine-hub-self-test",
+        status: busResult?.ok === true && busResult?.received === true ? "PASS" : "FAIL",
+        message: busResult?.ok === true && busResult?.received === true
+          ? "MELOVA ENGINE HUB transmet et reçoit les événements."
+          : "MELOVA ENGINE HUB ne confirme pas son auto-test."
+      });
+    } catch {
+      checks.push({ id: "engine-hub-self-test", status: "FAIL", message: "Auto-test du MELOVA ENGINE HUB interrompu." });
+    }
+  } else {
+    checks.push({ id: "engine-hub-self-test", status: "FAIL", message: "MELOVA ENGINE HUB absent ou non initialisé." });
+  }
+
   for (const intervention of runtime.interventions) checks.push({ id: "human-intervention", status: "WARN", message: safeText(intervention) });
   const gate = evaluateQualityGate(checks);
   return {
@@ -180,10 +121,8 @@ export async function runAutoConfig(options = {}) {
     modules: runtime.modules,
     limits: runtime.limits,
     interventions: runtime.interventions,
-    safeActions: ["Détection des interfaces", "Validation du registre des processeurs et de leurs dépendances", "Vérification des fichiers moteurs", "Contrôle GET des routes", "Préparation du rapport de préproduction"],
+    safeActions: ["Détection des interfaces réelles", "Vérification des fonctions locales", "Auto-test du bus MELOVA ENGINE HUB", "Vérification des fichiers moteurs", "Contrôle GET des routes", "Préparation du rapport de configuration"],
     forbiddenAutomaticActions: ["Lecture ou affichage de FAL_KEY et autres secrets", "Modification des variables Cloudflare", "Création ou modification de routes Worker", "Lancement de jobs payants fal.ai", "Déploiement en production"],
-    deploymentDecision: "PREPRODUCTION_ONLY",
-    productionDeploymentAuthorized: false,
     checks
   };
 }

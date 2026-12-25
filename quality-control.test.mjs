@@ -81,3 +81,21 @@ test('plain HTTP external origins are rejected', async () => {
   assert.equal(report.releaseAllowed, false);
   assert.equal(report.checks[0].status, S.FAIL);
 });
+
+
+test("gateway route is not certified ready when engine dependencies are missing", async () => {
+  const report = await runQualityControl({
+    baseUrl: "https://melova.test",
+    endpoints: [{ id: "engine-status", path: "/api/engine/status", critical: false, expectJson: true }],
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      headers: { get: () => "application/json" },
+      json: async () => ({ ok: true, gateway: "loaded", audioProcessing: "not_configured", fal: "not_configured", missingConfiguration: ["FAL_KEY"] })
+    })
+  });
+  const check = report.checks.find(item => item.id === "route:engine-status");
+  assert.equal(check.status, "WARN");
+  assert.match(check.message, /configuration est absente/);
+  assert.equal(JSON.stringify(report).includes("FAL_KEY="), false);
+});

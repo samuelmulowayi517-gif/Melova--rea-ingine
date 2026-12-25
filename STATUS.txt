@@ -1,9 +1,8 @@
-MELOVA QUALITY CONTROL ENGINE V1.0.0
-Livraison : intégré à MELOVA PROGRESSION 30 via index.html
-Interface : panneau QUALITY CONTROL et raccourci présents
-Coordination : utilisé par AUTO CONFIG ENGINE et MELOVA ENGINE HUB
-Fonctions : contrôles GET en lecture seule, registre de modules, analyse audio locale et porte de validation
-Tests automatisés : 8 réussis / 0 échec lors de l’audit local du 22-12-2026
-Tests réels Cloudflare / Android / navigateur : NON EFFECTUÉS
+MELOVA QUALITY CONTROL ENGINE V1.0.1
+Intégration frontend : OUI
+Tests unitaires : 9 réussis / 0 échec
+Analyse audio locale : disponible via Web Audio API
+Contrôles HTTP : GET uniquement
+Test Fal.ai réel : NON EFFECTUÉ
+Test Android réel : NON EFFECTUÉ
 Déploiement Cloudflare : NON EFFECTUÉ
-FAL_KEY et secrets : non lus, non modifiés, non exposés

@@ -1,14 +1,15 @@
 /**
- * MELOVA QUALITY CONTROL ENGINE — V1.0.0
+ * MELOVA QUALITY CONTROL ENGINE — V1.0.1
  * Read-only quality checks. No provider jobs are submitted and no secrets are read or returned.
  * Runtime: modern browsers, Cloudflare Workers, and Node.js (ES modules).
  */
 
-export const QC_ENGINE_VERSION = "1.0.0";
+export const QC_ENGINE_VERSION = "1.0.1";
 
 const STATUS = Object.freeze({ PASS: "PASS", WARN: "WARN", FAIL: "FAIL" });
 const DEFAULT_ENDPOINTS = Object.freeze([
-  { id: "app-version", path: "/api/version", critical: true, expectJson: true },
+  { id: "worker-health", path: "/api/health", critical: true, expectJson: true },
+  { id: "engine-readiness-legacy", path: "/api/engine/status", critical: false, expectJson: true },
   { id: "engine-readiness", path: "/api/engines/status", critical: false, expectJson: true },
   { id: "autoconfig-diagnostics", path: "/api/autoconfig/diagnostics", critical: false, expectJson: true }
 ]);
@@ -225,9 +226,18 @@ export async function runQualityControl(options = {}) {
       }
       if (response.ok) {
         const payloadOk = payload && typeof payload === "object" && "ok" in payload ? payload.ok !== false : true;
-        checks.push(makeCheck(`route:${id}`, payloadOk ? STATUS.PASS : STATUS.WARN,
-          payloadOk ? `Route disponible (${response.status}).` : `Route répond mais signale une indisponibilité (${response.status}).`,
-          { httpStatus: response.status }));
+        const missingConfiguration = Array.isArray(payload?.missingConfiguration) && payload.missingConfiguration.length > 0;
+        const engineNotReady = payload?.initialized === false || payload?.ready === false ||
+          payload?.audioProcessing === "not_configured" || payload?.separation === "not_configured" ||
+          payload?.fal === "not_configured" || missingConfiguration;
+        const semanticallyReady = payloadOk && !engineNotReady;
+        const detail = engineNotReady
+          ? "Route accessible, mais une dépendance moteur ou une configuration est absente."
+          : !payloadOk ? "Route répond mais signale une indisponibilité." : "Route disponible.";
+        const status = semanticallyReady ? STATUS.PASS : endpoint.critical === true ? STATUS.FAIL : STATUS.WARN;
+        checks.push(makeCheck(`route:${id}`, status,
+          `${detail} (HTTP ${response.status}).`,
+          { httpStatus: response.status, missingConfiguration: missingConfiguration ? payload.missingConfiguration : undefined }));
       } else if ([401, 403, 503].includes(response.status) && endpoint.critical !== true) {
         checks.push(makeCheck(`route:${id}`, STATUS.WARN, `Route protégée ou dépendance non configurée (${response.status}).`, { httpStatus: response.status }));
       } else {

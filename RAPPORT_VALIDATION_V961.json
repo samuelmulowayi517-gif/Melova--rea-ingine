@@ -1,0 +1,27 @@
+{
+  "package": "MELOVA PROGRESSION 30 V961 ENGINE AUDIT FIX",
+  "source_archive": "MELOVA_PROGRESSION30_AUTO_CONFIG_ENGINE_V1_INTEGRE.zip",
+  "auto_config_engine": "1.1.0",
+  "auto_config_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "quality_control_tests": {
+    "passed": 9,
+    "failed": 0
+  },
+  "inline_script_blocks": 37,
+  "inline_script_syntax": "OK",
+  "html_ids": 783,
+  "duplicate_html_ids": [],
+  "worker_audio_routes_included": false,
+  "fal_ai_real_call_tested": false,
+  "cloudflare_deployed": false,
+  "android_real_device_tested": false,
+  "production_certified": false,
+  "notes": [
+    "CLEAN FALLBACK DSP local est présent et utilisé comme secours dans le flux de nettoyage.",
+    "Séparation et restauration IA dépendent des routes Worker audio et du fournisseur distant.",
+    "AUTO CONFIG vérifie les fonctions et le bus local, et contrôle les routes en GET sans déclencher de job payant."
+  ]
+}
