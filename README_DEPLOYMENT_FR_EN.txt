@@ -15,3 +15,11 @@ Opening an HTML file from a ZIP is not the same as opening a website. Some Andro
 - Remote audio processing still requires the correctly configured MELOVA RÉA Worker and provider credentials on the server.
 - This package does not certify fal.ai connectivity, ONNX model availability, Worker routes, or production audio processing.
 - No Cloudflare deployment was performed as part of packaging.
+
+
+## Enrichment 1.3.2
+- AUTO CONFIG now attempts to initialize the local MELOVA Web Audio engine after the user presses the diagnostic button.
+- The report verifies the actual AudioContext state (`running`), the engine state, and the master audio bus.
+- Audio initialization is retry-safe: failed startup cleans up the partial context so a later user retry can work.
+- This remains a Pages-only package. It does not include the MELOVA RÉA Worker source and does not verify provider authentication or execute paid fal.ai jobs.
+- Keep `FAL_KEY` and all provider credentials in Cloudflare Worker secrets; never place them in this ZIP or browser code.

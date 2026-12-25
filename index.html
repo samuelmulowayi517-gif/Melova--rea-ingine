@@ -1836,7 +1836,7 @@ Amina retrouve son frère devant la maison." style="width:100%;box-sizing:border
  <div class="status" id="hubIntegrationReport" role="status" aria-live="polite">Le test vérifiera le bus de communication local, les interfaces présentes et l'état du service Cloudflare.</div>
  <div class="filebox" id="melovaAutoConfigCard" style="margin-top:12px;border:1px solid #8a713b;scroll-margin-top:18px">
   <strong>🤖 MELOVA AUTO CONFIG ENGINE</strong>
-  <p class="hint">Détecte les modules, vérifie les fichiers moteurs, les routes GET de diagnostic et les prérequis navigateur. Ne lit pas FAL_KEY, ne teste pas l’authentification fal.ai et ne lance aucun traitement audio. Les secrets et ressources Cloudflare manquants restent des interventions humaines protégées.</p>
+  <p class="hint">Détecte les modules, initialise le bus audio local après action utilisateur, vérifie les fichiers moteurs et les routes GET. Ne lit pas FAL_KEY, ne teste pas l’authentification fal.ai et ne lance aucun traitement distant. Les secrets et ressources Cloudflare manquants restent des interventions humaines protégées.</p>
   <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
    <button class="btn primary" id="hubRunAutoConfig" type="button">⚙️ Lancer l’auto-diagnostic</button>
    <span class="pill" id="hubAutoConfigState">En attente</span>
@@ -1853,7 +1853,7 @@ Amina retrouve son frère devant la maison." style="width:100%;box-sizing:border
    </ul>
    <p class="hint"><strong>Cycle :</strong> Détecter → Analyser → Recommander → Configurer → Tester → Valider.</p>
   </div>
-  <div class="status" id="hubAutoConfigReport" role="status" aria-live="polite">Le diagnostic vérifiera les interfaces, les fichiers moteurs, les routes GET de diagnostic et les prérequis navigateur. Il ne vérifie ni FAL_KEY, ni l’authentification fal.ai, ni les routes de traitement audio.</div>
+  <div class="status" id="hubAutoConfigReport" role="status" aria-live="polite">Le diagnostic tentera aussi d’initialiser le bus audio local après ton clic. Il ne lit pas FAL_KEY, ne teste pas l’authentification fal.ai et ne lance aucun traitement distant.</div>
  </div>
  <div class="divider" style="height:1px;background:var(--line);margin:16px 0"></div>
  <h3>🔐 Administration MELOVA SERVICES</h3>
@@ -4347,11 +4347,32 @@ renderPercussionInstruments();
   emit(name,detail={}){(this.listeners.get(name)||[]).forEach(fn=>{try{fn(detail)}catch(e){console.error(e)}});},
   on(name,fn){if(!this.listeners.has(name))this.listeners.set(name,new Set());this.listeners.get(name).add(fn);return()=>this.listeners.get(name).delete(fn);},
   async init(){
-   if(this.context){if(this.context.state==='suspended')await this.context.resume();return this;}
-   const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw new Error('Web Audio API indisponible dans ce navigateur.');
-   this.context=new Ctx();this.master=this.context.createGain();this.analyser=this.context.createAnalyser();this.analyser.fftSize=256;
-   this.master.gain.value=this.masterVolume;this.master.connect(this.analyser);this.analyser.connect(this.context.destination);
-   await this.context.resume();this.state='ready';this.routeAllMedia();this.emit('ready',{sampleRate:this.context.sampleRate});return this;
+   // Idempotent and retry-safe: a failed resume must never leave a half-initialized context.
+   if(this.context && this.context.state!=='closed'){
+    try{
+     if(this.context.state==='suspended')await this.context.resume();
+     if(this.context.state!=='running')throw new Error('Le contexte audio n’est pas en état running.');
+     this.state='ready';this.routeAllMedia();this.emit('ready',{sampleRate:this.context.sampleRate,reused:true});return this;
+    }catch(error){
+     this.state='error';
+     throw new Error('Reprise du moteur audio impossible : '+(error?.message||error));
+    }
+   }
+   const Ctx=window.AudioContext||window.webkitAudioContext;
+   if(!Ctx)throw new Error('Web Audio API indisponible dans ce navigateur.');
+   let context=null,master=null,analyser=null;
+   try{
+    context=new Ctx();master=context.createGain();analyser=context.createAnalyser();analyser.fftSize=256;
+    master.gain.value=this.masterVolume;master.connect(analyser);analyser.connect(context.destination);
+    await context.resume();
+    if(context.state!=='running')throw new Error('Le navigateur n’a pas autorisé le démarrage du contexte audio.');
+    this.context=context;this.master=master;this.analyser=analyser;this.state='ready';
+    this.routeAllMedia();this.emit('ready',{sampleRate:context.sampleRate,reused:false});return this;
+   }catch(error){
+    try{if(context&&context.state!=='closed')await context.close();}catch{}
+    this.context=null;this.master=null;this.analyser=null;this.state='idle';
+    throw new Error('Initialisation audio échouée : '+(error?.message||error));
+   }
   },
   attachMediaElement(elementOrId){
    if(!this.context||!this.master)throw new Error('Initialise d’abord MELOVA ENGINE.');
@@ -6854,7 +6875,7 @@ const QUALITY_CONTROL_STATUS = STATUS;
  */
 
 
-const AUTO_CONFIG_ENGINE_VERSION = "1.3.1";
+const AUTO_CONFIG_ENGINE_VERSION = "1.3.2";
 
 // The engines below are embedded in index.html in this Pages package.
 // Do not probe legacy standalone asset paths that are not part of this archive.
@@ -6961,6 +6982,29 @@ async function runAutoConfig(options = {}) {
   const checks = [...checkModuleRegistry(runtime.modules.map(({ id, required, available, enabled }) => ({ id, required, available, enabled })))];
   checks.push(...validateProcessorRegistry(options.processorRegistry ?? options.windowRef?.MELOVA_PROCESSOR_REGISTRY));
 
+  // A user-initiated AUTO CONFIG click is a valid browser gesture for Web Audio.
+  // Initialize only the local audio bus; never launch provider jobs or expose secrets.
+  const audioEngine = options.windowRef?.MELOVA_ENGINE;
+  if (typeof audioEngine?.init === "function") {
+    try {
+      await audioEngine.init();
+      const audioState = audioEngine.context?.state;
+      const ready = audioEngine.state === "ready" && audioState === "running" && !!audioEngine.master;
+      checks.push({
+        id: "engine:audio-runtime",
+        status: ready ? "PASS" : "FAIL",
+        message: ready
+          ? `MELOVA ENGINE initialisé · Web Audio ${audioState} · ${audioEngine.context.sampleRate} Hz.`
+          : `Le noyau audio n'a pas atteint l'état opérationnel (engine=${audioEngine.state || "unknown"}, context=${audioState || "absent"}).`,
+        details: { engineState: audioEngine.state || "unknown", contextState: audioState || "absent", sampleRate: audioEngine.context?.sampleRate || null }
+      });
+    } catch (error) {
+      checks.push({ id: "engine:audio-runtime", status: "FAIL", message: safeText(error?.message || error) });
+    }
+  } else {
+    checks.push({ id: "engine:audio-runtime", status: "FAIL", message: "API window.MELOVA_ENGINE.init indisponible : noyau audio non chargé." });
+  }
+
   // Read-only verification of the real central instrument-library API.
   // list() reads IndexedDB; it does not add, alter, or delete samples.
   const instrumentLibrary = options.windowRef?.MelovaInstrumentLibrary;
@@ -7063,7 +7107,7 @@ async function runAutoConfig(options = {}) {
   button.addEventListener("click", async () => {
     button.disabled = true;
     if (state) state.textContent = "AUTO CONFIG V1.3 · diagnostic de préproduction en cours…";
-    if (reportNode) reportNode.textContent = "Détection des modules, contrôle des fichiers moteurs et vérification GET des routes. Aucun secret ne sera lu.";
+    if (reportNode) reportNode.textContent = "Initialisation du bus audio local, détection des modules et vérification GET des routes. Aucun secret ne sera lu.";
     try {
       const report = await runAutoConfig({ baseUrl: window.location.origin, documentRef: document, windowRef: window, timeoutMs: 6000 });
       const labels = { PASS: "RÉUSSI", WARN: "AVERTISSEMENT", FAIL: "BLOQUANT" };
