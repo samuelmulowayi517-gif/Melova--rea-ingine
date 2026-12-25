@@ -1,11 +1,11 @@
-name = "melova-rea-engine-bridge-v958"
-main = "src/index.js"
+name = "melova-rea-engine-r2-staging"
+main = "index.js"
 compatibility_date = "2026-12-25"
-workers_dev = true
+
+[[r2_buckets]]
+binding = "AUDIO"
+bucket_name = "melova-audio"
 
 [vars]
-# Set real HTTPS service URLs only after deploying the corresponding services.
-# AUDIO_PROCESSING_URL = "https://your-audio-service.example"
-# SEPARATION_API_URL = "https://your-separation-service.example"
-
-# Store FAL_KEY with: npx wrangler secret put FAL_KEY
+# Restrict this to your deployed MELOVA Pages origin before production use.
+ALLOWED_ORIGIN = "https://melova-progression-30.pages.dev"

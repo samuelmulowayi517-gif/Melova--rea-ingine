@@ -1,73 +1,8 @@
-MELOVA V4 + RÉA HUMOUR & VIDEOS IA — SYNC V01
+MELOVA V4 — R2 UPLOAD GATEWAY STAGING ADDITION
 
-Integration source: MELOVA_V4_PAGES_READY_AUTOCONFIG_FIX_1_3_5_MICRO_REPAIR_LIVE_WAVEFORM.zip (base)
-Creative module source: MELOVA_REA_HUMOUR_VIDEOS_IA_v01.zip
-
-Integrated:
-- RÉA HUMOUR & VIDEOS IA section, responsive styles, local storyboard/brief builder and JSON export.
-- The humour module is initialized after its DOM section and uses unique IDs.
-
-Preserved from the base:
-- Current MELOVA V4 application and Engine Hub / Auto Config content.
-- Micro-Repair implementation and live waveform/playhead behavior.
-- Existing audio, separation, studio and export code.
-
-Validation performed during packaging:
-- Confirmed all expected module markers are present.
-- Confirmed no duplicate HTML IDs after merge.
-- JavaScript syntax validation is performed separately in this packaging workflow.
-
-Not claimed / still requires live tests:
-- No actual AI video generation, voice generation, lip-sync or MP4 render is enabled by the humour brief module.
-- No remote Worker route, provider credential, or paid AI job was tested.
-- The requested Micro-Repair behavior change (silence the vocal stem only while preserving instruments) is NOT implemented in this synchronization ZIP. It needs a dedicated audio-engine change and stem-based regression tests.
-
-
-MELOVA V4 + RÉA HUMOUR & VIDEOS IA — SYNC V02 · PRE-TRACK SEPARATION
-
-Added:
-- A dedicated MELOVA SEPARATION ENGINE panel immediately below the manual Micro-Repair editor.
-- Independent source-file selection and separation workflow using the existing MELOVA RÉA Worker routes:
-  /api/audio/upload-url, /api/audio/separate, and /api/audio/separate/status.
-- Vocal stem download plus instrumental accompaniment handling. Uses a returned instrumental/backing stem when available; otherwise combines returned non-vocal stems locally into a stereo WAV.
-- Preview players for the isolated voice and instrumental accompaniment.
-- Explicit transfer action that loads the vocal stem into the synchronized Studio voice input and the instrumental stem into the Studio instrument input, using the existing change handlers.
-- Original source remains unchanged; limits remain 90 MB and 15 minutes.
-
-Preserved:
-- Existing manual Micro-Repair editor and its audio editing behavior.
-- Existing cleaner separation flow and its controls.
-- Existing Studio track synchronization and export code.
-- Existing RÉA HUMOUR & VIDEOS IA module.
-
-Validation performed:
-- Parsed all inline JavaScript blocks with Node.js syntax checking.
-- Checked the HTML for duplicate IDs; none found.
-- Confirmed the new separation panel is positioned directly after the manual Micro-Repair editor.
-
-Live validation still required:
-- The Worker must expose the existing upload/separation/status routes and have a valid FAL_KEY/provider configuration.
-- A real separation job, browser-side stem download, and final Studio playback/export must be tested with an audio file. These cannot be verified by static ZIP inspection.
-
-
-MELOVA V4 + RÉA HUMOUR & VIDEOS IA — SYNC V03 · WORKER ROUTE FIX
-
-Corrected:
-- Replaced the malformed default Worker hostname `melova--rea-ingine` with the registered Worker name `melova-rea-engine`.
-- Improved Worker request errors: HTTP 404 now identifies the exact API route and explains that the route may be missing or the Worker deployment may be absent.
-- Improved network failure messaging without exposing credentials or response secrets.
-- Preserved the pre-track separation UI, source preservation, stem download/recomposition, and Studio transfer behavior.
-
-Important:
-- This is a Pages-side URL and diagnostics correction only.
-- The separate Cloudflare Worker must still be deployed at the configured hostname and must implement POST /api/audio/upload-url, POST /api/audio/separate, and GET /api/audio/separate/status.
-- FAL_KEY must remain a Cloudflare Worker secret. No credentials are embedded in this ZIP.
-- A real separation job has not been run by this packaging step; do not treat this ZIP as live-certified.
-
-
-MELOVA V04 · CONNECTION DIAGNOSTIC SYNTAX AND RETRY FIX
-
-- Fixed a pre-existing unmatched parenthesis in the MELOVA CORE Connection Test Engine module.
-- Fixed the `finally` handler to re-enable its own diagnostic button instead of referencing an undefined `actionButtons` variable.
-- The diagnostic module now passes JavaScript syntax validation and can be retried after success or failure.
-- This remains a read-only diagnostic: it performs GET checks only and does not upload audio or launch provider jobs.
+- Preserved the existing Pages application and current separation UI.
+- Added worker-r2/index.js with R2 upload URL, binary upload, file retrieval, health check, CORS, audio content-type checks, and 90 MB size validation.
+- Added worker-r2/wrangler.toml with AUDIO bucket binding and a staging Worker name.
+- Added worker-r2/README.md with deployment and validation steps.
+- Separation route explicitly remains HTTP 501 until the fal.ai model configuration and queue lifecycle are verified.
+- No secrets, credentials, or live deployment changes included.

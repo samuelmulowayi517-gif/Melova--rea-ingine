@@ -1,37 +1,36 @@
-# MELOVA REA ENGINE Bridge — V959
+# MELOVA RÉA ENGINE — R2 upload gateway (staging)
 
-This package provides a Cloudflare Worker API gateway and explicit configuration diagnostics for the MELOVA REA ENGINE integration path.
+This folder adds a separate Cloudflare Worker for audio upload and retrieval through the `AUDIO` R2 binding. It is deliberately named `melova-rea-engine-r2-staging` so it does not overwrite the existing Worker.
 
-## API routes
+## 1. Create the bucket
 
-- `GET /api/health` — runtime and route health.
-- `GET /api/engine/status` — configuration status.
-- `GET /api/engine/diagnostics` — route and environment diagnostics.
-- `POST /api/engine/initialize` — checks runtime and required service configuration.
+```bash
+npx wrangler r2 bucket create melova-audio
+```
 
-## Deploy
+## 2. Deploy the staging Worker
 
-1. Install Node.js and run `npm install`.
-2. Authenticate with Cloudflare: `npx wrangler login`.
-3. Deploy: `npm run deploy`.
-4. Test the deployed Worker:
-   - `GET https://YOUR-WORKER.workers.dev/api/health`
-   - `GET https://YOUR-WORKER.workers.dev/api/engine/status`
-   - `GET https://YOUR-WORKER.workers.dev/api/engine/diagnostics`
-   - `POST https://YOUR-WORKER.workers.dev/api/engine/initialize`
+From this folder:
 
-## Configuration
+```bash
+npx wrangler deploy
+```
 
-Set `AUDIO_PROCESSING_URL` and `SEPARATION_API_URL` as Worker variables only when the corresponding HTTPS services actually exist. Store `FAL_KEY` as a secret:
+The `wrangler.toml` binds the bucket as `AUDIO`. Set `ALLOWED_ORIGIN` to the exact Pages origin you use. Do not use `*` for a production deployment.
 
-`npx wrangler secret put FAL_KEY`
+## 3. Verify the upload gateway
 
-Never place API keys in source code, the browser, or `wrangler.toml`.
+Open `https://<staging-worker-host>/api/health`. Confirm `r2_bound: true`.
+
+The upload flow is:
+
+1. `POST /api/audio/upload-url` with `{ "file_name": "song.mp3", "content_type": "audio/mpeg", "file_size": 12345 }`.
+2. The response contains `upload_url`, `file_url`, and `headers`.
+3. `PUT upload_url` with the raw audio bytes and the returned Content-Type.
+4. `GET file_url` must return the uploaded audio.
 
 ## Important integration boundary
 
-This bridge fixes a common API-routing failure pattern by exposing explicit routes and structured 404 responses. It does **not** contain an audio DSP engine, a vocal-cleaning implementation, or a source-code patch for the current MELOVA PROGRESSION 30 application. A configured endpoint or secret is not proof of working audio processing. The initialize route now reports `initialized: false` when required configuration is missing; `gatewayLoaded: true` refers only to the Worker gateway, not the audio engine. Full integration requires the current PROGRESSION 30 source and the deployed REA ENGINE routing configuration, followed by real audio input/output tests.
+The Pages application currently expects the existing Worker to implement the fal.ai queue routes `/api/audio/separate` and `/api/audio/separate/status`. This package implements R2 upload and file retrieval only. `/api/audio/separate` intentionally returns HTTP 501 until the exact fal.ai model ID, request schema, and status/result handling are verified. It does not claim that separation is operational and does not launch paid jobs.
 
-## Local tests
-
-Run `npm test` after `npm install`. Tests cover health, status, initialization honesty, and unknown-route behavior.
+Do not replace the existing production Worker with this staging Worker. First validate R2 upload, then merge these routes into the existing Worker while preserving its already-working separation and status routes. Keep `FAL_KEY` in Cloudflare Worker secrets only; never put it in Pages, HTML, or this ZIP.
