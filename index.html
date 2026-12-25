@@ -6854,14 +6854,17 @@ const QUALITY_CONTROL_STATUS = STATUS;
  */
 
 
-const AUTO_CONFIG_ENGINE_VERSION = "1.3.0";
+const AUTO_CONFIG_ENGINE_VERSION = "1.3.1";
 
+// The engines below are embedded in index.html in this Pages package.
+// Do not probe legacy standalone asset paths that are not part of this archive.
+// UI detection uses the real element IDs present in the preserved application.
 const MODULES = Object.freeze([
-  { id: "auto-config", label: "AUTO CONFIG ENGINE", required: true, elementIds: ["hubRunAutoConfig"], assetPaths: ["/MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js"] },
-  { id: "quality-control", label: "QUALITY CONTROL ENGINE", required: true, elementIds: ["melovaQcRun"], assetPaths: ["/MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js"] },
+  { id: "auto-config", label: "AUTO CONFIG ENGINE", required: true, elementIds: ["hubRunAutoConfig"] },
+  { id: "quality-control", label: "QUALITY CONTROL ENGINE", required: true, elementIds: ["melovaQcRun"] },
   { id: "studio-ui", label: "STUDIO", required: true, elementIds: ["engineSpeed", "originalFile"] },
-  { id: "clean-ui", label: "CLEAN", required: false, elementIds: ["cleanAudioFile", "cleanFile"] },
-  { id: "separation-ui", label: "SEPARATION", required: false, elementIds: ["separationFile", "separateAudioFile"] },
+  { id: "clean-ui", label: "CLEAN", required: false, elementIds: ["cleanVoiceFile", "cleanVoiceButton"] },
+  { id: "separation-ui", label: "SEPARATION", required: false, elementIds: ["melovaSeparateButton", "melovaSeparationStems"] },
   { id: "rea-ui", label: "RÉA", required: false, elementIds: ["reaFilmProduction"] },
   { id: "services-ui", label: "SERVICES", required: false, elementIds: ["melovaServicesCard"] },
   { id: "instrument-library", label: "BIBLIOTHÈQUE INSTRUMENTALE", required: true, elementIds: ["melovaInstrumentLibrary", "milList"] }
