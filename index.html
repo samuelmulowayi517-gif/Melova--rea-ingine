@@ -1806,6 +1806,14 @@ Amina retrouve son frère devant la maison." style="width:100%;box-sizing:border
  <div class="eyebrow" style="color:#e6c77b">COUCHE TRANSVERSALE · V955</div>
  <h2>🧩 MELOVA ENGINE HUB — coordination V955</h2>
  <p>Centre de contrôle des moteurs disponibles dans le navigateur et des services externes à raccorder. Les moteurs locaux réalisent les opérations indiquées ci-dessous ; les connexions serveur, IA distante et transmissions réelles restent explicitement signalées comme non configurées.</p>
+ <div class="filebox" style="margin:14px 0;border:1px solid #b99a51;background:rgba(185,154,81,.08)">
+  <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
+   <button class="btn primary" id="hubInitializeAllEngines" type="button" style="font-weight:800">⚡ INITIALISER TOUS LES MOTEURS</button>
+   <span class="pill" id="hubInitializeAllState">Prêt à initialiser</span>
+  </div>
+  <p class="hint" style="margin:8px 0 0">Initialise les moteurs locaux disponibles, puis lance les contrôles AUTO CONFIG et les tests de connexion. Les services distants, secrets et API non configurés restent signalés sans être modifiés.</p>
+  <div class="status" id="hubInitializeAllReport" role="status" aria-live="polite" style="margin-top:10px">Aucune initialisation globale lancée.</div>
+ </div>
  <div class="grid" id="melovaEngineStatusGrid">
   <div class="filebox"><strong>🎚️ MELOVA AUDIO ENGINE</strong><p class="hint">Noyau audio Web Audio existant · tempo, bus principal et lecture des pistes.</p><span class="pill" id="hubAudioState">Vérification…</span></div>
   <div class="filebox"><strong>📊 MELOVA AUDIO DIAGNOSTIC</strong><p class="hint">Analyse locale d'un fichier : durée, canaux, fréquence, niveau RMS et crête.</p><span class="pill" id="hubAnalysisState">Installé localement</span></div>
@@ -5316,6 +5324,29 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
  const speedControl=byId('engineSpeed');
  if(speedControl){const publishSpeed=()=>EngineHub.emit('studio.speed.changed',{value:Number(speedControl.value),source:'MELOVA_VITESSE'});speedControl.addEventListener('input',publishSpeed);speedControl.addEventListener('change',publishSpeed);}
  window.MELOVA_ENGINE_HUB=EngineHub;
+ // Global initialization entry point: reuse existing local engine controls without replacing their implementations.
+ const initializeAllButton=byId('hubInitializeAllEngines');
+ initializeAllButton?.addEventListener('click',()=>{
+  const report=byId('hubInitializeAllReport');
+  const state=byId('hubInitializeAllState');
+  const audioInit=byId('engineInit');
+  const autoConfig=byId('hubRunAutoConfig');
+  const integrationTests=byId('hubRunIntegrationTests');
+  initializeAllButton.disabled=true;
+  if(state)state.textContent='Initialisation en cours…';
+  if(report)report.textContent='Démarrage des moteurs locaux disponibles et lancement des diagnostics. Les services externes ne seront pas activés automatiquement.';
+  if(audioInit && !audioInit.disabled) audioInit.click();
+  if(autoConfig && !autoConfig.disabled) autoConfig.click();
+  if(integrationTests && !integrationTests.disabled) integrationTests.click();
+  EngineHub.emit('system.initialize-all.requested',{audioInitializerPresent:!!audioInit,autoConfigPresent:!!autoConfig,integrationTestsPresent:!!integrationTests});
+  if(state)state.textContent='Initialisation locale lancée · vérification en cours';
+  if(report)report.textContent='Commande transmise aux initialiseurs existants : moteur audio local, AUTO CONFIG et tests inter-moteurs. Consulte les rapports AUTO CONFIG et Connexions pour les résultats. Les moteurs IA/vidéo, paiements, SMS et services Worker nécessitent toujours leurs raccordements propres.';
+  window.setTimeout(()=>{
+   if(state)state.textContent='Cycle de lancement terminé · consulter les résultats';
+   if(report)report.textContent+=' Le lancement des contrôles est terminé ; un lancement ne signifie pas que tous les services distants sont opérationnels.';
+   initializeAllButton.disabled=false;
+  },1200);
+ });
  set('hubAudioState',EngineHub.capabilities.audioEngine?'Moteur Vitesse d’origine détecté':'Interface audio détectée · moteur à initialiser');
  set('hubAnalysisState',EngineHub.capabilities.audioAnalysis?'Installé · analyse locale':'Indisponible');
  set('hubIntegrityState',EngineHub.capabilities.sha256?'Installé · SHA-256':'Web Crypto indisponible');
