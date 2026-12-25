@@ -28,3 +28,11 @@ Opening an HTML file from a ZIP is not the same as opening a website. Some Andro
 - Audio initialization is retry-safe: failed startup cleans up the partial context so a later user retry can work.
 - This remains a Pages-only package. It does not include the MELOVA RÉA Worker source and does not verify provider authentication or execute paid fal.ai jobs.
 - Keep `FAL_KEY` and all provider credentials in Cloudflare Worker secrets; never place them in this ZIP or browser code.
+
+
+MELOVA 1.3.5 — MICRO-REPAIR LIVE WAVEFORM
+- Added an audio playback control directly in Micro-Repair.
+- The waveform displays a vertical playhead synchronized to audio currentTime.
+- Optional auto-follow scrolls the visible waveform during playback while preserving zoom and selection.
+- Playback source refreshes after loading, applying edits, or undoing.
+- Existing selection, copy, cut, paste, undo, export, and source-preservation logic retained.

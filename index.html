@@ -1206,6 +1206,11 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
  </div>
  <div class="hint" id="repairZoomLabel">Zoom : 1× · piste entière</div>
  <canvas id="repairWaveform" height="150" style="display:block;width:100%;height:150px;background:#090d13;border:1px solid #344454;border-radius:10px;touch-action:pan-y"></canvas>
+ <div class="filebox" style="margin-top:8px">
+  <strong>▶ Lecture synchronisée</strong>
+  <audio id="repairPlaybackAudio" controls preload="metadata" style="display:block;width:100%;margin-top:8px"></audio>
+  <label class="hint" style="display:flex;align-items:center;gap:8px;margin-top:8px"><input id="repairAutoFollow" type="checkbox" checked/> Suivre automatiquement la lecture sur la forme d’onde</label>
+ </div>
  <div class="grid" style="margin-top:8px">
   <div class="filebox"><label for="repairSelectionStart">Début de sélection (secondes)</label><input id="repairSelectionStart" type="number" min="0" step="0.001" value="0" style="width:100%;padding:9px"/></div>
   <div class="filebox"><label for="repairSelectionEnd">Fin de sélection (secondes)</label><input id="repairSelectionEnd" type="number" min="0" step="0.001" value="0" style="width:100%;padding:9px"/></div>
@@ -2915,6 +2920,53 @@ let repairCtx=null, repairSourceBuffer=null, repairWorkingBuffer=null, repairCli
 let repairSelection={start:0,end:0}, repairPending=null, repairUndoStack=[];
 let repairZoom=1, repairPan=0, repairDragging=false, repairDragStart=0;
 const repairCanvas=$('repairWaveform'), repairCanvasCtx=repairCanvas.getContext('2d');
+const repairPlaybackAudio=$('repairPlaybackAudio');
+let repairPlaybackUrl=null, repairPlaybackFrame=0;
+function repairRefreshPlaybackSource(){
+ if(!repairPlaybackAudio)return;
+ const b=repairWorkingBuffer||repairSourceBuffer;
+ if(!b)return;
+ const blob=encodeCleanWav(b);
+ const nextUrl=URL.createObjectURL(blob);
+ const wasPlaying=!repairPlaybackAudio.paused;
+ const oldTime=repairPlaybackAudio.currentTime||0;
+ repairPlaybackAudio.pause();
+ repairPlaybackAudio.src=nextUrl;
+ repairPlaybackAudio.load();
+ if(repairPlaybackUrl)URL.revokeObjectURL(repairPlaybackUrl);
+ repairPlaybackUrl=nextUrl;
+ repairPlaybackAudio.addEventListener('loadedmetadata',function restorePosition(){
+  repairPlaybackAudio.removeEventListener('loadedmetadata',restorePosition);
+  try{repairPlaybackAudio.currentTime=Math.min(oldTime,b.duration);}catch(_){}
+  if(wasPlaying)repairPlaybackAudio.play().catch(()=>{});
+ },{once:true});
+}
+function repairFollowPlayback(){
+ if(!repairPlaybackAudio||repairPlaybackAudio.paused||!repairWorkingBuffer)return;
+ const t=repairPlaybackAudio.currentTime||0;
+ if($('repairAutoFollow').checked&&repairZoom>1){
+  const span=repairCurrentDuration()/repairZoom,range=repairVisibleRange();
+  if(t>range.start+span*.82||t<range.start){
+   repairPan=Math.max(0,Math.min(repairCurrentDuration()-span,t-span*.22));
+  }
+ }
+ repairDrawWaveform();
+ repairPlaybackFrame=requestAnimationFrame(repairFollowPlayback);
+}
+function repairStopPlaybackFollow(){
+ if(repairPlaybackFrame)cancelAnimationFrame(repairPlaybackFrame);
+ repairPlaybackFrame=0;
+ repairDrawWaveform();
+}
+repairPlaybackAudio.addEventListener('play',()=>{
+ if(repairPlaybackFrame)cancelAnimationFrame(repairPlaybackFrame);
+ repairPlaybackFrame=requestAnimationFrame(repairFollowPlayback);
+});
+repairPlaybackAudio.addEventListener('pause',repairStopPlaybackFollow);
+repairPlaybackAudio.addEventListener('ended',repairStopPlaybackFollow);
+repairPlaybackAudio.addEventListener('seeked',repairDrawWaveform);
+repairPlaybackAudio.addEventListener('timeupdate',repairDrawWaveform);
+
 function repairCloneBuffer(buffer){
  const copy=new AudioBuffer({length:buffer.length,numberOfChannels:buffer.numberOfChannels,sampleRate:buffer.sampleRate});
  for(let c=0;c<buffer.numberOfChannels;c++)copy.copyToChannel(new Float32Array(buffer.getChannelData(c)),c);
@@ -2955,6 +3007,13 @@ function repairDrawWaveform(){
   ctx.fillStyle='rgba(245,190,55,.22)';ctx.fillRect(Math.max(0,x1),0,Math.max(1,Math.min(w,x2)-Math.max(0,x1)),h);
   ctx.strokeStyle='#f4c34e';ctx.lineWidth=2;ctx.strokeRect(Math.max(0,x1),1,Math.max(1,Math.min(w,x2)-Math.max(0,x1)),h-2);
  }
+ if(repairPlaybackAudio&&repairPlaybackAudio.src){
+  const playX=(repairPlaybackAudio.currentTime-range.start)/(range.end-range.start)*w;
+  if(playX>=0&&playX<=w){
+   ctx.strokeStyle='#ffb84d';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(playX,0);ctx.lineTo(playX,h);ctx.stroke();
+   ctx.fillStyle='#ffb84d';ctx.beginPath();ctx.arc(playX,7,3.5,0,Math.PI*2);ctx.fill();
+  }
+ }
  ctx.fillStyle='#aab8c6';ctx.font='11px sans-serif';
  ctx.fillText(range.start.toFixed(3)+' s',5,13);ctx.fillText(range.end.toFixed(3)+' s',Math.max(5,w-75),13);
  $('repairZoomLabel').textContent='Zoom : '+repairZoom+'× · affichage '+range.start.toFixed(3)+' à '+range.end.toFixed(3)+' s';
@@ -2984,7 +3043,7 @@ function repairLoadSource(buffer){
  repairSelection={start:0,end:0};repairPending=null;repairUndoStack=[];repairClipboard=null;
  $('repairPaste').disabled=true;$('repairUndo').disabled=true;$('repairApply').disabled=true;$('repairSave').disabled=true;$('repairPan').value=0;
  repairZoom=1;repairPan=0;repairSetStatus('Piste chargée dans l’éditeur. Sélectionne une zone à réparer manuellement.');
- repairDrawWaveform();
+ repairRefreshPlaybackSource();repairDrawWaveform();
 }
 function repairSetSelection(a,b){
  const d=repairCurrentDuration();a=Math.max(0,Math.min(d,a));b=Math.max(0,Math.min(d,b));
@@ -3040,6 +3099,7 @@ function repairApplyPending(){
 }
 function repairUpdateResultPreview(){
  if(!repairWorkingBuffer)return;
+ repairRefreshPlaybackSource();
  const blob=encodeCleanWav(repairWorkingBuffer);
  if(cleanVoiceResultUrl)URL.revokeObjectURL(cleanVoiceResultUrl);
  cleanVoiceResultBlob=blob;cleanVoiceResultUrl=URL.createObjectURL(blob);
