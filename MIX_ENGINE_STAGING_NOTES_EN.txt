@@ -1,0 +1,10 @@
+MELOVA MIX ENGINE — STAGING ADDITION
+
+Added an independent browser-side multitrack mix console.
+Features: multiple audio imports, per-track gain, stereo pan, low/mid/high EQ, mute/solo, master level, offline stereo render and PCM WAV export.
+
+Boundaries:
+- First staging implementation, not production-certified mastering.
+- Audio is processed locally in the browser; this module does not upload audio.
+- Existing R2 Worker and fal.ai separation routes were not changed.
+- Validate on Android and desktop browsers with real audio before production deployment.

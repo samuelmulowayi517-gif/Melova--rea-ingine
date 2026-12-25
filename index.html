@@ -83,6 +83,15 @@ audio{width:100%;margin-top:8px;height:40px}.compare{display:grid;grid-template-
 <style id="reaHumourVideoIAStyles">
 #reaHumourVideoIA .humour-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#reaHumourVideoIA label{display:block;font-size:12px;font-weight:750;margin:9px 0 5px}#reaHumourVideoIA input,#reaHumourVideoIA select,#reaHumourVideoIA textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:#15130f;color:var(--white)}#reaHumourVideoIA textarea{min-height:82px;resize:vertical}#reaHumourVideoIA .humour-output{white-space:pre-wrap;background:#14120e;border:1px solid var(--line);border-radius:12px;padding:13px;min-height:100px;color:var(--white);font-size:13px;line-height:1.55}#reaHumourVideoIA .humour-note{border-left:3px solid var(--gold);padding:8px 11px;background:#211b11}@media(max-width:560px){#reaHumourVideoIA .humour-grid{grid-template-columns:1fr}}
 </style>
+<style id="melovaMixStudioStyles">
+#melovaMixStudio .mix-track{border:1px solid #75602e;border-radius:12px;background:#17140f;padding:12px}
+#melovaMixStudio .mix-track-head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+#melovaMixStudio .mix-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+#melovaMixStudio .mix-controls label{display:block;font-size:11px;color:#d8cba9}
+#melovaMixStudio .mix-controls input{width:100%;accent-color:#d7ad53}
+#melovaMixStudio .mix-track button{border:1px solid #75602e;border-radius:8px;padding:6px 9px;background:#292217;color:#fff8e8}
+@media(max-width:620px){#melovaMixStudio .mix-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body><main class="app">
 <header class="top"><div class="brand">MELOVA<span>LA CRÉATIVITÉ MUSICALE À PORTÉE DE MAIN</span></div><div class="pill">Studio musical · Création · Arrangement · Production</div></header>
@@ -1937,6 +1946,17 @@ Amina retrouve son frère devant la maison." style="width:100%;box-sizing:border
   <pre id="melovaQcReport" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;background:rgba(0,0,0,.18);padding:12px;border-radius:10px">Le rapport apparaîtra ici.</pre>
   <p class="hint warning">Un statut PASS confirme uniquement les contrôles exécutés. Il ne certifie pas subjectivement la qualité sonore, ne prouve pas que tous les moteurs sont opérationnels et ne remplace pas les essais audio sur Android et ordinateur. Une route facultative protégée peut être signalée en avertissement.</p>
 </section>
+
+
+<section class="card" id="melovaMixStudio" style="border-color:#8b713a">
+<div class="eyebrow">MELOVA AUDIO WORKSPACE</div><h2>🎚️ MELOVA MIX STUDIO — Multipiste</h2>
+<p>Importe plusieurs fichiers audio, règle chaque piste indépendamment, puis crée un mix stéréo WAV. Traitement local dans le navigateur.</p>
+<div class="row" style="margin:12px 0"><div class="filebox"><label for="mixFiles">Importer les pistes audio</label><input id="mixFiles" type="file" accept="audio/*" multiple></div><button class="btn secondary" id="mixClear" type="button">Vider les pistes</button></div>
+<div id="mixTrackList" style="display:grid;gap:10px"></div>
+<div class="card" style="margin-top:14px;background:#17140f"><h3>🎛️ Master Bus</h3><label for="mixMaster">Volume général <strong id="mixMasterValue">100%</strong></label><input id="mixMaster" type="range" min="0" max="120" value="100" style="width:100%;accent-color:#d7ad53">
+<div class="row" style="margin-top:12px"><button class="btn" id="mixRender" type="button">Générer le mix WAV</button><button class="btn secondary" id="mixPlay" type="button" disabled>Écouter le mix</button><button class="btn secondary" id="mixDownload" type="button" disabled>Exporter WAV</button></div>
+<audio id="mixPreview" controls style="width:100%;margin-top:10px;display:none"></audio><p id="mixStatus" class="status" role="status">En attente des pistes audio.</p></div>
+<p class="hint warning">Première version de mixage multipiste. Les effets avancés, bus partagés et automatisations restent à développer.</p></section>
 
 </main>
 <script>
@@ -7432,5 +7452,31 @@ async function runAutoConfig(options = {}) {
  byId('reaHumourExport').addEventListener('click',()=>{if(!lastBrief)return;const blob=new Blob([JSON.stringify(lastBrief,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='MELOVA_REA_Humour_Video_Brief.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  byId('reaHumourReset').addEventListener('click',()=>{['reaHumourIdea','reaHumourCharacter'].forEach(id=>byId(id).value='');byId('reaHumourStyle').selectedIndex=0;byId('reaHumourLength').value='30 secondes';byId('reaHumourAudience').selectedIndex=0;byId('reaHumourResult').textContent='Ton scénario apparaîtra ici après préparation.';byId('reaHumourExport').disabled=true;byId('reaHumourStatus').textContent='Module réinitialisé.';lastBrief=null;});
 })();
+</script>
+<script id="melovaMixStudioEngine">
+(()=>{const $=id=>document.getElementById(id),input=$('mixFiles'),list=$('mixTrackList'),status=$('mixStatus');if(!input||!list||!status)return;
+const tracks=[],AC=window.AudioContext||window.webkitAudioContext;let blob=null,url=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>`${Math.floor(n/60)}:${(n%60).toFixed(1).padStart(4,'0')}`;
+function clearRender(){if(url)URL.revokeObjectURL(url);url=null;blob=null;$('mixPlay').disabled=true;$('mixDownload').disabled=true;$('mixPreview').style.display='none';}
+function draw(){list.innerHTML='';tracks.forEach((t,i)=>{const e=document.createElement('div');e.className='mix-track';e.dataset.index=i;e.innerHTML=`<div class="mix-track-head"><strong>${esc(t.name)}</strong><span class="hint">${fmt(t.buffer.duration)} · ${t.buffer.numberOfChannels} ch.</span><button type="button" data-remove="${i}">Retirer</button></div><div class="mix-controls">
+<div><label>Volume <b data-val="gain">${Math.round(t.gain*100)}%</b></label><input data-param="gain" type="range" min="0" max="150" value="${t.gain*100}"></div>
+<div><label>Pan <b data-val="pan">${Math.round(t.pan*100)}</b></label><input data-param="pan" type="range" min="-100" max="100" value="${t.pan*100}"></div>
+<div><label>Basses <b data-val="low">${t.low} dB</b></label><input data-param="low" type="range" min="-12" max="12" value="${t.low}"></div>
+<div><label>Aigus <b data-val="high">${t.high} dB</b></label><input data-param="high" type="range" min="-12" max="12" value="${t.high}"></div>
+<div><label>Médiums <b data-val="mid">${t.mid} dB</b></label><input data-param="mid" type="range" min="-12" max="12" value="${t.mid}"></div>
+<div style="display:flex;align-items:end;gap:12px"><label><input data-param="mute" type="checkbox" ${t.mute?'checked':''}> Mute</label><label><input data-param="solo" type="checkbox" ${t.solo?'checked':''}> Solo</label></div></div>`;list.appendChild(e);});}
+input.addEventListener('change',async()=>{if(!input.files.length)return;if(!AC){status.textContent='Web Audio API indisponible.';return;}let c;try{c=new AC();for(const f of [...input.files])if(f.type.startsWith('audio/')){const b=await c.decodeAudioData(await f.arrayBuffer());tracks.push({name:f.name,buffer:b,gain:1,pan:0,low:0,mid:0,high:0,mute:false,solo:false});}draw();clearRender();status.textContent=`${tracks.length} piste(s) chargée(s).`;}catch(e){status.textContent='Import impossible : '+e.message;}finally{if(c)try{await c.close()}catch{}input.value='';}});
+list.addEventListener('input',e=>{const c=e.target.closest('[data-param]');if(!c)return;const row=c.closest('.mix-track'),t=tracks[+row.dataset.index],p=c.dataset.param;t[p]=(p==='mute'||p==='solo')?c.checked:Number(c.value)/(p==='gain'||p==='pan'?100:1);const label=row.querySelector(`[data-val="${p}"]`);if(label)label.textContent=p==='gain'?Math.round(t.gain*100)+'%':p==='pan'?Math.round(t.pan*100):t[p]+' dB';clearRender();});
+list.addEventListener('click',e=>{const b=e.target.closest('[data-remove]');if(!b)return;tracks.splice(+b.dataset.remove,1);draw();clearRender();status.textContent='Piste retirée.';});
+$('mixClear').addEventListener('click',()=>{tracks.length=0;draw();clearRender();status.textContent='Toutes les pistes ont été retirées.';});
+$('mixMaster').addEventListener('input',()=>{$('mixMasterValue').textContent=$('mixMaster').value+'%';clearRender();});
+function toWav(b){const ch=b.numberOfChannels,n=b.length,r=b.sampleRate,ab=new ArrayBuffer(44+n*ch*2),v=new DataView(ab),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};w(0,'RIFF');v.setUint32(4,36+n*ch*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,r,true);v.setUint32(28,r*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*ch*2,true);const d=Array.from({length:ch},(_,i)=>b.getChannelData(i));let o=44;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const x=Math.max(-1,Math.min(1,d[c][i]));v.setInt16(o,x<0?x*32768:x*32767,true);o+=2;}return new Blob([ab],{type:'audio/wav'});}
+$('mixRender').addEventListener('click',async()=>{if(!tracks.length){status.textContent='Importe au moins une piste.';return;}const solo=tracks.some(t=>t.solo),active=tracks.filter(t=>!t.mute&&(!solo||t.solo));if(!active.length){status.textContent='Aucune piste audible : vérifie Mute et Solo.';return;}const rate=Math.max(...active.map(t=>t.buffer.sampleRate)),duration=Math.max(...active.map(t=>t.buffer.duration)),Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!Offline){status.textContent='OfflineAudioContext indisponible.';return;}$('mixRender').disabled=true;status.textContent='Calcul du mixage…';try{const ctx=new Offline(2,Math.ceil(duration*rate),rate),master=ctx.createGain(),comp=ctx.createDynamicsCompressor();master.gain.value=+$('mixMaster').value/100;comp.threshold.value=-1;comp.knee.value=3;comp.ratio.value=2;comp.attack.value=.01;comp.release.value=.18;master.connect(comp);comp.connect(ctx.destination);
+for(const t of active){const s=ctx.createBufferSource();s.buffer=t.buffer;const lo=ctx.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=180;lo.gain.value=t.low;const md=ctx.createBiquadFilter();md.type='peaking';md.frequency.value=1200;md.Q.value=.8;md.gain.value=t.mid;const hi=ctx.createBiquadFilter();hi.type='highshelf';hi.frequency.value=6500;hi.gain.value=t.high;const g=ctx.createGain();g.gain.value=t.gain;const p=ctx.createStereoPanner();p.pan.value=t.pan;s.connect(lo);lo.connect(md);md.connect(hi);hi.connect(g);g.connect(p);p.connect(master);s.start(0);}
+const result=await ctx.startRendering();clearRender();blob=toWav(result);url=URL.createObjectURL(blob);$('mixPreview').src=url;$('mixPreview').style.display='block';$('mixPlay').disabled=false;$('mixDownload').disabled=false;status.textContent=`Mix WAV généré · ${fmt(result.duration)} · stéréo.`;}catch(e){status.textContent='Erreur de mixage : '+e.message;}finally{$('mixRender').disabled=false;}});
+$('mixPlay').addEventListener('click',()=>$('mixPreview').play().catch(()=>{status.textContent='Utilise le lecteur audio pour démarrer.';}));
+$('mixDownload').addEventListener('click',()=>{if(!blob)return;const a=document.createElement('a');a.href=url;a.download='MELOVA_Mix_Studio.wav';a.click();});
+window.addEventListener('beforeunload',()=>{if(url)URL.revokeObjectURL(url);});})();
 </script>
 </body></html>

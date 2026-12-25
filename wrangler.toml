@@ -1,7 +1,11 @@
-name = "melova-rea-engine"
-main = "src/index.js"
-compatibility_date = "2026-12-01"
+name = "melova-rea-engine-r2-staging"
+main = "index.js"
+compatibility_date = "2026-12-25"
 
 [[r2_buckets]]
 binding = "AUDIO"
 bucket_name = "melova-audio"
+
+[vars]
+# Restrict this to your deployed MELOVA Pages origin before production use.
+ALLOWED_ORIGIN = "https://melova-progression-30.pages.dev"
