@@ -3,5 +3,5 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 
 [[r2_buckets]]
-binding = "melova-audio"
-bucket_name = "NOM-DE-VOTRE-BUCKET"
+binding = "audio"
+bucket_name = "melova-audio"
