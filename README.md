@@ -1,6 +1,6 @@
-# MELOVA REA ENGINE Bridge — V958
+# MELOVA REA ENGINE Bridge — V959
 
-This package provides a real Cloudflare Worker API gateway and honest initialization diagnostics for the MELOVA REA ENGINE integration path.
+This package provides a Cloudflare Worker API gateway and explicit configuration diagnostics for the MELOVA REA ENGINE integration path.
 
 ## API routes
 
@@ -30,7 +30,7 @@ Never place API keys in source code, the browser, or `wrangler.toml`.
 
 ## Important integration boundary
 
-This bridge fixes a common API-routing failure pattern by exposing explicit routes and structured 404 responses. It does **not** contain an audio DSP engine, a vocal-cleaning implementation, or a source-code patch for the current MELOVA PROGRESSION 30 application. A configured endpoint or secret is not proof of working audio processing. Full integration requires the current PROGRESSION 30 source and the deployed REA ENGINE routing configuration, followed by real audio input/output tests.
+This bridge fixes a common API-routing failure pattern by exposing explicit routes and structured 404 responses. It does **not** contain an audio DSP engine, a vocal-cleaning implementation, or a source-code patch for the current MELOVA PROGRESSION 30 application. A configured endpoint or secret is not proof of working audio processing. The initialize route now reports `initialized: false` when required configuration is missing; `gatewayLoaded: true` refers only to the Worker gateway, not the audio engine. Full integration requires the current PROGRESSION 30 source and the deployed REA ENGINE routing configuration, followed by real audio input/output tests.
 
 ## Local tests
 

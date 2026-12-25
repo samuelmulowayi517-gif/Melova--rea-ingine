@@ -1,4 +1,4 @@
-const VERSION = "V958";
+const VERSION = "V959";
 const REQUIRED_ROUTES = ["/api/health", "/api/engine/status", "/api/engine/initialize", "/api/engine/diagnostics"];
 
 function json(data, status = 200) {
@@ -46,11 +46,12 @@ async function initialize(env) {
   const ready = checks.every(c => c.passed);
   return {
     ok: ready,
-    initialized: true,
+    gatewayLoaded: true,
+    initialized: ready,
     packageVersion: VERSION,
-    state: ready ? "gateway_initialized_configuration_present" : "gateway_initialized_engines_not_verified",
+    state: ready ? "configuration_present_engine_execution_unverified" : "gateway_loaded_engine_initialization_blocked",
     checks,
-    warning: "No audio processing is claimed by this bridge. Endpoint reachability and real audio input/output tests are still required."
+    warning: "This bridge does not execute audio processing. Configured endpoints and credentials are presence checks only; endpoint reachability, provider authentication, model execution, and real audio input/output tests remain unverified."
   };
 }
 
