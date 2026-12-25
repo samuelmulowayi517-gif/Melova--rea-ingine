@@ -1,41 +1,40 @@
-# MELOVA QUALITY CONTROL ENGINE — V1.0.0
+# MELOVA — prototype intégré REA v02
 
-Processeur de contrôle qualité MELOVA V1.0.1. Cette livraison est intégrée à l'application et ne modifie pas le Worker de production.
+## Base
+Le fichier HTML reprend le prototype `MELOVA_Micro_Repair_Anti_Duplication_Ordre_Integration.html` conservé comme base. Les studios et moteurs déjà présents sont gardés. Le module REA est ajouté dans la zone Studio Clips sans remplacer le Studio Clips classique.
 
-## Fonctions V1
+## Vérifications effectuées
+- 17 blocs JavaScript inline du fichier de base passés à `node --check` sans erreur de syntaxe.
+- 308 éléments `<button>` repérés dans la base.
+- 455 identifiants HTML repérés.
+- Une référence de contrôle `cleanVoiceResult` est utilisée de façon optionnelle par l’audit et ne correspond pas à un élément HTML (elle n’empêche pas le chargement).
+- Ces vérifications statiques ne valident pas les traitements audio sur des fichiers réels ni les connexions aux API externes.
 
-- Contrôle en lecture seule des routes HTTP déclarées (GET uniquement).
-- Détection sémantique d'une passerelle HTTP 200 qui déclare néanmoins le moteur non configuré ou non initialisé.
-- Vérification d'un registre de modules : identifiants dupliqués, modules requis absents, modules facultatifs indisponibles.
-- Analyse de mesures audio issues d'un `AudioBuffer` déjà décodé : durée, fréquence, canaux, crête, RMS, écrêtage et silence.
-- Comparaison avant/après : dérive de durée, augmentation d'écrêtage, disparition du signal et changement de canaux.
-- Porte de validation : un contrôle critique en échec interdit la validation.
-- Les routes protégées ou dépendances absentes peuvent être signalées en avertissement si elles ne sont pas critiques.
+## REA : rôle exact
+REA Video analyse une vidéo existante plan par plan et prépare un rapport de reconstruction. Ce n’est pas un générateur vidéo. La création de scènes neuves/personnages dansants nécessite un moteur vidéo génératif distinct, à sélectionner et connecter.
 
-## Sécurité et limites
+## Activer l'analyse REA
+Le dossier `rea-backend/` contient un service FastAPI qui appelle la commande officielle `rea-video decompose`. Déployer ce service sur une machine/plateforme capable d’exécuter Python et FFmpeg (pas directement dans Cloudflare Pages). Dans le module REA de la page, saisir l’URL HTTPS du service.
 
-- Aucun fichier audio n'est envoyé par le moteur de contrôle.
-- Aucun traitement fal.ai n'est déclenché ; aucun crédit n'est consommé.
-- Le module ne lit pas `FAL_KEY`, les secrets Cloudflare ou les tokens administrateur.
-- Aucun secret n'est inclus dans le rapport.
-- Les vérifications HTTP utilisent exclusivement GET.
-- Les mesures audio sont des contrôles techniques ; elles ne remplacent pas une écoute comparative humaine ni un test sur appareil réel.
-- Ce module n'est pas encore raccordé à l'interface ni aux routes de production de MELOVA PROGRESSION 30.
-
-## Tests locaux
-
-Prérequis : Node.js 18 ou supérieur.
-
+Exécution locale :
 ```bash
-node --test tests/quality-control.test.mjs
+cd rea-backend
+pip install -r requirements.txt
+uvicorn app:app --host 0.0.0.0 --port 8080
 ```
 
-## Intégration prévue
+Pour la production, ajouter une authentification, des limites d’usage, une politique de conservation/suppression des fichiers et un stockage de tâches durable. Le service fourni est un pont de prototype et ne doit pas être exposé sans ces protections.
 
-1. Ajouter `engines/quality-control/quality-control-engine.js` au dépôt MELOVA RÉA ENGINE.
-2. Ajouter les tests dans `tests/`.
-3. Raccorder ensuite le rapport à MELOVA CORE et à MELOVA AUTO CONFIG ENGINE.
-4. Exécuter les tests locaux, puis tests Cloudflare en environnement de préproduction.
-5. Ne pas autoriser la publication tant que les contrôles critiques et les essais réels ne sont pas réussis.
+## Limites importantes
+Le site Cloudflare Pages n'a pas été modifié ni déployé par ce paquet. Les API externes (séparation IA, génération vidéo, etc.) exigent leurs services, secrets et crédits. Un bouton visible ne signifie pas qu'un moteur distant est opérationnel. Les fonctions navigateur existantes doivent encore être testées sur Android avec de vrais médias.
 
-La présente V1 est un prototype de module testable, pas une déclaration de validation de la production.
+## Source REA
+https://github.com/JuneYaooo/rea-video
+Commande documentée : `rea-video decompose video.mp4 -o out/video`.
+
+
+## Module ajouté — MELOVA RÉA HUMOUR & VIDÉOS IA
+
+Le module prépare un concept humoristique, un brief structuré et un découpage de storyboard exportable en JSON. Il est ajouté sans supprimer ni remplacer les fonctions existantes.
+
+**Limite de cette version :** la génération effective des vidéos, la synthèse vocale, la synchronisation labiale et le rendu MP4 ne sont pas activés par ce module. Ils nécessitent des moteurs IA vidéo/audio dédiés, leurs identifiants et des tests d'intégration. Le résultat actuel est un brief de production, pas une vidéo générée.

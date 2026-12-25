@@ -1,0 +1,6 @@
+MELOVA REA HUMOUR & VIDEOS IA v01
+- Added a standalone creative module inside the existing REA prototype.
+- Added idea, style, duration, character and destination inputs.
+- Added local scenario/storyboard brief preparation and JSON export.
+- Preserved existing REA, audio and mastering code.
+- Video generation, voice generation, lip-sync and MP4 rendering remain pending dedicated engine integration and validation.

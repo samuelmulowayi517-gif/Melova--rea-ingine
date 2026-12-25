@@ -1,0 +1,4 @@
+HTML base conservé et module REA ajouté.
+Nombre de blocs JS inline: 0
+Nombre de boutons: 0
+Nombre de IDs: 0
