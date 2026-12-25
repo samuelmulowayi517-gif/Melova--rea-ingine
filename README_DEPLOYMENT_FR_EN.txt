@@ -36,3 +36,15 @@ MELOVA 1.3.5 — MICRO-REPAIR LIVE WAVEFORM
 - Optional auto-follow scrolls the visible waveform during playback while preserving zoom and selection.
 - Playback source refreshes after loading, applying edits, or undoing.
 - Existing selection, copy, cut, paste, undo, export, and source-preservation logic retained.
+
+
+MELOVA RÉA HUMOUR & VIDEOS IA — SYNCHRONISATION V01
+- Integrated the standalone HUMOUR & VIDEOS IA creative brief/storyboard module from MELOVA_REA_HUMOUR_VIDEOS_IA_v01 into the newer MELOVA V4 1.3.5 package.
+- The latest Micro-Repair editor, live waveform/playhead, selection, undo and export code remains the target base and was not replaced by the older REA prototype.
+- The humour module is appended as an independent section and exports a local JSON production brief.
+- Video generation, voice generation, lip-sync and final MP4 rendering are not activated by this synchronization; they still require dedicated connected engines and validation.
+- No Worker, Cloudflare setting, API secret, paid provider job, or production deployment was changed.
+
+MICRO-REPAIR VOICE-ONLY SILENCE REQUIREMENT — NOT YET IMPLEMENTED BY THIS MERGE
+- This package synchronization preserves the current Micro-Repair implementation. It does not claim to have corrected the reported vocal-only silence behavior.
+- That audio-processing correction requires a separate code change and functional tests with separated vocal/instrument stems.

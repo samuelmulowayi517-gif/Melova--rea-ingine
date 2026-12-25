@@ -80,6 +80,9 @@ audio{width:100%;margin-top:8px;height:40px}.compare{display:grid;grid-template-
 @media(max-width:560px){.melova-services-entry{align-items:stretch;flex-direction:column;padding:14px}.melova-services-entry-button{width:100%;min-height:46px}.melova-services-entry strong{font-size:16px}}
 
 </style>
+<style id="reaHumourVideoIAStyles">
+#reaHumourVideoIA .humour-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#reaHumourVideoIA label{display:block;font-size:12px;font-weight:750;margin:9px 0 5px}#reaHumourVideoIA input,#reaHumourVideoIA select,#reaHumourVideoIA textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:#15130f;color:var(--white)}#reaHumourVideoIA textarea{min-height:82px;resize:vertical}#reaHumourVideoIA .humour-output{white-space:pre-wrap;background:#14120e;border:1px solid var(--line);border-radius:12px;padding:13px;min-height:100px;color:var(--white);font-size:13px;line-height:1.55}#reaHumourVideoIA .humour-note{border-left:3px solid var(--gold);padding:8px 11px;background:#211b11}@media(max-width:560px){#reaHumourVideoIA .humour-grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body><main class="app">
 <header class="top"><div class="brand">MELOVA<span>LA CRÉATIVITÉ MUSICALE À PORTÉE DE MAIN</span></div><div class="pill">Studio musical · Création · Arrangement · Production</div></header>
@@ -7240,4 +7243,42 @@ async function runAutoConfig(options = {}) {
 
 
 
+
+<!-- MELOVA RÉA HUMOUR & VIDEOS IA: synchronized module -->
+<section class="card" id="reaHumourVideoIA">
+ <div class="eyebrow">MELOVA RÉA · NOUVEAU MODULE CRÉATIF</div>
+ <h2>🎭 HUMOUR &amp; VIDÉOS IA</h2>
+ <p>Transforme une idée, une phrase ou une situation en concept de courte vidéo humoristique. Prépare le scénario, les répliques et le découpage avant la génération vidéo.</p>
+ <div class="humour-grid">
+  <div><label for="reaHumourIdea">Idée ou phrase de départ</label><textarea id="reaHumourIdea" placeholder="Ex. : Mbappé doit conjuguer le verbe quelconque au présent…"></textarea></div>
+  <div><label for="reaHumourStyle">Style humoristique</label><select id="reaHumourStyle"><option value="Absurde et décalé">Absurde et décalé</option><option value="Parodie sportive">Parodie sportive</option><option value="Humour de situation">Humour de situation</option><option value="Dialogue comique">Dialogue comique</option><option value="Satire légère">Satire légère</option></select><label for="reaHumourLength">Durée cible</label><select id="reaHumourLength"><option value="15 secondes">15 secondes</option><option value="30 secondes" selected>30 secondes</option><option value="60 secondes">60 secondes</option><option value="90 secondes">90 secondes</option></select></div>
+  <div><label for="reaHumourCharacter">Personnage principal</label><input id="reaHumourCharacter" placeholder="Personnage fictif ou personne autorisée"></div>
+  <div><label for="reaHumourAudience">Public / plateforme</label><select id="reaHumourAudience"><option>Facebook / Reels</option><option>TikTok</option><option>WhatsApp Status</option><option>YouTube Shorts</option><option>Usage privé</option></select></div>
+ </div>
+ <div class="humour-note"><p class="hint">Utilise des personnages fictifs ou des images/voix pour lesquelles tu disposes des autorisations. Pour une personnalité réelle, la vidéo doit être clairement présentée comme une parodie ou une création synthétique, sans faire croire qu'elle a réellement prononcé les propos.</p></div>
+ <div class="row" style="margin-top:12px"><button class="btn" id="reaHumourBuild">✨ Préparer le scénario</button><button class="btn secondary" id="reaHumourExport" disabled>⬇ Exporter le brief JSON</button><button class="btn secondary" id="reaHumourReset">↺ Réinitialiser</button></div>
+ <h3>Scénario et découpage proposés</h3><div class="humour-output" id="reaHumourResult" aria-live="polite">Ton scénario apparaîtra ici après préparation.</div>
+ <p class="hint" id="reaHumourStatus" role="status">Module de préparation créative prêt.</p>
+ <p class="hint warning">État technique : cette version prépare localement un brief et un storyboard. Elle ne génère pas encore la vidéo, la voix clonée ou la synchronisation labiale. Ces fonctions nécessitent le raccordement et la validation de moteurs IA vidéo/audio dédiés.</p>
+</section>
+<script>
+(()=>{
+ const byId=id=>document.getElementById(id); let lastBrief=null;
+ const build=()=>{
+  const idea=byId('reaHumourIdea').value.trim();
+  if(!idea){byId('reaHumourStatus').textContent='Ajoute une idée ou une phrase pour préparer le scénario.';byId('reaHumourIdea').focus();return;}
+  const style=byId('reaHumourStyle').value, duration=byId('reaHumourLength').value, character=byId('reaHumourCharacter').value.trim()||'Personnage fictif à définir', audience=byId('reaHumourAudience').value;
+  const brief={product:'MELOVA RÉA',module:'HUMOUR & VIDEOS IA',idea,style,duration,character,audience,createdAt:new Date().toISOString(),disclaimer:'Concept de parodie / fiction. Ne pas présenter une imitation synthétique comme un propos réel.'};
+  const scenes=duration==='15 secondes'?3:duration==='30 secondes'?4:duration==='60 secondes'?5:6;
+  const lines=[`MELOVA RÉA — HUMOUR & VIDÉOS IA`,`Idée : ${idea}`,`Style : ${style}`,`Durée : ${duration}`,`Personnage : ${character}`,`Destination : ${audience}`,``,`DÉCOUPAGE PROPOSÉ`];
+  const beats=['ACCROCHE — présenter immédiatement la situation','MISE EN PLACE — le personnage découvre le problème','MONTÉE COMIQUE — ajouter un malentendu ou une réaction inattendue','CHUTE — terminer par une réplique ou un retournement mémorable','RÉACTION / CARTON FINAL — laisser respirer la chute','SIGNATURE — afficher MELOVA RÉA ou le titre de la série'];
+  for(let i=0;i<scenes;i++) lines.push(`${i+1}. ${beats[i]}\n   Visuel : plan court centré sur ${character}.\n   Dialogue : à écrire / générer après validation du ton.`);
+  lines.push('', 'ÉTAPES SUIVANTES', '1. Valider le texte et les droits sur les personnages.', '2. Générer ou importer les visuels et les voix autorisés.', '3. Synchroniser les lèvres et assembler les plans avec les moteurs dédiés.', '4. Transférer le résultat vers MELOVA Clips / Studio Clips pour le montage final.');
+  lastBrief=brief;byId('reaHumourResult').textContent=lines.join('\n');byId('reaHumourExport').disabled=false;byId('reaHumourStatus').textContent='Brief préparé. Aucun fichier vidéo n’a encore été généré.';
+ };
+ byId('reaHumourBuild').addEventListener('click',build);
+ byId('reaHumourExport').addEventListener('click',()=>{if(!lastBrief)return;const blob=new Blob([JSON.stringify(lastBrief,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='MELOVA_REA_Humour_Video_Brief.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+ byId('reaHumourReset').addEventListener('click',()=>{['reaHumourIdea','reaHumourCharacter'].forEach(id=>byId(id).value='');byId('reaHumourStyle').selectedIndex=0;byId('reaHumourLength').value='30 secondes';byId('reaHumourAudience').selectedIndex=0;byId('reaHumourResult').textContent='Ton scénario apparaîtra ici après préparation.';byId('reaHumourExport').disabled=true;byId('reaHumourStatus').textContent='Module réinitialisé.';lastBrief=null;});
+})();
+</script>
 </body></html>

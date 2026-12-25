@@ -1,0 +1,23 @@
+MELOVA V4 + RÉA HUMOUR & VIDEOS IA — SYNC V01
+
+Integration source: MELOVA_V4_PAGES_READY_AUTOCONFIG_FIX_1_3_5_MICRO_REPAIR_LIVE_WAVEFORM.zip (base)
+Creative module source: MELOVA_REA_HUMOUR_VIDEOS_IA_v01.zip
+
+Integrated:
+- RÉA HUMOUR & VIDEOS IA section, responsive styles, local storyboard/brief builder and JSON export.
+- The humour module is initialized after its DOM section and uses unique IDs.
+
+Preserved from the base:
+- Current MELOVA V4 application and Engine Hub / Auto Config content.
+- Micro-Repair implementation and live waveform/playhead behavior.
+- Existing audio, separation, studio and export code.
+
+Validation performed during packaging:
+- Confirmed all expected module markers are present.
+- Confirmed no duplicate HTML IDs after merge.
+- JavaScript syntax validation is performed separately in this packaging workflow.
+
+Not claimed / still requires live tests:
+- No actual AI video generation, voice generation, lip-sync or MP4 render is enabled by the humour brief module.
+- No remote Worker route, provider credential, or paid AI job was tested.
+- The requested Micro-Repair behavior change (silence the vocal stem only while preserving instruments) is NOT implemented in this synchronization ZIP. It needs a dedicated audio-engine change and stem-based regression tests.
