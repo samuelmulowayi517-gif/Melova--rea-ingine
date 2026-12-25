@@ -48,3 +48,10 @@ MELOVA RÉA HUMOUR & VIDEOS IA — SYNCHRONISATION V01
 MICRO-REPAIR VOICE-ONLY SILENCE REQUIREMENT — NOT YET IMPLEMENTED BY THIS MERGE
 - This package synchronization preserves the current Micro-Repair implementation. It does not claim to have corrected the reported vocal-only silence behavior.
 - That audio-processing correction requires a separate code change and functional tests with separated vocal/instrument stems.
+
+
+## V03 — Separation Worker route correction
+- Default Worker hostname corrected to `https://melova-rea-engine.samuelmulowayi517.workers.dev`.
+- If your deployed Worker uses a different Cloudflare account subdomain, override `window.MELOVA_REA_API_BASE` before the separation script runs.
+- Required Worker routes: `POST /api/audio/upload-url`, `POST /api/audio/separate`, and `GET /api/audio/separate/status`.
+- A Pages ZIP cannot create or deploy the separate Worker. Deploy the Worker separately and keep `FAL_KEY` in Worker secrets.

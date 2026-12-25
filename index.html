@@ -2643,11 +2643,25 @@ function clearMelovaSeparation(){
 $('melovaClearSeparation').addEventListener('click',clearMelovaSeparation);
 // Adresse du Worker de ravitaillement MELOVA RÉA ENGINE.
 // La variable globale peut être remplacée par la configuration du déploiement.
-const MELOVA_REA_API_BASE = (window.MELOVA_REA_API_BASE || 'https://melova--rea-ingine.samuelmulowayi517.workers.dev').replace(/\/+$/, '');
+const MELOVA_REA_API_BASE = (window.MELOVA_REA_API_BASE || 'https://melova-rea-engine.samuelmulowayi517.workers.dev').replace(/\/+$/, '');
 async function melovaReaJson(path, options={}){
- const response=await fetch(MELOVA_REA_API_BASE+path,{...options,cache:'no-store'});
- const data=await response.json().catch(()=>({}));
- if(!response.ok||data.ok===false)throw new Error(data.error||('MELOVA RÉA ENGINE : HTTP '+response.status));
+ const requestUrl=MELOVA_REA_API_BASE+path;
+ let response;
+ try{
+  response=await fetch(requestUrl,{...options,cache:'no-store'});
+ }catch(error){
+  throw new Error('Connexion au Worker MELOVA RÉA impossible. Vérifie que le Worker est déployé et que son URL est correcte. Détail : '+(error?.message||'erreur réseau'));
+ }
+ const contentType=response.headers.get('content-type')||'';
+ const data=contentType.includes('application/json')
+  ? await response.json().catch(()=>({}))
+  : {};
+ if(!response.ok||data.ok===false){
+  if(response.status===404){
+   throw new Error('NOT_FOUND (HTTP 404) sur '+path+'. Le Worker '+MELOVA_REA_API_BASE+' ne reconnaît pas cette route ou le déploiement correspondant est absent.');
+  }
+  throw new Error(data.error||('MELOVA RÉA ENGINE : HTTP '+response.status+' sur '+path));
+ }
  return {response,data};
 }
 async function uploadAudioToFal(file){
@@ -2737,6 +2751,8 @@ function preTrackClear(){
  preTrackSetStatus('Séparation réinitialisée. Les pistes déjà chargées dans le Studio ne sont pas modifiées.');
 }
 $('preTrackResetButton').addEventListener('click',preTrackClear);
+// Worker endpoint is configurable by deployment through window.MELOVA_REA_API_BASE.
+// Never place FAL_KEY or provider credentials in this browser-side configuration.
 $('preTrackSeparationFile').addEventListener('change',()=>{
  const file=$('preTrackSeparationFile').files?.[0];if(!file)return;
  if(!file.type.startsWith('audio/')){preTrackSetStatus('Fichier refusé : sélectionne un fichier audio.');return;}
@@ -6828,9 +6844,9 @@ import { testProcessorConnections, testWorkerConnections } from "./MELOVA_CONNEC
       state.textContent = "DIAGNOSTIC INTERROMPU";
       reportNode.textContent = String(error?.message || error);
     } finally {
-      actionButtons.forEach(item => { item.disabled = false; });
+      button.disabled = false;
     }
-  }));
+  });
 })();
 </script>
 

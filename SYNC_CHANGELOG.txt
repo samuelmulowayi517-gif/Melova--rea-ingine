@@ -48,3 +48,26 @@ Validation performed:
 Live validation still required:
 - The Worker must expose the existing upload/separation/status routes and have a valid FAL_KEY/provider configuration.
 - A real separation job, browser-side stem download, and final Studio playback/export must be tested with an audio file. These cannot be verified by static ZIP inspection.
+
+
+MELOVA V4 + RÉA HUMOUR & VIDEOS IA — SYNC V03 · WORKER ROUTE FIX
+
+Corrected:
+- Replaced the malformed default Worker hostname `melova--rea-ingine` with the registered Worker name `melova-rea-engine`.
+- Improved Worker request errors: HTTP 404 now identifies the exact API route and explains that the route may be missing or the Worker deployment may be absent.
+- Improved network failure messaging without exposing credentials or response secrets.
+- Preserved the pre-track separation UI, source preservation, stem download/recomposition, and Studio transfer behavior.
+
+Important:
+- This is a Pages-side URL and diagnostics correction only.
+- The separate Cloudflare Worker must still be deployed at the configured hostname and must implement POST /api/audio/upload-url, POST /api/audio/separate, and GET /api/audio/separate/status.
+- FAL_KEY must remain a Cloudflare Worker secret. No credentials are embedded in this ZIP.
+- A real separation job has not been run by this packaging step; do not treat this ZIP as live-certified.
+
+
+MELOVA V04 · CONNECTION DIAGNOSTIC SYNTAX AND RETRY FIX
+
+- Fixed a pre-existing unmatched parenthesis in the MELOVA CORE Connection Test Engine module.
+- Fixed the `finally` handler to re-enable its own diagnostic button instead of referencing an undefined `actionButtons` variable.
+- The diagnostic module now passes JavaScript syntax validation and can be retried after success or failure.
+- This remains a read-only diagnostic: it performs GET checks only and does not upload audio or launch provider jobs.
