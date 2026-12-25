@@ -7,7 +7,7 @@
 <meta content="#10131d" name="theme-color"/>
 <meta content="yes" name="mobile-web-app-capable"/>
 <meta content="yes" name="apple-mobile-web-app-capable"/>
-<title>MELOVA — Écosystème intégré V961 | moteurs vérifiés</title>
+<title>MELOVA — Écosystème intégré V955 | sécurité et fiabilité</title>
 <meta name="description" content="Écosystème MELOVA V955 : confidentialité des suivis publics, protection des API et fiabilité inter-départements.">
 <style>
 :root{--bg:#100e0b;--panel:#1b1812;--gold:#d7ad53;--gold2:#f3d78a;--muted:#b8b0a0;--line:#3d3220;--white:#fff8e8;--green:#8ce0b8}
@@ -78,6 +78,7 @@ audio{width:100%;margin-top:8px;height:40px}.compare{display:grid;grid-template-
 .melova-services-entry-button:focus-visible{outline:3px solid #fff0c7;outline-offset:3px}
 #melovaServicesCard{scroll-margin-top:18px}
 @media(max-width:560px){.melova-services-entry{align-items:stretch;flex-direction:column;padding:14px}.melova-services-entry-button{width:100%;min-height:46px}.melova-services-entry strong{font-size:16px}}
+
 </style>
 </head>
 <body><main class="app">
@@ -93,7 +94,7 @@ audio{width:100%;margin-top:8px;height:40px}.compare{display:grid;grid-template-
 <section class="card" id="autoControlCenter"><h2>✨ Arrangement automatique — centre de commande MELOVA</h2>
 <p>Toutes les fonctions du projet sont réunies ici : importation, tempo, instruments, Studio Pro, harmonies, mixage, comparaison, sauvegarde et export. Le bouton automatique prépare un plan de travail commun et coordonne les réglages déjà disponibles.</p>
 <div class="card" id="melovaShortcutList" style="margin:12px 0;border:1px solid var(--gold);padding:12px">
-<h3>📌 Liste des raccourcis MELOVA</h3><button class="tile" type="button" onclick="document.getElementById('melovaQualityControlCard').scrollIntoView({behavior:'smooth',block:'start'})"><span class="icon">🛡️</span><strong>MELOVA QUALITY CONTROL</strong><p>Diagnostiquer les routes et analyser les fichiers audio localement</p></button>
+<h3>📌 Liste des raccourcis MELOVA</h3><button class="tile" type="button" onclick="document.getElementById('melovaAutoConfigCard').scrollIntoView({behavior:'smooth',block:'start'})"><span class="icon">⚙️</span><strong>MELOVA AUTO CONFIG ENGINE</strong><p>Détecter les modules, vérifier les connexions et lancer le diagnostic de configuration</p></button><button class="tile" type="button" onclick="document.getElementById('cleanVoiceCard').scrollIntoView({behavior:'smooth',block:'start'})"><span class="icon">✨</span><strong>MELOVA CLEAN</strong><p>Ouvrir le nettoyage de la voix et du son — accès fixe dans cette liste</p></button><button class="tile" type="button" onclick="document.getElementById('melovaQualityControlCard').scrollIntoView({behavior:'smooth',block:'start'})"><span class="icon">🛡️</span><strong>MELOVA QUALITY CONTROL</strong><p>Diagnostiquer les routes et analyser les fichiers audio localement</p></button>
 <p class="hint">Accès direct aux trois espaces, depuis le centre de commande.</p>
 <div class="grid">
 <button class="tile" onclick="document.getElementById('melovaIntelligenceCard').scrollIntoView({behavior:'smooth',block:'start'})" type="button"><span class="icon">🧠</span><strong>MELOVA IA</strong><p>Ouvrir l'espace intelligent</p></button>
@@ -592,13 +593,29 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
 <p class="hint warning">Important : les lecteurs audio et les générateurs de rythmes/percussions sont raccordés au bus commun après initialisation. Les traitements hors ligne (nettoyage, remix, mastering) conservent leur rendu dédié ; leurs lecteurs passent ensuite par le bus commun. Les moteurs IA spécialisés restent à développer.</p>
 </section>
 <section class="card" id="melovaAuditCard"><h2>🧭 Contrôle global du projet</h2><p>Un tableau de contrôle unique pour suivre les fondations de MELOVA, les réglages musicaux, les pistes et les étapes de production. Il vérifie ce qui est présent dans ce prototype sans prétendre activer les moteurs audio encore absents.</p><div class="row"><button class="btn" id="runGlobalAudit" type="button">🔎 Vérifier l’état de MELOVA</button></div><div aria-live="polite" class="status" id="globalAuditSummary" role="status">Lance le contrôle pour voir les fonctions prêtes, les réglages à compléter et les moteurs à développer.</div><ul class="audit-list" id="globalAuditList"></ul><p class="hint warning">Le contrôle vérifie les liaisons, les commandes et les validations déclarées. Il ne remplace pas les essais réels de lecture, d’enregistrement et d’export dans un navigateur.</p></section>
-<section class="card" id="separateCard"><h2>② Séparer la voix et les instruments</h2>
-<p>Cette étape est prévue pour travailler à partir d’une chanson importée. Commence par charger l’original dans la section ①.</p>
+<section class="card" id="separateCard">
+<h2>② Séparer la voix et les instruments</h2>
+<p>MELOVA propose deux voies indépendantes : séparation locale dans le navigateur et séparation distante via MELOVA RÉA lorsqu’un Worker configuré est disponible.</p>
 <div class="grid">
-<div class="filebox"><strong>🎤 Piste voix</strong><p class="hint">La voix isolée sera disponible lorsque le moteur de séparation audio sera connecté.</p><span class="pill">Moteur à connecter</span></div>
-<div class="filebox"><strong>🎸 Piste instrumentale</strong><p class="hint">La musique sans voix sera disponible lorsque le moteur de séparation audio sera connecté.</p><span class="pill">Moteur à connecter</span></div>
+ <div class="filebox">
+  <strong>🎤 Voix isolée</strong>
+  <p class="hint">Sortie vocale produite après une séparation effectivement terminée.</p>
+  <span class="pill">Sortie 1 · Vocal</span>
+ </div>
+ <div class="filebox">
+  <strong>🎸 Instrumental</strong>
+  <p class="hint">Accompagnement résiduel sans la voix principale.</p>
+  <span class="pill">Sortie 2 · Instrumental</span>
+ </div>
 </div>
-<div class="status">Prototype d’interface : la séparation automatique n’est pas encore active. Les autres commandes de chargement et de préécoute peuvent être essayées.</div></section>
+<div class="row" style="margin:12px 0">
+ <p class="hint warning">Mode HTML autonome : le module de séparation ONNX externe n'est pas embarqué dans ce fichier. Utilise la version hébergée ou le paquet complet pour ce test.</p>
+ <span class="pill">Voie locale · ONNX Runtime</span>
+ <span class="pill">Voie distante · MELOVA RÉA</span>
+</div>
+<p class="hint warning">La voie locale nécessite une première préparation en ligne des ressources (modèle ONNX et runtime), puis peut fonctionner hors ligne si les sept ressources sont présentes dans le cache. La voie distante reste indépendante. Aucune des deux voies n'est certifiée opérationnelle avant les tests audio réels.</p>
+<div class="filebox"><strong>MELOVA SEPARATION ENGINE</strong><p class="hint">Module externe non inclus dans ce HTML autonome. Les autres fonctions locales de l'application restent accessibles.</p></div>
+</section>
 <!-- Les raccourcis en doublon ont été retirés : les mêmes commandes sont centralisées dans le centre de commande MELOVA. -->
 <section class="card" id="rhythms" style="margin:18px 0;border:1px solid var(--accent2, #5bd6c5)">
 <h2>🥁 Bibliothèque de rythmes musicaux — intégrée à MELOVA</h2>
@@ -1817,14 +1834,26 @@ Amina retrouve son frère devant la maison." style="width:100%;box-sizing:border
   <div class="filebox"><strong>🎧 ÉCOUTE</strong><p class="hint">API de réception et suivi via Cloudflare Worker + D1</p><span class="pill" id="hubModEcoute">À tester</span></div>
  </div>
  <div class="status" id="hubIntegrationReport" role="status" aria-live="polite">Le test vérifiera le bus de communication local, les interfaces présentes et l'état du service Cloudflare.</div>
- <div class="filebox" style="margin-top:12px;border:1px solid #8a713b">
+ <div class="filebox" id="melovaAutoConfigCard" style="margin-top:12px;border:1px solid #8a713b;scroll-margin-top:18px">
   <strong>🤖 MELOVA AUTO CONFIG ENGINE</strong>
-  <p class="hint">Détecte les paramètres, vérifie les routes audio et teste l’authentification fal.ai sans afficher ni transmettre la clé au navigateur. Les secrets et ressources Cloudflare manquants restent des interventions humaines protégées.</p>
+  <p class="hint">Détecte les modules, vérifie les fichiers moteurs, les routes GET de diagnostic et les prérequis navigateur. Ne lit pas FAL_KEY, ne teste pas l’authentification fal.ai et ne lance aucun traitement audio. Les secrets et ressources Cloudflare manquants restent des interventions humaines protégées.</p>
   <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
    <button class="btn primary" id="hubRunAutoConfig" type="button">⚙️ Lancer l’auto-diagnostic</button>
    <span class="pill" id="hubAutoConfigState">En attente</span>
   </div>
-  <div class="status" id="hubAutoConfigReport" role="status" aria-live="polite">Le diagnostic vérifiera le Worker, FAL_KEY, l’authentification fal.ai, les routes upload/séparation/nettoyage et les limites 90 Mo / 900 secondes.</div>
+  <div class="filebox" style="margin-top:10px">
+   <strong>🧭 Recommandations MELOVA AUTO CONFIG</strong>
+   <ul class="hint" style="padding-left:20px;margin-bottom:6px">
+    <li>Détecter les modules absents, dépendances incompatibles et paramètres incomplets.</li>
+    <li>Initialiser automatiquement uniquement les composants locaux sûrs ; préserver les configurations fonctionnelles.</li>
+    <li>Vérifier les fichiers moteurs, routes API, connexions et entrées/sorties avec des tests réels en lecture seule.</li>
+    <li>Proposer les corrections prioritaires et les technologies manquantes, sans les installer ni modifier le serveur sans autorisation.</li>
+    <li>Conserver un historique des contrôles, afficher les preuves et permettre un retour arrière pour toute correction autorisée.</li>
+    <li>Protéger FAL_KEY, tokens et secrets Cloudflare ; demander une validation humaine pour toute action sensible.</li>
+   </ul>
+   <p class="hint"><strong>Cycle :</strong> Détecter → Analyser → Recommander → Configurer → Tester → Valider.</p>
+  </div>
+  <div class="status" id="hubAutoConfigReport" role="status" aria-live="polite">Le diagnostic vérifiera les interfaces, les fichiers moteurs, les routes GET de diagnostic et les prérequis navigateur. Il ne vérifie ni FAL_KEY, ni l’authentification fal.ai, ni les routes de traitement audio.</div>
  </div>
  <div class="divider" style="height:1px;background:var(--line);margin:16px 0"></div>
  <h3>🔐 Administration MELOVA SERVICES</h3>
@@ -2572,14 +2601,40 @@ function clearMelovaSeparation(){
  $('melovaSeparationStatus').textContent='Séparation réinitialisée. Le fichier original est conservé.';
 }
 $('melovaClearSeparation').addEventListener('click',clearMelovaSeparation);
+// Adresse du Worker de ravitaillement MELOVA RÉA ENGINE.
+// La variable globale peut être remplacée par la configuration du déploiement.
+const MELOVA_REA_API_BASE = (window.MELOVA_REA_API_BASE || 'https://melova--rea-ingine.samuelmulowayi517.workers.dev').replace(/\/+$/, '');
+async function melovaReaJson(path, options={}){
+ const response=await fetch(MELOVA_REA_API_BASE+path,{...options,cache:'no-store'});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||data.ok===false)throw new Error(data.error||('MELOVA RÉA ENGINE : HTTP '+response.status));
+ return {response,data};
+}
 async function uploadAudioToFal(file){
  if(file.size>90*1024*1024)throw new Error('Maximum autorisé : 90 Mo.');
- const init=await fetch('/api/audio/upload-url',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({file_name:file.name||'melova-audio.mp3',content_type:file.type||'audio/mpeg',file_size:file.size})});
- const data=await init.json().catch(()=>({}));
- if(!init.ok||!data.ok||!data.upload_url||!data.file_url)throw new Error(data.error||'Préparation du téléversement fal.ai impossible.');
+ const {data}=await melovaReaJson('/api/audio/upload-url',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({file_name:file.name||'melova-audio.mp3',content_type:file.type||'audio/mpeg',file_size:file.size})});
+ if(!data.upload_url||!data.file_url)throw new Error('Réponse de téléversement fal.ai incomplète.');
  const put=await fetch(data.upload_url,{method:'PUT',headers:data.headers||{},body:file});
  if(!put.ok)throw new Error('Téléversement fal CDN échoué (HTTP '+put.status+').');
  return data.file_url;
+}
+async function waitForMelovaReaSeparation(job, onStatus){
+ const deadline=Date.now()+5*60*1000;
+ while(Date.now()<deadline){
+  const q='/api/audio/separate/status?status_url='+encodeURIComponent(job.status_url);
+  const {data}=await melovaReaJson(q,{method:'GET',headers:{'Accept':'application/json'}});
+  const state=String(data.state||data.status||'').toLowerCase();
+  if(state==='completed'||state==='complete'||state==='succeeded'){
+   const resultPath='/api/audio/separate/status?response_url='+encodeURIComponent(job.response_url);
+   const result=await melovaReaJson(resultPath,{method:'GET',headers:{'Accept':'application/json'}});
+   if(result.data.stems&&Object.keys(result.data.stems).length)return result.data;
+   throw new Error('Le traitement est terminé, mais aucune piste audio exploitable n’a été retournée.');
+  }
+  if(state==='failed'||state==='error'||state==='cancelled')throw new Error('Le traitement fal.ai a échoué : '+state+'.');
+  if(onStatus)onStatus(data.queue_position==null?'Séparation en cours…':'Séparation en file d’attente · position '+data.queue_position+'…');
+  await new Promise(resolve=>setTimeout(resolve,2000));
+ }
+ throw new Error('Délai dépassé : le traitement distant n’a pas terminé en cinq minutes. Le fichier original est conservé.');
 }
 $('melovaSeparateButton').addEventListener('click',async()=>{
  if(!cleanVoiceFile){$('melovaSeparationStatus').textContent='Charge d’abord une chanson dans le nettoyeur.';return;}
@@ -2589,9 +2644,12 @@ $('melovaSeparateButton').addEventListener('click',async()=>{
  const btn=$('melovaSeparateButton');btn.disabled=true;$('melovaSeparationStatus').textContent='Envoi sécurisé au Worker MELOVA, puis traitement par fal.ai…';
  try{
   const audioUrl=await uploadAudioToFal(cleanVoiceFile);
-  const response=await fetch('/api/audio/separate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio_url:audioUrl})});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok||!data.ok)throw new Error(data.error||('Worker MELOVA : HTTP '+response.status));
+  let {data}=await melovaReaJson('/api/audio/separate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio_url:audioUrl})});
+  if(data.state==='queued'){
+   $('melovaSeparationStatus').textContent='Traitement accepté par MELOVA RÉA ENGINE. Attente des pistes…';
+   data=await waitForMelovaReaSeparation(data,message=>{$('melovaSeparationStatus').textContent=message;});
+  }
+  if(!data.stems||!Object.keys(data.stems).length)throw new Error('Le Worker RÉA n’a retourné aucune piste séparée.');
   const labels={vocals:'Voix isolée',drums:'Batterie',bass:'Basse',other:'Autres instruments',guitar:'Guitare',piano:'Piano'};
   const entries=Object.entries(data.stems||{});if(!entries.length)throw new Error('Aucune piste séparée reçue.');
   const container=$('melovaSeparationStems');container.innerHTML='';
@@ -5441,6 +5499,18 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
     $('milRecordStatus').textContent='Annulation de l’enregistrement…';
    }
   });
+ async function importLocalStem(blob,fileName,sourceName='Séparation locale MELOVA'){
+  const status=$('milStatus');
+  if(!$('milRightsConfirmed').checked)throw new Error('Confirme d’abord les droits de conservation et de réutilisation de cet échantillon.');
+  if(!(blob instanceof Blob)||!blob.size)throw new Error('La piste instrumentale locale est vide ou invalide.');
+  const type=blob.type||'audio/wav';
+  const ext=type.includes('wav')?'wav':type.includes('ogg')?'ogg':type.includes('webm')?'webm':'audio';
+  const safeFile=(fileName||`MELOVA_instrumental_local.${ext}`).replace(/[^a-z0-9._-]/gi,'_');
+  const file=new File([blob],safeFile,{type});
+  const item=await addSample(file,{name:`${safeText(sourceName)} — Instrumental séparé`,instrumentType:'other',source:'MELOVA SEPARATION ENGINE · traitement local · instrumental résiduel'});
+  status.textContent='✓ Instrumental local enregistré dans la bibliothèque : '+item.name+'.';
+  return item;
+ }
  async function importRemoteStem(key,url,fileName){
   const status=$('milStatus');
   if(!$('milRightsConfirmed').checked){status.textContent='Confirme d’abord les droits de conservation et de réutilisation de cet échantillon.';return;}
@@ -5467,9 +5537,33 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
   }catch(e){$('milStatus').textContent='Enregistrement impossible : '+e.message;}
  });
  $('milRefresh')?.addEventListener('click',render);
- window.MelovaInstrumentLibrary={importRemoteStem,refresh:render,list:all};
+ window.MelovaInstrumentLibrary={importRemoteStem,importLocalStem,refresh:render,list:all};
  document.addEventListener('DOMContentLoaded',render);
  render();
+})();
+</script>
+<script>
+/* PONT DE RÉCEPTION — pistes issues de MELOVA SEPARATION ENGINE LOCAL. */
+(()=>{
+ const offlineFrame=document.querySelector('iframe[src="./separation-offline/"]');
+ window.addEventListener('message',event=>{
+  if(!offlineFrame||event.source!==offlineFrame.contentWindow)return;
+  const data=event.data;
+  if(!data||data.channel!=='MELOVA_LOCAL_SEPARATION'||data.type!=='STEM_READY'||!(data.blob instanceof Blob)||!data.blob.size)return;
+  const host=document.getElementById('melovaSeparationStems');if(!host)return;
+  const card=document.createElement('div');card.className='filebox';
+  const title=document.createElement('strong');title.textContent='🎸 Instrumental issu du moteur local';
+  const note=document.createElement('p');note.className='hint';note.textContent='Piste résiduelle après retrait de la voix. Ce modèle 2-stems ne sépare pas encore piano, basse, batterie et guitare individuellement.';
+  const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';audio.src=URL.createObjectURL(data.blob);audio.style.width='100%';
+  const save=document.createElement('button');save.type='button';save.className='btn secondary';save.textContent='＋ Enregistrer dans la bibliothèque instrumentale';
+  save.addEventListener('click',async()=>{
+   save.disabled=true;
+   try{await window.MelovaInstrumentLibrary.importLocalStem(data.blob,data.fileName||'MELOVA_instrumental_local.wav',data.sourceName||'Séparation locale MELOVA');save.textContent='✓ Enregistré dans la bibliothèque';}
+   catch(err){save.disabled=false;save.textContent='＋ Réessayer l’enregistrement';const status=document.getElementById('milStatus');if(status)status.textContent=err.message;}
+  });
+  card.append(title,note,audio,save);host.append(card);
+  const status=document.getElementById('melovaSeparationStatus');if(status)status.textContent='Séparation locale terminée. Écoute la piste puis enregistre-la dans la bibliothèque après confirmation des droits. L’original reste intact.';
+ });
 })();
 </script>
 <script>
@@ -5607,18 +5701,7 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
 </script>
 
 
-<style>
-#melovaCleanQuickAccess{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9998;border:1px solid #e4bd62;border-radius:999px;background:#17140e;color:#ffe4a0;padding:12px 16px;font-weight:800;box-shadow:0 5px 22px #0009;cursor:pointer;font-size:13px}
-#melovaCleanQuickAccess:focus-visible{outline:3px solid #fff;outline-offset:3px}
-@media(max-width:520px){#melovaCleanQuickAccess{right:10px;bottom:calc(10px + env(safe-area-inset-bottom));padding:11px 13px;font-size:12px}}
-</style>
-<button id="melovaCleanQuickAccess" type="button" aria-label="Accéder directement au nettoyage de la voix et du son">✨ MELOVA CLEAN</button>
-<script>
-(()=>{const b=document.getElementById('melovaCleanQuickAccess');b?.addEventListener('click',()=>{
- const section=document.getElementById('cleanVoiceCard');
- if(section){section.scrollIntoView({behavior:'smooth',block:'start'});section.setAttribute('tabindex','-1');setTimeout(()=>section.focus({preventScroll:true}),350);}
-});})();
-</script>
+
 
 
 <script>
@@ -5667,11 +5750,271 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
 
 
 <script type="module">
-import {
-  runQualityControl,
-  analyzeAudioBuffer,
-  evaluateQualityGate
-} from "./MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js";
+/**
+ * MELOVA QUALITY CONTROL ENGINE — V1.0.0
+ * Read-only quality checks. No provider jobs are submitted and no secrets are read or returned.
+ * Runtime: modern browsers, Cloudflare Workers, and Node.js (ES modules).
+ */
+
+const QC_ENGINE_VERSION = "1.0.0";
+
+const STATUS = Object.freeze({ PASS: "PASS", WARN: "WARN", FAIL: "FAIL" });
+const DEFAULT_ENDPOINTS = Object.freeze([
+  { id: "app-version", path: "/api/version", critical: true, expectJson: true },
+  { id: "engine-readiness", path: "/api/engines/status", critical: false, expectJson: true },
+  { id: "autoconfig-diagnostics", path: "/api/autoconfig/diagnostics", critical: false, expectJson: true }
+]);
+
+function safeMessage(value) {
+  return String(value ?? "Erreur inconnue")
+    .replace(/(FAL_KEY|API_KEY|TOKEN|SECRET)\s*[:=]\s*[^\s,;]+/gi, "$1=[MASQUÉ]")
+    .slice(0, 240);
+}
+
+function makeCheck(id, status, message, details = {}) {
+  return { id, status, message: safeMessage(message), details };
+}
+
+function normalizeBaseUrl(value) {
+  const url = new URL(value);
+  if (url.protocol !== "https:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
+    throw new TypeError("L'adresse de diagnostic doit utiliser HTTPS.");
+  }
+  url.hash = "";
+  url.search = "";
+  return url.toString().replace(/\/$/, "");
+}
+
+async function fetchWithTimeout(fetchImpl, url, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetchImpl(url, {
+      method: "GET",
+      headers: { accept: "application/json" },
+      cache: "no-store",
+      redirect: "error",
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Check declared application modules without importing or executing them. */
+function checkModuleRegistry(modules = []) {
+  const checks = [];
+  const seen = new Set();
+  if (!Array.isArray(modules)) {
+    return [makeCheck("module-registry", STATUS.FAIL, "Le registre des modules doit être une liste.")];
+  }
+
+  for (const module of modules) {
+    const id = typeof module?.id === "string" ? module.id.trim() : "";
+    if (!id) {
+      checks.push(makeCheck("module-id", STATUS.FAIL, "Un module ne possède pas d'identifiant."));
+      continue;
+    }
+    if (seen.has(id)) {
+      checks.push(makeCheck(`module:${id}`, STATUS.FAIL, "Identifiant de module dupliqué."));
+      continue;
+    }
+    seen.add(id);
+    if (module.enabled === false) {
+      checks.push(makeCheck(`module:${id}`, STATUS.WARN, "Module désactivé.", { required: module.required === true }));
+    } else if (module.required === true && module.available === false) {
+      checks.push(makeCheck(`module:${id}`, STATUS.FAIL, "Module requis indisponible."));
+    } else if (module.available === false) {
+      checks.push(makeCheck(`module:${id}`, STATUS.WARN, "Module facultatif indisponible."));
+    } else {
+      checks.push(makeCheck(`module:${id}`, STATUS.PASS, "Déclaration du module cohérente."));
+    }
+  }
+  if (!checks.length) checks.push(makeCheck("module-registry", STATUS.WARN, "Aucun module n'a été fourni au contrôle."));
+  return checks;
+}
+
+/**
+ * Analyze an already-decoded AudioBuffer. This function does not upload audio.
+ * Returns peak/RMS/clipping/silence metrics per channel and globally.
+ */
+function analyzeAudioBuffer(audioBuffer, options = {}) {
+  if (!audioBuffer || !Number.isFinite(audioBuffer.sampleRate) ||
+      !Number.isFinite(audioBuffer.length) || !Number.isFinite(audioBuffer.numberOfChannels) ||
+      typeof audioBuffer.getChannelData !== "function") {
+    throw new TypeError("AudioBuffer invalide ou non décodé.");
+  }
+  const clipThreshold = Number.isFinite(options.clipThreshold) ? options.clipThreshold : 0.999;
+  const silenceThreshold = Number.isFinite(options.silenceThreshold) ? options.silenceThreshold : 0.0001;
+  const channels = [];
+  let total = 0, sumSquares = 0, peak = 0, clipped = 0, silent = 0;
+
+  for (let channel = 0; channel < audioBuffer.numberOfChannels; channel++) {
+    const data = audioBuffer.getChannelData(channel);
+    let channelPeak = 0, channelSquares = 0, channelClipped = 0, channelSilent = 0;
+    for (let i = 0; i < data.length; i++) {
+      const sample = Number.isFinite(data[i]) ? data[i] : 0;
+      const magnitude = Math.abs(sample);
+      channelPeak = Math.max(channelPeak, magnitude);
+      channelSquares += sample * sample;
+      if (magnitude >= clipThreshold) channelClipped++;
+      if (magnitude <= silenceThreshold) channelSilent++;
+    }
+    channels.push({
+      channel,
+      peak: channelPeak,
+      rms: data.length ? Math.sqrt(channelSquares / data.length) : 0,
+      clippedRatio: data.length ? channelClipped / data.length : 0,
+      silenceRatio: data.length ? channelSilent / data.length : 1
+    });
+    total += data.length;
+    sumSquares += channelSquares;
+    peak = Math.max(peak, channelPeak);
+    clipped += channelClipped;
+    silent += channelSilent;
+  }
+
+  return {
+    duration: audioBuffer.length / audioBuffer.sampleRate,
+    sampleRate: audioBuffer.sampleRate,
+    channels: audioBuffer.numberOfChannels,
+    frames: audioBuffer.length,
+    peak,
+    rms: total ? Math.sqrt(sumSquares / total) : 0,
+    clippedRatio: total ? clipped / total : 0,
+    silenceRatio: total ? silent / total : 1,
+    channelMetrics: channels
+  };
+}
+
+/** Compare before/after metrics; this is a technical guard, not a subjective sound-quality score. */
+function compareAudioMetrics(before, after, options = {}) {
+  const durationTolerance = Number.isFinite(options.durationTolerance) ? options.durationTolerance : 0.005;
+  const clippingIncreaseTolerance = Number.isFinite(options.clippingIncreaseTolerance)
+    ? options.clippingIncreaseTolerance : 0.0001;
+  const checks = [];
+  const valid = metric => metric && Number.isFinite(metric.duration) && metric.duration > 0 &&
+    Number.isFinite(metric.sampleRate) && metric.sampleRate > 0 &&
+    Number.isFinite(metric.peak) && Number.isFinite(metric.rms) &&
+    Number.isFinite(metric.clippedRatio) && Number.isFinite(metric.silenceRatio);
+
+  if (!valid(before) || !valid(after)) {
+    return [makeCheck("audio-metrics", STATUS.FAIL, "Mesures audio avant/après absentes ou invalides.")];
+  }
+
+  const durationDelta = Math.abs(after.duration - before.duration) / before.duration;
+  checks.push(durationDelta <= durationTolerance
+    ? makeCheck("audio-duration", STATUS.PASS, "Durée audio conservée.", { deltaRatio: durationDelta })
+    : makeCheck("audio-duration", STATUS.FAIL, "Variation de durée supérieure à la tolérance.", { deltaRatio: durationDelta, tolerance: durationTolerance }));
+
+  const clippingIncrease = after.clippedRatio - before.clippedRatio;
+  checks.push(clippingIncrease <= clippingIncreaseTolerance
+    ? makeCheck("audio-clipping", STATUS.PASS, "Aucune augmentation significative de l'écrêtage.", { before: before.clippedRatio, after: after.clippedRatio })
+    : makeCheck("audio-clipping", STATUS.FAIL, "L'écrêtage a augmenté après traitement.", { before: before.clippedRatio, after: after.clippedRatio }));
+
+  if (after.rms < 1e-7 && before.rms >= 1e-5) {
+    checks.push(makeCheck("audio-silence", STATUS.FAIL, "Le résultat est presque silencieux alors que l'original contient du signal."));
+  } else {
+    checks.push(makeCheck("audio-silence", STATUS.PASS, "Aucune disparition totale du signal détectée.", { beforeRms: before.rms, afterRms: after.rms }));
+  }
+
+  if (after.channels !== before.channels) {
+    checks.push(makeCheck("audio-channels", STATUS.WARN, "Le nombre de canaux a changé.", { before: before.channels, after: after.channels }));
+  } else {
+    checks.push(makeCheck("audio-channels", STATUS.PASS, "Nombre de canaux conservé.", { channels: after.channels }));
+  }
+  return checks;
+}
+
+function evaluateQualityGate(checks = []) {
+  const list = Array.isArray(checks) ? checks : [];
+  const failed = list.filter(check => check?.status === STATUS.FAIL);
+  const warnings = list.filter(check => check?.status === STATUS.WARN);
+  return {
+    status: failed.length ? STATUS.FAIL : warnings.length ? STATUS.WARN : STATUS.PASS,
+    releaseAllowed: failed.length === 0,
+    failed: failed.length,
+    warnings: warnings.length,
+    passed: list.filter(check => check?.status === STATUS.PASS).length,
+    total: list.length
+  };
+}
+
+/** Read-only HTTP checks. Never sends audio, starts a provider job, or returns response bodies/secrets. */
+async function runQualityControl(options = {}) {
+  const startedAt = new Date().toISOString();
+  const checks = [];
+  const timeoutMs = Math.min(15000, Math.max(1000, Number(options.timeoutMs) || 5000));
+  let baseUrl;
+  try {
+    baseUrl = normalizeBaseUrl(options.baseUrl);
+  } catch (error) {
+    checks.push(makeCheck("base-url", STATUS.FAIL, error.message));
+    return buildReport(startedAt, checks);
+  }
+
+  checks.push(makeCheck("base-url", STATUS.PASS, "Adresse de diagnostic valide."));
+  const endpoints = Array.isArray(options.endpoints) ? options.endpoints : DEFAULT_ENDPOINTS;
+  const fetchImpl = options.fetchImpl || globalThis.fetch;
+  if (typeof fetchImpl !== "function") {
+    checks.push(makeCheck("fetch-api", STATUS.FAIL, "API fetch indisponible dans cet environnement."));
+    return buildReport(startedAt, checks);
+  }
+
+  for (const endpoint of endpoints) {
+    const path = typeof endpoint?.path === "string" && endpoint.path.startsWith("/") ? endpoint.path : null;
+    const id = typeof endpoint?.id === "string" ? endpoint.id : "endpoint-unknown";
+    if (!path) {
+      checks.push(makeCheck(`route:${id}`, STATUS.FAIL, "Déclaration de route invalide."));
+      continue;
+    }
+    try {
+      const response = await fetchWithTimeout(fetchImpl, `${baseUrl}${path}`, timeoutMs);
+      let payload = null;
+      if (endpoint.expectJson !== false) {
+        const type = response.headers?.get?.("content-type") || "";
+        if (type.includes("application/json")) payload = await response.json().catch(() => null);
+      }
+      if (response.ok) {
+        const payloadOk = payload && typeof payload === "object" && "ok" in payload ? payload.ok !== false : true;
+        checks.push(makeCheck(`route:${id}`, payloadOk ? STATUS.PASS : STATUS.WARN,
+          payloadOk ? `Route disponible (${response.status}).` : `Route répond mais signale une indisponibilité (${response.status}).`,
+          { httpStatus: response.status }));
+      } else if ([401, 403, 503].includes(response.status) && endpoint.critical !== true) {
+        checks.push(makeCheck(`route:${id}`, STATUS.WARN, `Route protégée ou dépendance non configurée (${response.status}).`, { httpStatus: response.status }));
+      } else {
+        checks.push(makeCheck(`route:${id}`, endpoint.critical === true ? STATUS.FAIL : STATUS.WARN,
+          `Route indisponible (${response.status}).`, { httpStatus: response.status }));
+      }
+    } catch (error) {
+      const timedOut = error?.name === "AbortError";
+      checks.push(makeCheck(`route:${id}`, endpoint.critical === true ? STATUS.FAIL : STATUS.WARN,
+        timedOut ? "Délai de réponse dépassé." : "Connexion impossible ou réponse invalide."));
+    }
+  }
+
+  if (Array.isArray(options.modules)) checks.push(...checkModuleRegistry(options.modules));
+  if (options.beforeAudioMetrics || options.afterAudioMetrics) {
+    checks.push(...compareAudioMetrics(options.beforeAudioMetrics, options.afterAudioMetrics, options.audioComparison));
+  }
+  return buildReport(startedAt, checks);
+}
+
+function buildReport(startedAt, checks) {
+  const gate = evaluateQualityGate(checks);
+  return {
+    engine: "MELOVA QUALITY CONTROL ENGINE",
+    version: QC_ENGINE_VERSION,
+    startedAt,
+    completedAt: new Date().toISOString(),
+    ...gate,
+    checks
+  };
+}
+
+const QUALITY_CONTROL_STATUS = STATUS;
+
+
 
 (() => {
   const $ = id => document.getElementById(id);
@@ -5742,18 +6085,981 @@ import {
 })();
 </script>
 
+
+<section class="card" id="melovaProcessorRegistryCard">
+  <h2>🧠 MELOVA CORE — Registre des processeurs</h2>
+  <p>Inventaire central des processeurs, dépendances et preuves de vérification. Une déclaration ou la présence d'un fichier ne vaut pas validation fonctionnelle.</p>
+  <div class="grid" id="melovaRegistrySummary" aria-live="polite"></div>
+  <div class="row" style="justify-content:space-between;margin:12px 0">
+    <strong>État détaillé des processeurs</strong>
+    <span class="badge" id="melovaRegistryRelease">PRODUCTION VERROUILLÉE</span>
+  </div>
+  <div id="melovaRegistryList" style="display:grid;gap:9px"></div>
+  <p class="hint warning">Les connexions distantes, traitements audio et validations fonctionnelles restent non certifiés tant que leurs tests réels ne sont pas effectués. Aucun job payant n'est lancé depuis ce registre.</p>
+</section>
+
+<script>
+/*
+ * MELOVA PROCESSOR REGISTRY — V2.2.0
+ * Registre déclaratif et grille de preuves à quatre niveaux.
+ * Les champs historiques id/required/enabled/available/status/dependencies
+ * restent compatibles avec AUTO CONFIG ENGINE V1.2.
+ * Aucun état ne certifie un moteur sans preuve d'exécution réelle.
+ */
+(function (root) {
+  "use strict";
+  if (!root) return;
+  const processors = [
+  {
+    "id": "MELOVA_CORE",
+    "name": "MELOVA CORE",
+    "version": "1.0.0",
+    "required": true,
+    "enabled": true,
+    "available": true,
+    "status": "declared",
+    "dependencies": [],
+    "verification": {
+      "codePresence": "present_in_preproduction_package",
+      "configuration": "declared",
+      "connectivity": "not_tested",
+      "functional": "not_certified"
+    }
+  },
+  {
+    "id": "AUTO_CONFIG_ENGINE",
+    "name": "MELOVA AUTO CONFIG ENGINE",
+    "version": "1.2.0",
+    "required": true,
+    "enabled": true,
+    "available": true,
+    "status": "integrated_local",
+    "dependencies": [
+      "MELOVA_CORE"
+    ],
+    "verification": {
+      "codePresence": "present_in_preproduction_package",
+      "configuration": "declared",
+      "connectivity": "local_module_reference_present_remote_routes_not_fully_verified",
+      "functional": "local_tests_reported_passed_remote_execution_not_certified"
+    }
+  },
+  {
+    "id": "QUALITY_CONTROL_ENGINE",
+    "name": "MELOVA QUALITY CONTROL ENGINE",
+    "version": "1.0.0",
+    "required": true,
+    "enabled": true,
+    "available": true,
+    "status": "integrated_local",
+    "dependencies": [
+      "MELOVA_CORE",
+      "AUTO_CONFIG_ENGINE"
+    ],
+    "verification": {
+      "codePresence": "present_in_preproduction_package",
+      "configuration": "declared",
+      "connectivity": "local_module_reference_present_remote_routes_not_fully_verified",
+      "functional": "local_tests_reported_passed_remote_execution_not_certified"
+    }
+  },
+  {
+    "id": "INTELLIGENCE_ENGINE",
+    "name": "MELOVA IA CORE",
+    "version": "1.0.0",
+    "required": false,
+    "enabled": true,
+    "available": true,
+    "status": "local_rules_prototype",
+    "implementation": "deterministic_router",
+    "dependencies": [
+      "MELOVA_CORE"
+    ],
+    "verification": {
+      "codePresence": "present_in_preproduction_package",
+      "configuration": "local_rules_only",
+      "connectivity": "local_only",
+      "functional": "prototype_not_generative_model"
+    }
+  },
+  {
+    "id": "CLEAN_FALLBACK_ENGINE",
+    "name": "MELOVA CLEAN FALLBACK ENGINE",
+    "version": "2.1",
+    "required": false,
+    "enabled": true,
+    "available": true,
+    "status": "integrated_local",
+    "dependencies": [
+      "MELOVA_CORE"
+    ],
+    "verification": {
+      "codePresence": "present_in_preproduction_package",
+      "configuration": "local_fallback_declared",
+      "connectivity": "local_path_present_remote_path_not_certified",
+      "functional": "requires_audio_device_tests"
+    }
+  },
+  {
+    "id": "REA_ENGINE",
+    "name": "MELOVA RÉA ENGINE",
+    "version": "unified-v3",
+    "required": false,
+    "enabled": false,
+    "available": false,
+    "status": "external_worker_source_received_unverified",
+    "dependencies": [
+      "MELOVA_CORE"
+    ],
+    "deployment": {
+      "kind": "cloudflare_worker",
+      "workerName": "melova-rea-engine",
+      "sourceArchive": "MELOVA_REA_ENGINE_API_UNIFIEE_CORRIGE_V4.zip",
+      "integratedIntoPages": false,
+      "workerDeploymentVerified": false,
+      "baseUrlRequiredForLiveChecks": true
+    },
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/health",
+        "purpose": "health"
+      },
+      {
+        "method": "GET",
+        "path": "/api/version",
+        "purpose": "version"
+      },
+      {
+        "method": "GET",
+        "path": "/api/engines/status",
+        "purpose": "engine status"
+      },
+      {
+        "method": "GET",
+        "path": "/api/autoconfig/diagnostics",
+        "purpose": "read-only diagnostics"
+      },
+      {
+        "method": "POST",
+        "path": "/api/audio/upload-url",
+        "purpose": "audio upload URL; live test may incur provider/storage use"
+      },
+      {
+        "method": "POST",
+        "path": "/api/audio/separate",
+        "purpose": "submit separation job; paid provider use possible"
+      },
+      {
+        "method": "GET",
+        "path": "/api/audio/separate/status",
+        "purpose": "job status/result"
+      }
+    ],
+    "verification": {
+      "codePresence": "source_received_in_separate_archive",
+      "configuration": "wrangler_config_and_routes_declared",
+      "connectivity": "not_tested_worker_url_not_provided",
+      "functional": "not_tested_no_live_fal_job_submitted",
+      "security": "authentication_rate_limits_and_waf_require_follow_up_before_public_exposure"
+    }
+  },
+  {
+    "id": "DSP_ENGINE",
+    "name": "MELOVA DSP ENGINE",
+    "required": false,
+    "enabled": false,
+    "available": false,
+    "status": "planned",
+    "dependencies": [
+      "MELOVA_CORE"
+    ],
+    "verification": {
+      "codePresence": "not_confirmed_in_this_delivery",
+      "configuration": "not_configured",
+      "connectivity": "not_tested",
+      "functional": "not_tested"
+    }
+  },
+  {
+    "id": "SEPARATION_ENGINE",
+    "name": "MELOVA SEPARATION ENGINE",
+    "version": "offline-v1+remote-route",
+    "required": false,
+    "enabled": true,
+    "available": true,
+    "status": "integrated_local",
+    "dependencies": [
+      "MELOVA_CORE"
+    ],
+    "executionPaths": {
+      "local": {
+        "availableInPackage": true,
+        "entry": "/separation-offline/index.html",
+        "runtime": "ONNX Runtime Web",
+        "accelerators": ["WebGPU", "WASM"],
+        "mode": "two_stems_vocal_instrumental",
+        "offlineAfterAssetPreparation": true,
+        "assetPreparationRequired": true,
+        "modelIncludedInZip": false,
+        "requiredCachedAssets": 7
+      },
+      "remote": {
+        "providerGateway": "MELOVA RÉA Worker",
+        "route": "POST /api/audio/separate",
+        "status": "source_and_route_declared_worker_connectivity_not_tested"
+      }
+    },
+    "verification": {
+      "codePresence": "local_module_present_in_preproduction_package",
+      "configuration": "local_module_and_remote_route_declared",
+      "connectivity": "local_page_get_probe_available_remote_worker_url_not_provided",
+      "functional": "not_tested_no_real_audio_separation_confirmed"
+    }
+  },
+  {
+    "id": "RESTORATION_ENGINE",
+    "name": "MELOVA RESTORATION ENGINE",
+    "required": false,
+    "enabled": false,
+    "available": false,
+    "status": "planned",
+    "dependencies": [
+      "MELOVA_CORE",
+      "DSP_ENGINE"
+    ],
+    "verification": {
+      "codePresence": "not_confirmed_in_this_delivery",
+      "configuration": "not_configured",
+      "connectivity": "not_tested",
+      "functional": "not_tested"
+    }
+  },
+  {
+    "id": "MASTERING_ENGINE",
+    "name": "MELOVA MASTERING ENGINE",
+    "required": false,
+    "enabled": false,
+    "available": false,
+    "status": "planned",
+    "dependencies": [
+      "MELOVA_CORE",
+      "DSP_ENGINE"
+    ],
+    "verification": {
+      "codePresence": "not_confirmed_in_this_delivery",
+      "configuration": "not_configured",
+      "connectivity": "not_tested",
+      "functional": "not_tested"
+    }
+  },
+  {
+    "id": "STUDIO_ENGINE",
+    "name": "MELOVA STUDIO ENGINE",
+    "required": false,
+    "enabled": false,
+    "available": false,
+    "status": "planned",
+    "dependencies": [
+      "MELOVA_CORE",
+      "DSP_ENGINE"
+    ],
+    "verification": {
+      "codePresence": "not_confirmed_in_this_delivery",
+      "configuration": "not_configured",
+      "connectivity": "not_tested",
+      "functional": "not_tested"
+    }
+  },
+  {
+    "id": "SYNTHESIS_ENGINE",
+    "name": "MELOVA SYNTHESIS ENGINE",
+    "required": false,
+    "enabled": false,
+    "available": false,
+    "status": "planned",
+    "dependencies": [
+      "MELOVA_CORE",
+      "DSP_ENGINE"
+    ],
+    "verification": {
+      "codePresence": "not_confirmed_in_this_delivery",
+      "configuration": "not_configured",
+      "connectivity": "not_tested",
+      "functional": "not_tested"
+    }
+  },
+  {
+    "id": "AUDIO_INTELLIGENCE_ENGINE",
+    "name": "MELOVA AUDIO INTELLIGENCE ENGINE",
+    "required": false,
+    "enabled": false,
+    "available": false,
+    "status": "planned",
+    "dependencies": [
+      "MELOVA_CORE",
+      "INTELLIGENCE_ENGINE",
+      "DSP_ENGINE"
+    ],
+    "verification": {
+      "codePresence": "not_confirmed_in_this_delivery",
+      "configuration": "not_configured",
+      "connectivity": "not_tested",
+      "functional": "not_tested"
+    }
+  },
+  {
+    "id": "MEDIA_ENGINE",
+    "name": "MELOVA MEDIA ENGINE",
+    "required": false,
+    "enabled": false,
+    "available": false,
+    "status": "planned",
+    "dependencies": [
+      "MELOVA_CORE"
+    ],
+    "verification": {
+      "codePresence": "not_confirmed_in_this_delivery",
+      "configuration": "not_configured",
+      "connectivity": "not_tested",
+      "functional": "not_tested"
+    }
+  },
+  {
+    "id": "UNIVERSAL_EXECUTION_ENGINE",
+    "name": "MELOVA UNIVERSAL EXECUTION ENGINE",
+    "required": false,
+    "enabled": false,
+    "available": false,
+    "status": "planned",
+    "dependencies": [
+      "MELOVA_CORE"
+    ],
+    "verification": {
+      "codePresence": "not_confirmed_in_this_delivery",
+      "configuration": "not_configured",
+      "connectivity": "not_tested",
+      "functional": "not_tested"
+    }
+  }
+];
+  const stages = Object.freeze([
+    Object.freeze({ id: "codePresence", label: "Présence du code" }),
+    Object.freeze({ id: "configuration", label: "Configuration et dépendances" }),
+    Object.freeze({ id: "connectivity", label: "Connexion et exécution réelle" }),
+    Object.freeze({ id: "functional", label: "Validation fonctionnelle" })
+  ]);
+  const registry = processors.map(function (item) {
+    return Object.freeze({ ...item,
+      lifecycle: Object.freeze({
+        state: item.enabled === false ? "DISABLED" : (item.available === false ? "NOT_AVAILABLE" : "DECLARED"),
+        operationalCertified: false,
+        productionAuthorized: false
+      }),
+      dependencies: Object.freeze([...(item.dependencies || [])]), routes: item.routes ? Object.freeze(item.routes.map(route => Object.freeze({ ...route }))) : undefined, verification: Object.freeze({ ...(item.verification || {}) }), deployment: item.deployment ? Object.freeze({ ...item.deployment }) : undefined });
+  });
+  root.MELOVA_PROCESSOR_REGISTRY_VERSION = "2.2.0";
+  root.MELOVA_PROCESSOR_VERIFICATION_STAGES = stages;
+  root.MELOVA_PROCESSOR_REGISTRY = Object.freeze(registry);
+  root.MELOVA_PROCESSOR_REGISTRY_SUMMARY = Object.freeze({
+    total: registry.length,
+    declared: registry.filter(item => item.status === "declared").length,
+    integratedLocal: registry.filter(item => item.status === "integrated_local").length,
+    planned: registry.filter(item => item.status === "planned").length,
+    externalUnverified: registry.filter(item => item.status === "external_worker_source_received_unverified").length,
+    productionAuthorized: false,
+    governance: Object.freeze({ mode: "PREPRODUCTION_ONLY", schemaVersion: "2.2.0", evidenceRequiredForOperational: true, secretsRead: false, remoteMutationsAllowed: false, paidJobsAllowed: false })
+  });
+})(typeof window !== "undefined" ? window : null);
+
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const registry = window.MELOVA_PROCESSOR_REGISTRY;
+  const summaryNode = document.getElementById("melovaRegistrySummary");
+  const listNode = document.getElementById("melovaRegistryList");
+  if (!Array.isArray(registry) || !summaryNode || !listNode) return;
+  const safe = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const stageNames = {codePresence:"Code",configuration:"Configuration",connectivity:"Connexion",functional:"Fonctionnel"};
+  const count = status => registry.filter(p => p.status === status).length;
+  const stats = [
+    ["Total", registry.length],
+    ["Intégrés localement", count("integrated_local")],
+    ["Planifiés", count("planned")],
+    ["Externes non vérifiés", count("external_worker_source_received_unverified")]
+  ];
+  summaryNode.innerHTML = stats.map(([label,value]) => `<div class="tile"><strong>${value}</strong><p>${label}</p></div>`).join("");
+  listNode.innerHTML = registry.map(p => {
+    const stages = Object.entries(stageNames).map(([key,label]) => {
+      const value = p.verification?.[key] || "non renseigné";
+      const passed = /verified|passed|present_in_preproduction_package|declared|local_rules_only|local_only|local_fallback_declared/i.test(value) && !/not_|unverified|not_certified|requires_/i.test(value);
+      const color = passed ? "var(--green)" : "var(--gold2)";
+      return `<div style="font-size:11px;padding:7px;border:1px solid var(--line);border-radius:8px"><b>${safe(label)}</b><div style="color:${color};overflow-wrap:anywhere">${safe(value.replaceAll("_"," "))}</div></div>`;
+    }).join("");
+    const deps = (p.dependencies || []).length ? p.dependencies.join(", ") : "Aucune";
+    const status = p.status === "integrated_local" ? "Intégré localement" : p.status === "planned" ? "Planifié" : p.status === "external_worker_source_received_unverified" ? "Source externe reçue — non vérifiée" : p.status;
+    return `<article class="side"><div class="row" style="justify-content:space-between"><strong>${safe(p.name)}</strong><span class="badge">${safe(status)}</span></div><p>Version : ${safe(p.version || "non déclarée")} · Dépendances : ${safe(deps)}</p><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:8px 0">${stages}</div><p class="hint">Activé : ${p.enabled ? "oui" : "non"} · Disponible : ${p.available ? "oui" : "non"} · Requis : ${p.required ? "oui" : "non"}</p></article>`;
+  }).join("");
+})();
+</script>
+
+
+<section class="card" id="melovaConnectionTestCard">
+  <h2>🔌 MELOVA CORE — Connection Test Engine V2</h2>
+  <p>Contrôle en lecture seule des points d’entrée réellement présents et des routes GET du Worker RÉA. Aucun audio n’est envoyé et aucun job fal.ai n’est lancé.</p>
+  <label for="melovaConnectionWorkerUrl">URL du Worker RÉA (facultatif)</label>
+  <input id="melovaConnectionWorkerUrl" type="url" placeholder="https://votre-worker.workers.dev" autocomplete="url" style="width:100%;box-sizing:border-box;margin:8px 0;padding:10px">
+  <div class="row" style="gap:8px;flex-wrap:wrap">
+    <button type="button" id="melovaConnectionRun">Lancer le diagnostic des connexions</button>
+    <span class="badge" id="melovaConnectionState">NON TESTÉ</span>
+  </div>
+  <div id="melovaConnectionSummary" class="grid" aria-live="polite" style="margin:12px 0"></div>
+  <pre id="melovaConnectionReport" class="side" style="white-space:pre-wrap;overflow-wrap:anywhere">Aucun diagnostic exécuté.</pre>
+  <p class="hint warning">Les processeurs sans point d’entrée réel restent NOT_TESTED. Une route Worker accessible ne prouve pas que la clé fal.ai est valide. Production verrouillée.</p>
+</section>
 <script type="module">
-import { runAutoConfig } from "./MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js";
+import { testProcessorConnections, testWorkerConnections } from "./MELOVA_CONNECTION_TEST_ENGINE_V2/engines/connection-test/connection-test-engine.js";
+(() => {
+  const $ = id => document.getElementById(id);
+  const button = $("melovaConnectionRun");
+  const state = $("melovaConnectionState");
+  const summaryNode = $("melovaConnectionSummary");
+  const reportNode = $("melovaConnectionReport");
+  const workerInput = $("melovaConnectionWorkerUrl");
+  if (!button || button.dataset.connectionBound === "true") return;
+  button.dataset.connectionBound = "true";
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    state.textContent = "DIAGNOSTIC EN COURS";
+    reportNode.textContent = "Vérification GET en lecture seule…";
+    try {
+      const registry = Array.isArray(window.MELOVA_PROCESSOR_REGISTRY) ? window.MELOVA_PROCESSOR_REGISTRY : [];
+      const processors = await testProcessorConnections({
+        baseUrl: window.location.origin,
+        registry,
+        timeoutMs: 6000
+      });
+      const worker = await testWorkerConnections({
+        workerUrl: workerInput?.value?.trim() || "",
+        timeoutMs: 6000
+      });
+      const report = { processors, worker, productionAuthorized: false, secretsExposed: false };
+      const s = processors.summary;
+      summaryNode.innerHTML = [
+        ["Processeurs ciblés", s.total],
+        ["Points d’entrée accessibles", s.passed],
+        ["Connexions bloquées", s.blocked],
+        ["Non testés", s.notTested]
+      ].map(([label,value]) => `<div class="tile"><strong>${value}</strong><p>${label}</p></div>`).join("");
+      const lines = [
+        `MELOVA CONNECTION TEST ENGINE V2.0.0 — ${new Date().toISOString()}`,
+        `PROCESSEURS : ${s.passed} PASS · ${s.blocked} BLOCKED · ${s.notTested} NOT_TESTED`,
+        "",
+        ...processors.results.map(x => `[${x.status}] ${x.id} — ${x.message}`),
+        "",
+        "WORKER RÉA",
+        `[${worker.status}] ${worker.message || "Diagnostic distant exécuté."}`,
+        ...(worker.routes || []).map(x => `[${x.status}] ${x.path} — ${x.message}`),
+        "",
+        "SÉCURITÉ : GET uniquement ; aucun fichier audio, aucun job payant, aucun secret lu ou retourné.",
+        "DÉCISION : PRODUCTION NON AUTORISÉE."
+      ];
+      reportNode.textContent = lines.join("\n");
+      state.textContent = s.blocked ? "CONNEXION BLOQUÉE" : s.notTested ? "CONTRÔLE PARTIEL" : "POINTS D’ENTRÉE CONTRÔLÉS";
+      window.MELOVA_CONNECTION_TEST_LAST_REPORT = report;
+      window.MELOVA_ENGINE_HUB?.emit?.("system.connection-test.completed", {
+        productionAuthorized: false, summary: s, workerStatus: worker.status, checkedAt: new Date().toISOString()
+      });
+    } catch (error) {
+      state.textContent = "DIAGNOSTIC INTERROMPU";
+      reportNode.textContent = String(error?.message || error);
+    } finally {
+      button.disabled = false;
+    }
+  });
+})();
+</script>
+
+<script type="module">
+/**
+ * MELOVA QUALITY CONTROL ENGINE — V1.0.0
+ * Read-only quality checks. No provider jobs are submitted and no secrets are read or returned.
+ * Runtime: modern browsers, Cloudflare Workers, and Node.js (ES modules).
+ */
+
+const QC_ENGINE_VERSION = "1.0.0";
+
+const STATUS = Object.freeze({ PASS: "PASS", WARN: "WARN", FAIL: "FAIL" });
+const DEFAULT_ENDPOINTS = Object.freeze([
+  { id: "app-version", path: "/api/version", critical: true, expectJson: true },
+  { id: "engine-readiness", path: "/api/engines/status", critical: false, expectJson: true },
+  { id: "autoconfig-diagnostics", path: "/api/autoconfig/diagnostics", critical: false, expectJson: true }
+]);
+
+function safeMessage(value) {
+  return String(value ?? "Erreur inconnue")
+    .replace(/(FAL_KEY|API_KEY|TOKEN|SECRET)\s*[:=]\s*[^\s,;]+/gi, "$1=[MASQUÉ]")
+    .slice(0, 240);
+}
+
+function makeCheck(id, status, message, details = {}) {
+  return { id, status, message: safeMessage(message), details };
+}
+
+function normalizeBaseUrl(value) {
+  const url = new URL(value);
+  if (url.protocol !== "https:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
+    throw new TypeError("L'adresse de diagnostic doit utiliser HTTPS.");
+  }
+  url.hash = "";
+  url.search = "";
+  return url.toString().replace(/\/$/, "");
+}
+
+async function fetchWithTimeout(fetchImpl, url, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetchImpl(url, {
+      method: "GET",
+      headers: { accept: "application/json" },
+      cache: "no-store",
+      redirect: "error",
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Check declared application modules without importing or executing them. */
+function checkModuleRegistry(modules = []) {
+  const checks = [];
+  const seen = new Set();
+  if (!Array.isArray(modules)) {
+    return [makeCheck("module-registry", STATUS.FAIL, "Le registre des modules doit être une liste.")];
+  }
+
+  for (const module of modules) {
+    const id = typeof module?.id === "string" ? module.id.trim() : "";
+    if (!id) {
+      checks.push(makeCheck("module-id", STATUS.FAIL, "Un module ne possède pas d'identifiant."));
+      continue;
+    }
+    if (seen.has(id)) {
+      checks.push(makeCheck(`module:${id}`, STATUS.FAIL, "Identifiant de module dupliqué."));
+      continue;
+    }
+    seen.add(id);
+    if (module.enabled === false) {
+      checks.push(makeCheck(`module:${id}`, STATUS.WARN, "Module désactivé.", { required: module.required === true }));
+    } else if (module.required === true && module.available === false) {
+      checks.push(makeCheck(`module:${id}`, STATUS.FAIL, "Module requis indisponible."));
+    } else if (module.available === false) {
+      checks.push(makeCheck(`module:${id}`, STATUS.WARN, "Module facultatif indisponible."));
+    } else {
+      checks.push(makeCheck(`module:${id}`, STATUS.PASS, "Déclaration du module cohérente."));
+    }
+  }
+  if (!checks.length) checks.push(makeCheck("module-registry", STATUS.WARN, "Aucun module n'a été fourni au contrôle."));
+  return checks;
+}
+
+/**
+ * Analyze an already-decoded AudioBuffer. This function does not upload audio.
+ * Returns peak/RMS/clipping/silence metrics per channel and globally.
+ */
+function analyzeAudioBuffer(audioBuffer, options = {}) {
+  if (!audioBuffer || !Number.isFinite(audioBuffer.sampleRate) ||
+      !Number.isFinite(audioBuffer.length) || !Number.isFinite(audioBuffer.numberOfChannels) ||
+      typeof audioBuffer.getChannelData !== "function") {
+    throw new TypeError("AudioBuffer invalide ou non décodé.");
+  }
+  const clipThreshold = Number.isFinite(options.clipThreshold) ? options.clipThreshold : 0.999;
+  const silenceThreshold = Number.isFinite(options.silenceThreshold) ? options.silenceThreshold : 0.0001;
+  const channels = [];
+  let total = 0, sumSquares = 0, peak = 0, clipped = 0, silent = 0;
+
+  for (let channel = 0; channel < audioBuffer.numberOfChannels; channel++) {
+    const data = audioBuffer.getChannelData(channel);
+    let channelPeak = 0, channelSquares = 0, channelClipped = 0, channelSilent = 0;
+    for (let i = 0; i < data.length; i++) {
+      const sample = Number.isFinite(data[i]) ? data[i] : 0;
+      const magnitude = Math.abs(sample);
+      channelPeak = Math.max(channelPeak, magnitude);
+      channelSquares += sample * sample;
+      if (magnitude >= clipThreshold) channelClipped++;
+      if (magnitude <= silenceThreshold) channelSilent++;
+    }
+    channels.push({
+      channel,
+      peak: channelPeak,
+      rms: data.length ? Math.sqrt(channelSquares / data.length) : 0,
+      clippedRatio: data.length ? channelClipped / data.length : 0,
+      silenceRatio: data.length ? channelSilent / data.length : 1
+    });
+    total += data.length;
+    sumSquares += channelSquares;
+    peak = Math.max(peak, channelPeak);
+    clipped += channelClipped;
+    silent += channelSilent;
+  }
+
+  return {
+    duration: audioBuffer.length / audioBuffer.sampleRate,
+    sampleRate: audioBuffer.sampleRate,
+    channels: audioBuffer.numberOfChannels,
+    frames: audioBuffer.length,
+    peak,
+    rms: total ? Math.sqrt(sumSquares / total) : 0,
+    clippedRatio: total ? clipped / total : 0,
+    silenceRatio: total ? silent / total : 1,
+    channelMetrics: channels
+  };
+}
+
+/** Compare before/after metrics; this is a technical guard, not a subjective sound-quality score. */
+function compareAudioMetrics(before, after, options = {}) {
+  const durationTolerance = Number.isFinite(options.durationTolerance) ? options.durationTolerance : 0.005;
+  const clippingIncreaseTolerance = Number.isFinite(options.clippingIncreaseTolerance)
+    ? options.clippingIncreaseTolerance : 0.0001;
+  const checks = [];
+  const valid = metric => metric && Number.isFinite(metric.duration) && metric.duration > 0 &&
+    Number.isFinite(metric.sampleRate) && metric.sampleRate > 0 &&
+    Number.isFinite(metric.peak) && Number.isFinite(metric.rms) &&
+    Number.isFinite(metric.clippedRatio) && Number.isFinite(metric.silenceRatio);
+
+  if (!valid(before) || !valid(after)) {
+    return [makeCheck("audio-metrics", STATUS.FAIL, "Mesures audio avant/après absentes ou invalides.")];
+  }
+
+  const durationDelta = Math.abs(after.duration - before.duration) / before.duration;
+  checks.push(durationDelta <= durationTolerance
+    ? makeCheck("audio-duration", STATUS.PASS, "Durée audio conservée.", { deltaRatio: durationDelta })
+    : makeCheck("audio-duration", STATUS.FAIL, "Variation de durée supérieure à la tolérance.", { deltaRatio: durationDelta, tolerance: durationTolerance }));
+
+  const clippingIncrease = after.clippedRatio - before.clippedRatio;
+  checks.push(clippingIncrease <= clippingIncreaseTolerance
+    ? makeCheck("audio-clipping", STATUS.PASS, "Aucune augmentation significative de l'écrêtage.", { before: before.clippedRatio, after: after.clippedRatio })
+    : makeCheck("audio-clipping", STATUS.FAIL, "L'écrêtage a augmenté après traitement.", { before: before.clippedRatio, after: after.clippedRatio }));
+
+  if (after.rms < 1e-7 && before.rms >= 1e-5) {
+    checks.push(makeCheck("audio-silence", STATUS.FAIL, "Le résultat est presque silencieux alors que l'original contient du signal."));
+  } else {
+    checks.push(makeCheck("audio-silence", STATUS.PASS, "Aucune disparition totale du signal détectée.", { beforeRms: before.rms, afterRms: after.rms }));
+  }
+
+  if (after.channels !== before.channels) {
+    checks.push(makeCheck("audio-channels", STATUS.WARN, "Le nombre de canaux a changé.", { before: before.channels, after: after.channels }));
+  } else {
+    checks.push(makeCheck("audio-channels", STATUS.PASS, "Nombre de canaux conservé.", { channels: after.channels }));
+  }
+  return checks;
+}
+
+function evaluateQualityGate(checks = []) {
+  const list = Array.isArray(checks) ? checks : [];
+  const failed = list.filter(check => check?.status === STATUS.FAIL);
+  const warnings = list.filter(check => check?.status === STATUS.WARN);
+  return {
+    status: failed.length ? STATUS.FAIL : warnings.length ? STATUS.WARN : STATUS.PASS,
+    releaseAllowed: failed.length === 0,
+    failed: failed.length,
+    warnings: warnings.length,
+    passed: list.filter(check => check?.status === STATUS.PASS).length,
+    total: list.length
+  };
+}
+
+/** Read-only HTTP checks. Never sends audio, starts a provider job, or returns response bodies/secrets. */
+async function runQualityControl(options = {}) {
+  const startedAt = new Date().toISOString();
+  const checks = [];
+  const timeoutMs = Math.min(15000, Math.max(1000, Number(options.timeoutMs) || 5000));
+  let baseUrl;
+  try {
+    baseUrl = normalizeBaseUrl(options.baseUrl);
+  } catch (error) {
+    checks.push(makeCheck("base-url", STATUS.FAIL, error.message));
+    return buildReport(startedAt, checks);
+  }
+
+  checks.push(makeCheck("base-url", STATUS.PASS, "Adresse de diagnostic valide."));
+  const endpoints = Array.isArray(options.endpoints) ? options.endpoints : DEFAULT_ENDPOINTS;
+  const fetchImpl = options.fetchImpl || globalThis.fetch;
+  if (typeof fetchImpl !== "function") {
+    checks.push(makeCheck("fetch-api", STATUS.FAIL, "API fetch indisponible dans cet environnement."));
+    return buildReport(startedAt, checks);
+  }
+
+  for (const endpoint of endpoints) {
+    const path = typeof endpoint?.path === "string" && endpoint.path.startsWith("/") ? endpoint.path : null;
+    const id = typeof endpoint?.id === "string" ? endpoint.id : "endpoint-unknown";
+    if (!path) {
+      checks.push(makeCheck(`route:${id}`, STATUS.FAIL, "Déclaration de route invalide."));
+      continue;
+    }
+    try {
+      const response = await fetchWithTimeout(fetchImpl, `${baseUrl}${path}`, timeoutMs);
+      let payload = null;
+      if (endpoint.expectJson !== false) {
+        const type = response.headers?.get?.("content-type") || "";
+        if (type.includes("application/json")) payload = await response.json().catch(() => null);
+      }
+      if (response.ok) {
+        const payloadOk = payload && typeof payload === "object" && "ok" in payload ? payload.ok !== false : true;
+        checks.push(makeCheck(`route:${id}`, payloadOk ? STATUS.PASS : STATUS.WARN,
+          payloadOk ? `Route disponible (${response.status}).` : `Route répond mais signale une indisponibilité (${response.status}).`,
+          { httpStatus: response.status }));
+      } else if ([401, 403, 503].includes(response.status) && endpoint.critical !== true) {
+        checks.push(makeCheck(`route:${id}`, STATUS.WARN, `Route protégée ou dépendance non configurée (${response.status}).`, { httpStatus: response.status }));
+      } else {
+        checks.push(makeCheck(`route:${id}`, endpoint.critical === true ? STATUS.FAIL : STATUS.WARN,
+          `Route indisponible (${response.status}).`, { httpStatus: response.status }));
+      }
+    } catch (error) {
+      const timedOut = error?.name === "AbortError";
+      checks.push(makeCheck(`route:${id}`, endpoint.critical === true ? STATUS.FAIL : STATUS.WARN,
+        timedOut ? "Délai de réponse dépassé." : "Connexion impossible ou réponse invalide."));
+    }
+  }
+
+  if (Array.isArray(options.modules)) checks.push(...checkModuleRegistry(options.modules));
+  if (options.beforeAudioMetrics || options.afterAudioMetrics) {
+    checks.push(...compareAudioMetrics(options.beforeAudioMetrics, options.afterAudioMetrics, options.audioComparison));
+  }
+  return buildReport(startedAt, checks);
+}
+
+function buildReport(startedAt, checks) {
+  const gate = evaluateQualityGate(checks);
+  return {
+    engine: "MELOVA QUALITY CONTROL ENGINE",
+    version: QC_ENGINE_VERSION,
+    startedAt,
+    completedAt: new Date().toISOString(),
+    ...gate,
+    checks
+  };
+}
+
+const QUALITY_CONTROL_STATUS = STATUS;
+
+/**
+ * MELOVA AUTO CONFIG ENGINE — V1.2.0
+ * Read-only preproduction discovery, dependency validation and safe planning. Never reads secrets,
+ * writes Worker bindings, changes routes, or submits provider jobs.
+ */
+
+
+const AUTO_CONFIG_ENGINE_VERSION = "1.3.0";
+
+const MODULES = Object.freeze([
+  { id: "auto-config", label: "AUTO CONFIG ENGINE", required: true, elementIds: ["hubRunAutoConfig"], assetPaths: ["/MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js"] },
+  { id: "quality-control", label: "QUALITY CONTROL ENGINE", required: true, elementIds: ["melovaQcRun"], assetPaths: ["/MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js"] },
+  { id: "studio-ui", label: "STUDIO", required: true, elementIds: ["engineSpeed", "originalFile"] },
+  { id: "clean-ui", label: "CLEAN", required: false, elementIds: ["cleanAudioFile", "cleanFile"] },
+  { id: "separation-ui", label: "SEPARATION", required: false, elementIds: ["separationFile", "separateAudioFile"] },
+  { id: "rea-ui", label: "RÉA", required: false, elementIds: ["reaFilmProduction"] },
+  { id: "services-ui", label: "SERVICES", required: false, elementIds: ["melovaServicesCard"] },
+  { id: "instrument-library", label: "BIBLIOTHÈQUE INSTRUMENTALE", required: true, elementIds: ["melovaInstrumentLibrary", "milList"] }
+]);
+
+
+/** Validate a declared processor dependency graph without executing processors. */
+function validateProcessorRegistry(registry) {
+  if (!Array.isArray(registry)) return [{ id: "processor-registry", status: "WARN", message: "Registre des processeurs non déclaré : leur connectivité ne peut pas être confirmée." }];
+  const checks = [];
+  const byId = new Map();
+  for (const item of registry) {
+    const id = typeof item?.id === "string" ? item.id.trim() : "";
+    if (!id) { checks.push({ id: "processor-id", status: "FAIL", message: "Un processeur ne possède pas d'identifiant valide." }); continue; }
+    if (byId.has(id)) { checks.push({ id: `processor:${id}`, status: "FAIL", message: "Identifiant de processeur dupliqué." }); continue; }
+    byId.set(id, item);
+  }
+
+  // Validate dependencies and distinguish declaration from actual operational proof.
+  for (const [id, item] of byId) {
+    const dependencies = Array.isArray(item.dependencies) ? item.dependencies : [];
+    if (!Array.isArray(item.dependencies)) checks.push({ id: `dependencies:${id}`, status: "FAIL", message: `La liste des dépendances de ${id} est invalide.` });
+    if (new Set(dependencies).size !== dependencies.length) checks.push({ id: `dependencies:${id}`, status: "FAIL", message: `Dépendance dupliquée pour ${id}.` });
+    for (const dependency of dependencies) {
+      const target = byId.get(dependency);
+      if (!target) checks.push({ id: `dependency:${id}:${dependency}`, status: item.required ? "FAIL" : "WARN", message: `Dépendance ${dependency} absente pour ${id}.` });
+      else if (target.enabled === false || target.available === false) checks.push({ id: `dependency:${id}:${dependency}`, status: item.required ? "FAIL" : "WARN", message: `Dépendance ${dependency} indisponible pour ${id}.` });
+      else checks.push({ id: `dependency:${id}:${dependency}`, status: "PASS", message: `Dépendance ${dependency} déclarée disponible pour ${id}.` });
+    }
+    if (item.required && (item.enabled === false || item.available === false)) checks.push({ id: `processor:${id}`, status: "FAIL", message: `Processeur requis ${id} désactivé ou indisponible.` });
+    else if (item.enabled === false || item.available === false) checks.push({ id: `processor:${id}`, status: "WARN", message: `Processeur ${id} non disponible ; aucune capacité opérationnelle n'est certifiée.` });
+    else checks.push({ id: `processor:${id}`, status: "PASS", message: `Déclaration du processeur ${id} cohérente ; cela ne constitue pas une certification fonctionnelle.` });
+
+    const verification = item.verification || {};
+    for (const stage of ["codePresence", "configuration", "connectivity", "functional"]) {
+      if (typeof verification[stage] !== "string" || !verification[stage].trim()) {
+        checks.push({ id: `evidence:${id}:${stage}`, status: "WARN", message: `Preuve ${stage} absente pour ${id}.` });
+      } else if (/not_tested|not_certified|not_confirmed|requires_|unverified|planned/i.test(verification[stage])) {
+        checks.push({ id: `evidence:${id}:${stage}`, status: "WARN", message: `Étape ${stage} non certifiée pour ${id}.` });
+      }
+    }
+  }
+
+  // Detect dependency cycles (including self-dependencies).
+  const visiting = new Set(), visited = new Set();
+  function visit(id, chain = []) {
+    if (visiting.has(id)) {
+      checks.push({ id: `dependency-cycle:${id}`, status: "FAIL", message: `Cycle de dépendances détecté : ${[...chain, id].join(" → ")}.` });
+      return;
+    }
+    if (visited.has(id)) return;
+    visiting.add(id);
+    for (const dep of (Array.isArray(byId.get(id)?.dependencies) ? byId.get(id).dependencies : [])) if (byId.has(dep)) visit(dep, [...chain, id]);
+    visiting.delete(id); visited.add(id);
+  }
+  for (const id of byId.keys()) visit(id);
+
+  if (!checks.length) checks.push({ id: "processor-registry", status: "WARN", message: "Aucun processeur déclaré dans le registre." });
+  return checks;
+}
+
+function safeText(value) {
+  return String(value ?? "").replace(/(FAL_KEY|API_KEY|TOKEN|SECRET)\s*[:=]\s*[^\s,;]+/gi, "$1=[MASQUÉ]").slice(0, 220);
+}
+
+function detectRuntime({ documentRef = globalThis.document, windowRef = globalThis.window } = {}) {
+  const modules = MODULES.map(spec => {
+    const foundIds = spec.elementIds.filter(id => !!documentRef?.getElementById?.(id));
+    const available = spec.elementIds.length ? foundIds.length > 0 : true;
+    return { id: spec.id, label: spec.label, required: spec.required, available, enabled: true, foundIds };
+  });
+  const limits = {
+    maxFileSizeBytes: 90 * 1024 * 1024,
+    maxDurationSeconds: 900,
+    secureContext: windowRef?.isSecureContext === true,
+    fetchAvailable: typeof windowRef?.fetch === "function" || typeof globalThis.fetch === "function",
+    webAudioAvailable: !!(windowRef?.AudioContext || windowRef?.webkitAudioContext)
+  };
+  const interventions = [];
+  if (!limits.secureContext) interventions.push("Utiliser HTTPS pour activer les fonctions sécurisées du navigateur.");
+  if (!limits.fetchAvailable) interventions.push("API fetch absente : vérifier la compatibilité du navigateur.");
+  if (!limits.webAudioAvailable) interventions.push("Web Audio API indisponible : l'analyse audio locale ne peut pas démarrer.");
+  return { modules, limits, interventions };
+}
+
+/**
+ * Runs a safe audit. Endpoint checks are GET-only through QUALITY CONTROL.
+ * Asset checks use GET and only verify that the module files are served.
+ */
+async function runAutoConfig(options = {}) {
+  const startedAt = new Date().toISOString();
+  const runtime = detectRuntime({ documentRef: options.documentRef, windowRef: options.windowRef });
+  const fetchImpl = options.fetchImpl || globalThis.fetch;
+  const checks = [...checkModuleRegistry(runtime.modules.map(({ id, required, available, enabled }) => ({ id, required, available, enabled })))];
+  checks.push(...validateProcessorRegistry(options.processorRegistry ?? options.windowRef?.MELOVA_PROCESSOR_REGISTRY));
+
+  // Read-only verification of the real central instrument-library API.
+  // list() reads IndexedDB; it does not add, alter, or delete samples.
+  const instrumentLibrary = options.windowRef?.MelovaInstrumentLibrary;
+  if (typeof instrumentLibrary?.list === "function") {
+    try {
+      const samples = await instrumentLibrary.list();
+      if (Array.isArray(samples)) {
+        checks.push({
+          id: "instrument-library:read",
+          status: "PASS",
+          message: `Bibliothèque instrumentale accessible en lecture (${samples.length} échantillon(s)).`,
+          details: { sampleCount: samples.length, readOnly: true }
+        });
+      } else {
+        checks.push({ id: "instrument-library:read", status: "FAIL", message: "La bibliothèque a répondu avec un format inattendu." });
+      }
+    } catch {
+      checks.push({ id: "instrument-library:read", status: "FAIL", message: "La lecture de la bibliothèque instrumentale a échoué." });
+    }
+  } else {
+    checks.push({ id: "instrument-library:read", status: "FAIL", message: "API MelovaInstrumentLibrary.list indisponible ; liaison IndexedDB non confirmée." });
+  }
+
+  for (const module of runtime.modules) {
+    for (const elementId of module.foundIds) {
+      checks.push({ id: `dom:${module.id}:${elementId}`, status: "PASS", message: `Interface ${module.label} détectée.` });
+    }
+    if (!module.available) {
+      checks.push({ id: `dom:${module.id}`, status: module.required ? "FAIL" : "WARN", message: `Interface ${module.label} non détectée.` });
+    }
+  }
+
+  const baseUrl = options.baseUrl || options.windowRef?.location?.origin || globalThis.location?.origin;
+  const endpointReport = await runQualityControl({
+    baseUrl,
+    fetchImpl,
+    timeoutMs: options.timeoutMs || 5000,
+    endpoints: options.endpoints || [
+      { id: "app-version", path: "/api/version", critical: true, expectJson: true },
+      { id: "engine-readiness", path: "/api/engines/status", critical: false, expectJson: true },
+      { id: "autoconfig-diagnostics", path: "/api/autoconfig/diagnostics", critical: false, expectJson: true }
+    ]
+  });
+  checks.push(...endpointReport.checks);
+
+  if (typeof fetchImpl === "function" && baseUrl) {
+    for (const spec of MODULES.filter(item => item.assetPaths)) {
+      for (const path of spec.assetPaths) {
+        try {
+          const response = await fetchImpl(new URL(path, baseUrl).toString(), { method: "GET", cache: "no-store", redirect: "error" });
+          checks.push({ id: `asset:${spec.id}`, status: response.ok ? "PASS" : "WARN", message: response.ok ? `Fichier ${spec.label} accessible.` : `Fichier ${spec.label} non confirmé (${response.status}).`, details: { httpStatus: response.status } });
+        } catch {
+          checks.push({ id: `asset:${spec.id}`, status: "WARN", message: `Fichier ${spec.label} inaccessible ou contrôle bloqué.` });
+        }
+      }
+    }
+  }
+
+  for (const intervention of runtime.interventions) checks.push({ id: "human-intervention", status: "WARN", message: safeText(intervention) });
+  const gate = evaluateQualityGate(checks);
+  return {
+    engine: "MELOVA AUTO CONFIG ENGINE",
+    version: AUTO_CONFIG_ENGINE_VERSION,
+    startedAt,
+    completedAt: new Date().toISOString(),
+    status: gate.status,
+    releaseAllowed: gate.releaseAllowed,
+    summary: { passed: gate.passed, warnings: gate.warnings, failed: gate.failed, total: gate.total },
+    modules: runtime.modules,
+    limits: runtime.limits,
+    interventions: runtime.interventions,
+    safeActions: ["Détection des interfaces", "Validation du registre des processeurs et de leurs dépendances", "Vérification des fichiers moteurs", "Contrôle GET des routes", "Préparation du rapport de préproduction"],
+    forbiddenAutomaticActions: ["Lecture ou affichage de FAL_KEY et autres secrets", "Modification des variables Cloudflare", "Création ou modification de routes Worker", "Lancement de jobs payants fal.ai", "Déploiement en production"],
+    deploymentDecision: "PREPRODUCTION_ONLY",
+    productionDeploymentAuthorized: false,
+    checks
+  };
+}
+
+
 (() => {
   const byId = id => document.getElementById(id);
   const button = byId("hubRunAutoConfig");
   const state = byId("hubAutoConfigState");
   const reportNode = byId("hubAutoConfigReport");
+  function buildAutoConfigRecommendations(report) {
+    const recommendations = [];
+    const failed = (report.checks || []).filter(item => item.status === "FAIL");
+    const warnings = (report.checks || []).filter(item => item.status === "WARN");
+    if (failed.length) recommendations.push("Traiter d'abord les contrôles bloquants : " + failed.slice(0, 5).map(item => item.id).join(", ") + ".");
+    if (warnings.length) recommendations.push("Examiner les avertissements et confirmer les interventions humaines nécessaires.");
+    if ((report.interventions || []).length) recommendations.push("Compléter les paramètres protégés et interventions signalées dans Cloudflare/Worker, sans exposer les secrets.");
+    recommendations.push("Relancer les tests après chaque correction et conserver le rapport avant/après.");
+    recommendations.push("Ne pas autoriser la production tant que les moteurs critiques et leurs tests fonctionnels ne sont pas validés.");
+    return recommendations.map(item => "• " + item);
+  }
+
   if (!button || button.dataset.autoConfigBound === "true") return;
   button.dataset.autoConfigBound = "true";
   button.addEventListener("click", async () => {
     button.disabled = true;
-    if (state) state.textContent = "AUTO CONFIG V1 · diagnostic en cours…";
+    if (state) state.textContent = "AUTO CONFIG V1.3 · diagnostic de préproduction en cours…";
     if (reportNode) reportNode.textContent = "Détection des modules, contrôle des fichiers moteurs et vérification GET des routes. Aucun secret ne sera lu.";
     try {
       const report = await runAutoConfig({ baseUrl: window.location.origin, documentRef: document, windowRef: window, timeoutMs: 6000 });
@@ -5770,6 +7076,10 @@ import { runAutoConfig } from "./MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-confi
         "INTERVENTIONS HUMAINES",
         ...(report.interventions.length ? report.interventions : ["Aucune intervention navigateur signalée."]),
         "",
+        "",
+        "RECOMMANDATIONS PRIORITAIRES",
+        ...buildAutoConfigRecommendations(report),
+        "",
         "SÉCURITÉ : FAL_KEY, secrets Cloudflare et tokens ne sont jamais lus. Aucun paramètre serveur n'est modifié. Aucun job payant ni déploiement n'est lancé."
       ];
       if (state) state.textContent = report.status === "PASS" ? "Diagnostic PASS · configuration contrôlée" : report.status === "WARN" ? "Diagnostic WARN · intervention conseillée" : "Diagnostic FAIL · publication bloquée";
@@ -5785,4 +7095,8 @@ import { runAutoConfig } from "./MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-confi
   });
 })();
 </script>
+
+
+
+
 </body></html>

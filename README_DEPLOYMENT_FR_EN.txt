@@ -1,0 +1,17 @@
+# MELOVA V4 — Cloudflare Pages package
+
+This package places the application at the web root as `index.html`, so Cloudflare Pages can serve it as the site homepage.
+
+## Deploy
+1. Extract this ZIP on a computer, or use Cloudflare Pages direct upload with this ZIP if the dashboard accepts ZIP uploads.
+2. Deploy the folder contents to the existing MELOVA Pages project.
+3. Open the resulting `https://<your-project>.pages.dev/` address in Chrome.
+
+## Android note
+Opening an HTML file from a ZIP is not the same as opening a website. Some Android file managers show HTML as text and do not offer Chrome. For reliable use on Android, serve this package through Cloudflare Pages and open the HTTPS address in Chrome.
+
+## Scope and limitations
+- The original MELOVA V4 HTML application is preserved as `index.html`; this package does not fabricate missing backend services.
+- Remote audio processing still requires the correctly configured MELOVA RÉA Worker and provider credentials on the server.
+- This package does not certify fal.ai connectivity, ONNX model availability, Worker routes, or production audio processing.
+- No Cloudflare deployment was performed as part of packaging.
