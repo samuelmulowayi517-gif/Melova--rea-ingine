@@ -21,3 +21,30 @@ Not claimed / still requires live tests:
 - No actual AI video generation, voice generation, lip-sync or MP4 render is enabled by the humour brief module.
 - No remote Worker route, provider credential, or paid AI job was tested.
 - The requested Micro-Repair behavior change (silence the vocal stem only while preserving instruments) is NOT implemented in this synchronization ZIP. It needs a dedicated audio-engine change and stem-based regression tests.
+
+
+MELOVA V4 + RÉA HUMOUR & VIDEOS IA — SYNC V02 · PRE-TRACK SEPARATION
+
+Added:
+- A dedicated MELOVA SEPARATION ENGINE panel immediately below the manual Micro-Repair editor.
+- Independent source-file selection and separation workflow using the existing MELOVA RÉA Worker routes:
+  /api/audio/upload-url, /api/audio/separate, and /api/audio/separate/status.
+- Vocal stem download plus instrumental accompaniment handling. Uses a returned instrumental/backing stem when available; otherwise combines returned non-vocal stems locally into a stereo WAV.
+- Preview players for the isolated voice and instrumental accompaniment.
+- Explicit transfer action that loads the vocal stem into the synchronized Studio voice input and the instrumental stem into the Studio instrument input, using the existing change handlers.
+- Original source remains unchanged; limits remain 90 MB and 15 minutes.
+
+Preserved:
+- Existing manual Micro-Repair editor and its audio editing behavior.
+- Existing cleaner separation flow and its controls.
+- Existing Studio track synchronization and export code.
+- Existing RÉA HUMOUR & VIDEOS IA module.
+
+Validation performed:
+- Parsed all inline JavaScript blocks with Node.js syntax checking.
+- Checked the HTML for duplicate IDs; none found.
+- Confirmed the new separation panel is positioned directly after the manual Micro-Repair editor.
+
+Live validation still required:
+- The Worker must expose the existing upload/separation/status routes and have a valid FAL_KEY/provider configuration.
+- A real separation job, browser-side stem download, and final Studio playback/export must be tested with an audio file. These cannot be verified by static ZIP inspection.
