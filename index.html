@@ -1839,6 +1839,7 @@ Amina retrouve son frère devant la maison." style="width:100%;box-sizing:border
   <p class="hint">Détecte les modules, initialise le bus audio local après action utilisateur, vérifie les fichiers moteurs et les routes GET. Ne lit pas FAL_KEY, ne teste pas l’authentification fal.ai et ne lance aucun traitement distant. Les secrets et ressources Cloudflare manquants restent des interventions humaines protégées.</p>
   <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
    <button class="btn primary" id="hubRunAutoConfig" type="button">⚙️ Lancer l’auto-diagnostic</button>
+   <button class="btn secondary" id="hubRetryAutoConfig" type="button" aria-label="Relancer le diagnostic AUTO CONFIG">↻ Retry</button>
    <span class="pill" id="hubAutoConfigState">En attente</span>
   </div>
   <div class="filebox" style="margin-top:10px">
@@ -6597,9 +6598,9 @@ import { testProcessorConnections, testWorkerConnections } from "./MELOVA_CONNEC
       state.textContent = "DIAGNOSTIC INTERROMPU";
       reportNode.textContent = String(error?.message || error);
     } finally {
-      button.disabled = false;
+      actionButtons.forEach(item => { item.disabled = false; });
     }
-  });
+  }));
 })();
 </script>
 
@@ -6875,7 +6876,7 @@ const QUALITY_CONTROL_STATUS = STATUS;
  */
 
 
-const AUTO_CONFIG_ENGINE_VERSION = "1.3.2";
+const AUTO_CONFIG_ENGINE_VERSION = "1.3.3";
 
 // The engines below are embedded in index.html in this Pages package.
 // Do not probe legacy standalone asset paths that are not part of this archive.
@@ -7088,6 +7089,8 @@ async function runAutoConfig(options = {}) {
 (() => {
   const byId = id => document.getElementById(id);
   const button = byId("hubRunAutoConfig");
+  const retryButton = byId("hubRetryAutoConfig");
+  const actionButtons = [button, retryButton].filter(Boolean);
   const state = byId("hubAutoConfigState");
   const reportNode = byId("hubAutoConfigReport");
   function buildAutoConfigRecommendations(report) {
@@ -7104,9 +7107,9 @@ async function runAutoConfig(options = {}) {
 
   if (!button || button.dataset.autoConfigBound === "true") return;
   button.dataset.autoConfigBound = "true";
-  button.addEventListener("click", async () => {
-    button.disabled = true;
-    if (state) state.textContent = "AUTO CONFIG V1.3 · diagnostic de préproduction en cours…";
+  actionButtons.forEach(actionButton => actionButton.addEventListener("click", async () => {
+    actionButtons.forEach(item => { item.disabled = true; });
+    if (state) state.textContent = "AUTO CONFIG V1.3.3 · diagnostic de préproduction en cours…";
     if (reportNode) reportNode.textContent = "Initialisation du bus audio local, détection des modules et vérification GET des routes. Aucun secret ne sera lu.";
     try {
       const report = await runAutoConfig({ baseUrl: window.location.origin, documentRef: document, windowRef: window, timeoutMs: 6000 });
@@ -7137,9 +7140,9 @@ async function runAutoConfig(options = {}) {
       if (state) state.textContent = "Diagnostic interrompu";
       if (reportNode) reportNode.textContent = `AUTO CONFIG ENGINE n'a pas pu terminer le contrôle : ${String(error?.message || error).slice(0, 220)}. Aucun changement serveur n'a été effectué.`;
     } finally {
-      button.disabled = false;
+      actionButtons.forEach(item => { item.disabled = false; });
     }
-  });
+  }));
 })();
 </script>
 

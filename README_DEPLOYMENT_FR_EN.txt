@@ -17,6 +17,11 @@ Opening an HTML file from a ZIP is not the same as opening a website. Some Andro
 - No Cloudflare deployment was performed as part of packaging.
 
 
+## Enrichment 1.3.3
+- Added a dedicated Retry button inside the MELOVA AUTO CONFIG panel; it reruns the exact same safe diagnostic as the primary button.
+- Both controls are disabled during a run and re-enabled in `finally`, preventing overlapping diagnostic runs.
+- Retry does not deploy, modify Cloudflare settings, expose secrets, or launch paid provider jobs.
+
 ## Enrichment 1.3.2
 - AUTO CONFIG now attempts to initialize the local MELOVA Web Audio engine after the user presses the diagnostic button.
 - The report verifies the actual AudioContext state (`running`), the engine state, and the master audio bus.
