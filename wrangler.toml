@@ -1,35 +1,7 @@
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
-};
+name = "melova-rea-engine"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
 
-const json = (data, status = 200) =>
-  Response.json(data, { status, headers: CORS });
-
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    const path = url.pathname;
-
-    if (request.method === "OPTIONS") {
-      return new Response(null, { headers: CORS });
-    }
-
-    // 1. Demande d'une adresse d'envoi
-    if (path === "/api/audio/upload-url" && request.method === "POST") {
-      const key = `uploads/${crypto.randomUUID()}.wav`;
-      return json({ key, uploadUrl: `${url.origin}/api/audio/upload/${key}` });
-    }
-
-    // 2. Réception du fichier
-    const m = path.match(/^\/api\/audio\/upload\/(uploads\/[0-9a-f-]{36}\.wav)$/);
-    if (m && request.method === "PUT") {
-      if (!env.AUDIO) return json({ error: "Liaison R2 AUDIO absente" }, 500);
-      await env.AUDIO.put(m[1], request.body);
-      return json({ ok: true, key: m[1] });
-    }
-
-    return json({ error: "NOT_FOUND" }, 404);
-  },
-};
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "NOM-DE-VOTRE-BUCKET"
