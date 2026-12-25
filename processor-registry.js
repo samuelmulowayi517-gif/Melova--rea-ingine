@@ -1,9 +1,9 @@
 /*
  * MELOVA PROCESSOR REGISTRY — V2.2.0
- * Declarative registry and four-level evidence framework.
- * Legacy fields id/required/enabled/available/status/dependencies
- * remain compatible with AUTO CONFIG ENGINE V1.2.
- * No status certifies an engine without evidence of actual execution.
+ * Registre déclaratif et grille de preuves à quatre niveaux.
+ * Les champs historiques id/required/enabled/available/status/dependencies
+ * restent compatibles avec AUTO CONFIG ENGINE V1.2.
+ * Aucun état ne certifie un moteur sans preuve d'exécution réelle.
  */
 (function (root) {
   "use strict";
@@ -343,10 +343,10 @@
   }
 ];
   const stages = Object.freeze([
-    Object.freeze({ id: "codePresence", label: "Code presence" }),
-    Object.freeze({ id: "configuration", label: "Configuration and dependencies" }),
-    Object.freeze({ id: "connectivity", label: "Connectivity and real execution" }),
-    Object.freeze({ id: "functional", label: "Functional validation" })
+    Object.freeze({ id: "codePresence", label: "Présence du code" }),
+    Object.freeze({ id: "configuration", label: "Configuration et dépendances" }),
+    Object.freeze({ id: "connectivity", label: "Connexion et exécution réelle" }),
+    Object.freeze({ id: "functional", label: "Validation fonctionnelle" })
   ]);
   const registry = processors.map(function (item) {
     return Object.freeze({ ...item,

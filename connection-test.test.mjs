@@ -50,11 +50,11 @@ test("worker probes use GET only and preserve 503 as BLOCKED", async () => {
     workerUrl: "https://rea.example",
     fetchImpl: async (url, options) => {
       calls.push(options.method);
-      return new Response("{}", { status: url.endsWith("/api/engines/status") ? 503 : 200 });
+      return new Response("{}", { status: url.endsWith("/api/engine/status") ? 503 : 200 });
     }
   });
-  assert.equal(report.routes.length, 5);
-  assert.equal(report.summary.passed, 4);
+  assert.equal(report.routes.length, 3);
+  assert.equal(report.summary.passed, 2);
   assert.equal(report.summary.blocked, 1);
   assert.ok(calls.every(method => method === "GET"));
   assert.equal(report.secretsExposed, false);

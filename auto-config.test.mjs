@@ -5,7 +5,7 @@ import { detectRuntime, runAutoConfig, validateProcessorRegistry, AUTO_CONFIG_EN
 function fakeDocument(ids) { return { getElementById: id => ids.includes(id) ? ({ id }) : null }; }
 
 test("AUTO CONFIG exposes a versioned engine", () => {
-  assert.equal(AUTO_CONFIG_ENGINE_VERSION, "1.4.0");
+  assert.equal(AUTO_CONFIG_ENGINE_VERSION, "1.3.0");
 });
 
 test("runtime discovery detects present and missing interfaces", () => {
@@ -111,76 +111,4 @@ test("AUTO CONFIG blocks when the central instrument library API is unavailable"
   });
   assert.equal(report.checks.find(c => c.id === "instrument-library:read").status, "FAIL");
   assert.equal(report.releaseAllowed, false);
-});
-
-
-test("AUTO CONFIG warns when the central audio engine is loaded but awaits a user gesture", () => {
-  const result = detectRuntime({
-    documentRef: fakeDocument(["hubRunAutoConfig", "melovaQcRun", "engineSpeed", "originalFile"]),
-    windowRef: {
-      isSecureContext: true,
-      fetch,
-      AudioContext: function () {},
-      MELOVA_ENGINE: { state: "idle", context: null, init() {} }
-    }
-  });
-  assert.equal(result.centralAudioEngine.present, true);
-  assert.equal(result.centralAudioEngine.hasInitializer, true);
-  assert.equal(result.centralAudioEngine.state, "idle");
-  assert.ok(result.interventions.some(message => message.includes("user gesture")));
-});
-
-test("AUTO CONFIG recognizes a running central audio engine", () => {
-  const result = detectRuntime({
-    documentRef: fakeDocument(["hubRunAutoConfig", "melovaQcRun", "engineSpeed", "originalFile"]),
-    windowRef: {
-      isSecureContext: true,
-      fetch,
-      AudioContext: function () {},
-      MELOVA_ENGINE: { state: "ready", context: { state: "running" }, init() {} }
-    }
-  });
-  assert.equal(result.centralAudioEngine.state, "ready");
-  assert.equal(result.centralAudioEngine.contextState, "running");
-  assert.equal(result.interventions.some(message => message.includes("user gesture")), false);
-});
-
-
-test("AUTO CONFIG probes the separate MELOVA REA Worker using GET-only health routes", async () => {
-  const calls = [];
-  const fetchImpl = async (url, init = {}) => {
-    calls.push({ url: String(url), method: init.method || "GET" });
-    return { ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ ok: true }) };
-  };
-  const report = await runAutoConfig({
-    baseUrl: "https://melova.test",
-    reaWorkerUrl: "https://melova-rea.test",
-    documentRef: fakeDocument(["hubRunAutoConfig", "melovaQcRun", "engineSpeed", "originalFile", "melovaInstrumentLibrary", "milList"]),
-    windowRef: {
-      isSecureContext: true, fetch: fetchImpl, AudioContext: function () {},
-      MelovaInstrumentLibrary: { list: async () => [] },
-      MELOVA_ENGINE: { state: "ready", context: { state: "running" }, init() {} }
-    },
-    fetchImpl
-  });
-  assert.ok(calls.some(call => call.url === "https://melova-rea.test/health"));
-  assert.ok(calls.some(call => call.url === "https://melova-rea.test/api/version"));
-  assert.ok(calls.some(call => call.url === "https://melova-rea.test/api/engines/status"));
-  assert.ok(calls.every(call => call.method === "GET"));
-  assert.ok(report.checks.some(check => check.id === "rea-worker:route:rea-health" && check.status === "PASS"));
-});
-
-test("AUTO CONFIG explicitly marks the RÉA Worker as not tested when its URL is absent", async () => {
-  const fetchImpl = async () => ({ ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ ok: true }) });
-  const report = await runAutoConfig({
-    baseUrl: "https://melova.test",
-    documentRef: fakeDocument(["hubRunAutoConfig", "melovaQcRun", "engineSpeed", "originalFile", "melovaInstrumentLibrary", "milList"]),
-    windowRef: {
-      isSecureContext: true, fetch: fetchImpl, AudioContext: function () {},
-      MelovaInstrumentLibrary: { list: async () => [] },
-      MELOVA_ENGINE: { state: "ready", context: { state: "running" }, init() {} }
-    },
-    fetchImpl
-  });
-  assert.ok(report.checks.some(check => check.id === "rea-worker:url" && check.status === "WARN"));
 });

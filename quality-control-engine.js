@@ -14,8 +14,8 @@ const DEFAULT_ENDPOINTS = Object.freeze([
 ]);
 
 function safeMessage(value) {
-  return String(value ?? "Unknown error")
-    .replace(/(FAL_KEY|API_KEY|TOKEN|SECRET)\s*[:=]\s*[^\s,;]+/gi, "$1=[REDACTED]")
+  return String(value ?? "Erreur inconnue")
+    .replace(/(FAL_KEY|API_KEY|TOKEN|SECRET)\s*[:=]\s*[^\s,;]+/gi, "$1=[MASQUÉ]")
     .slice(0, 240);
 }
 
@@ -26,7 +26,7 @@ function makeCheck(id, status, message, details = {}) {
 function normalizeBaseUrl(value) {
   const url = new URL(value);
   if (url.protocol !== "https:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
-    throw new TypeError("The diagnostic URL must use HTTPS.");
+    throw new TypeError("L'adresse de diagnostic doit utiliser HTTPS.");
   }
   url.hash = "";
   url.search = "";
@@ -54,31 +54,31 @@ export function checkModuleRegistry(modules = []) {
   const checks = [];
   const seen = new Set();
   if (!Array.isArray(modules)) {
-    return [makeCheck("module-registry", STATUS.FAIL, "The module registry must be an array.")];
+    return [makeCheck("module-registry", STATUS.FAIL, "Le registre des modules doit être une liste.")];
   }
 
   for (const module of modules) {
     const id = typeof module?.id === "string" ? module.id.trim() : "";
     if (!id) {
-      checks.push(makeCheck("module-id", STATUS.FAIL, "A module is missing an identifier."));
+      checks.push(makeCheck("module-id", STATUS.FAIL, "Un module ne possède pas d'identifiant."));
       continue;
     }
     if (seen.has(id)) {
-      checks.push(makeCheck(`module:${id}`, STATUS.FAIL, "Duplicate module identifier."));
+      checks.push(makeCheck(`module:${id}`, STATUS.FAIL, "Identifiant de module dupliqué."));
       continue;
     }
     seen.add(id);
     if (module.enabled === false) {
-      checks.push(makeCheck(`module:${id}`, STATUS.WARN, "Module is disabled.", { required: module.required === true }));
+      checks.push(makeCheck(`module:${id}`, STATUS.WARN, "Module désactivé.", { required: module.required === true }));
     } else if (module.required === true && module.available === false) {
-      checks.push(makeCheck(`module:${id}`, STATUS.FAIL, "Required module is unavailable."));
+      checks.push(makeCheck(`module:${id}`, STATUS.FAIL, "Module requis indisponible."));
     } else if (module.available === false) {
-      checks.push(makeCheck(`module:${id}`, STATUS.WARN, "Optional module is unavailable."));
+      checks.push(makeCheck(`module:${id}`, STATUS.WARN, "Module facultatif indisponible."));
     } else {
-      checks.push(makeCheck(`module:${id}`, STATUS.PASS, "Module declaration is consistent."));
+      checks.push(makeCheck(`module:${id}`, STATUS.PASS, "Déclaration du module cohérente."));
     }
   }
-  if (!checks.length) checks.push(makeCheck("module-registry", STATUS.WARN, "No modules were provided for verification."));
+  if (!checks.length) checks.push(makeCheck("module-registry", STATUS.WARN, "Aucun module n'a été fourni au contrôle."));
   return checks;
 }
 
@@ -90,7 +90,7 @@ export function analyzeAudioBuffer(audioBuffer, options = {}) {
   if (!audioBuffer || !Number.isFinite(audioBuffer.sampleRate) ||
       !Number.isFinite(audioBuffer.length) || !Number.isFinite(audioBuffer.numberOfChannels) ||
       typeof audioBuffer.getChannelData !== "function") {
-    throw new TypeError("AudioBuffer is invalid or has not been decoded.");
+    throw new TypeError("AudioBuffer invalide ou non décodé.");
   }
   const clipThreshold = Number.isFinite(options.clipThreshold) ? options.clipThreshold : 0.999;
   const silenceThreshold = Number.isFinite(options.silenceThreshold) ? options.silenceThreshold : 0.0001;
@@ -147,29 +147,29 @@ export function compareAudioMetrics(before, after, options = {}) {
     Number.isFinite(metric.clippedRatio) && Number.isFinite(metric.silenceRatio);
 
   if (!valid(before) || !valid(after)) {
-    return [makeCheck("audio-metrics", STATUS.FAIL, "Before/after audio metrics are missing or invalid.")];
+    return [makeCheck("audio-metrics", STATUS.FAIL, "Mesures audio avant/après absentes ou invalides.")];
   }
 
   const durationDelta = Math.abs(after.duration - before.duration) / before.duration;
   checks.push(durationDelta <= durationTolerance
-    ? makeCheck("audio-duration", STATUS.PASS, "Audio duration is preserved.", { deltaRatio: durationDelta })
-    : makeCheck("audio-duration", STATUS.FAIL, "Duration change exceeds the allowed tolerance.", { deltaRatio: durationDelta, tolerance: durationTolerance }));
+    ? makeCheck("audio-duration", STATUS.PASS, "Durée audio conservée.", { deltaRatio: durationDelta })
+    : makeCheck("audio-duration", STATUS.FAIL, "Variation de durée supérieure à la tolérance.", { deltaRatio: durationDelta, tolerance: durationTolerance }));
 
   const clippingIncrease = after.clippedRatio - before.clippedRatio;
   checks.push(clippingIncrease <= clippingIncreaseTolerance
-    ? makeCheck("audio-clipping", STATUS.PASS, "No significant increase in clipping.", { before: before.clippedRatio, after: after.clippedRatio })
-    : makeCheck("audio-clipping", STATUS.FAIL, "Clipping increased after processing.", { before: before.clippedRatio, after: after.clippedRatio }));
+    ? makeCheck("audio-clipping", STATUS.PASS, "Aucune augmentation significative de l'écrêtage.", { before: before.clippedRatio, after: after.clippedRatio })
+    : makeCheck("audio-clipping", STATUS.FAIL, "L'écrêtage a augmenté après traitement.", { before: before.clippedRatio, after: after.clippedRatio }));
 
   if (after.rms < 1e-7 && before.rms >= 1e-5) {
-    checks.push(makeCheck("audio-silence", STATUS.FAIL, "The output is nearly silent although the source contains signal."));
+    checks.push(makeCheck("audio-silence", STATUS.FAIL, "Le résultat est presque silencieux alors que l'original contient du signal."));
   } else {
-    checks.push(makeCheck("audio-silence", STATUS.PASS, "No complete signal loss detected.", { beforeRms: before.rms, afterRms: after.rms }));
+    checks.push(makeCheck("audio-silence", STATUS.PASS, "Aucune disparition totale du signal détectée.", { beforeRms: before.rms, afterRms: after.rms }));
   }
 
   if (after.channels !== before.channels) {
-    checks.push(makeCheck("audio-channels", STATUS.WARN, "The channel count changed.", { before: before.channels, after: after.channels }));
+    checks.push(makeCheck("audio-channels", STATUS.WARN, "Le nombre de canaux a changé.", { before: before.channels, after: after.channels }));
   } else {
-    checks.push(makeCheck("audio-channels", STATUS.PASS, "Channel count is preserved.", { channels: after.channels }));
+    checks.push(makeCheck("audio-channels", STATUS.PASS, "Nombre de canaux conservé.", { channels: after.channels }));
   }
   return checks;
 }
@@ -201,11 +201,11 @@ export async function runQualityControl(options = {}) {
     return buildReport(startedAt, checks);
   }
 
-  checks.push(makeCheck("base-url", STATUS.PASS, "Diagnostic URL is valid."));
+  checks.push(makeCheck("base-url", STATUS.PASS, "Adresse de diagnostic valide."));
   const endpoints = Array.isArray(options.endpoints) ? options.endpoints : DEFAULT_ENDPOINTS;
   const fetchImpl = options.fetchImpl || globalThis.fetch;
   if (typeof fetchImpl !== "function") {
-    checks.push(makeCheck("fetch-api", STATUS.FAIL, "The Fetch API is unavailable in this environment."));
+    checks.push(makeCheck("fetch-api", STATUS.FAIL, "API fetch indisponible dans cet environnement."));
     return buildReport(startedAt, checks);
   }
 
@@ -213,7 +213,7 @@ export async function runQualityControl(options = {}) {
     const path = typeof endpoint?.path === "string" && endpoint.path.startsWith("/") ? endpoint.path : null;
     const id = typeof endpoint?.id === "string" ? endpoint.id : "endpoint-unknown";
     if (!path) {
-      checks.push(makeCheck(`route:${id}`, STATUS.FAIL, "Invalid route declaration."));
+      checks.push(makeCheck(`route:${id}`, STATUS.FAIL, "Déclaration de route invalide."));
       continue;
     }
     try {
@@ -226,18 +226,18 @@ export async function runQualityControl(options = {}) {
       if (response.ok) {
         const payloadOk = payload && typeof payload === "object" && "ok" in payload ? payload.ok !== false : true;
         checks.push(makeCheck(`route:${id}`, payloadOk ? STATUS.PASS : STATUS.WARN,
-          payloadOk ? `Route is available (${response.status}).` : `Route responds but reports an unavailable service (${response.status}).`,
+          payloadOk ? `Route disponible (${response.status}).` : `Route répond mais signale une indisponibilité (${response.status}).`,
           { httpStatus: response.status }));
       } else if ([401, 403, 503].includes(response.status) && endpoint.critical !== true) {
-        checks.push(makeCheck(`route:${id}`, STATUS.WARN, `Route is protected or a dependency is not configured (${response.status}).`, { httpStatus: response.status }));
+        checks.push(makeCheck(`route:${id}`, STATUS.WARN, `Route protégée ou dépendance non configurée (${response.status}).`, { httpStatus: response.status }));
       } else {
         checks.push(makeCheck(`route:${id}`, endpoint.critical === true ? STATUS.FAIL : STATUS.WARN,
-          `Route is unavailable (${response.status}).`, { httpStatus: response.status }));
+          `Route indisponible (${response.status}).`, { httpStatus: response.status }));
       }
     } catch (error) {
       const timedOut = error?.name === "AbortError";
       checks.push(makeCheck(`route:${id}`, endpoint.critical === true ? STATUS.FAIL : STATUS.WARN,
-        timedOut ? "Request timed out." : "Connection failed or response was invalid."));
+        timedOut ? "Délai de réponse dépassé." : "Connexion impossible ou réponse invalide."));
     }
   }
 

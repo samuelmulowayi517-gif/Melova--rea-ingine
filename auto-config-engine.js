@@ -5,7 +5,7 @@
  */
 import { runQualityControl, checkModuleRegistry, evaluateQualityGate } from "../../../MELOVA_QUALITY_CONTROL_ENGINE_V1/engines/quality-control/quality-control-engine.js";
 
-export const AUTO_CONFIG_ENGINE_VERSION = "1.4.0";
+export const AUTO_CONFIG_ENGINE_VERSION = "1.3.0";
 
 const MODULES = Object.freeze([
   { id: "auto-config", label: "AUTO CONFIG ENGINE", required: true, elementIds: ["hubRunAutoConfig"], assetPaths: ["/MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js"] },
@@ -15,43 +15,43 @@ const MODULES = Object.freeze([
   { id: "separation-ui", label: "SEPARATION", required: false, elementIds: ["separationFile", "separateAudioFile"] },
   { id: "rea-ui", label: "RÉA", required: false, elementIds: ["reaFilmProduction"] },
   { id: "services-ui", label: "SERVICES", required: false, elementIds: ["melovaServicesCard"] },
-  { id: "instrument-library", label: "INSTRUMENT LIBRARY", required: true, elementIds: ["melovaInstrumentLibrary", "milList"] }
+  { id: "instrument-library", label: "BIBLIOTHÈQUE INSTRUMENTALE", required: true, elementIds: ["melovaInstrumentLibrary", "milList"] }
 ]);
 
 
 /** Validate a declared processor dependency graph without executing processors. */
 export function validateProcessorRegistry(registry) {
-  if (!Array.isArray(registry)) return [{ id: "processor-registry", status: "WARN", message: "Processor registry is not declared; processor connectivity cannot be confirmed." }];
+  if (!Array.isArray(registry)) return [{ id: "processor-registry", status: "WARN", message: "Registre des processeurs non déclaré : leur connectivité ne peut pas être confirmée." }];
   const checks = [];
   const byId = new Map();
   for (const item of registry) {
     const id = typeof item?.id === "string" ? item.id.trim() : "";
-    if (!id) { checks.push({ id: "processor-id", status: "FAIL", message: "A processor is missing a valid identifier." }); continue; }
-    if (byId.has(id)) { checks.push({ id: `processor:${id}`, status: "FAIL", message: "Duplicate processor identifier." }); continue; }
+    if (!id) { checks.push({ id: "processor-id", status: "FAIL", message: "Un processeur ne possède pas d'identifiant valide." }); continue; }
+    if (byId.has(id)) { checks.push({ id: `processor:${id}`, status: "FAIL", message: "Identifiant de processeur dupliqué." }); continue; }
     byId.set(id, item);
   }
 
   // Validate dependencies and distinguish declaration from actual operational proof.
   for (const [id, item] of byId) {
     const dependencies = Array.isArray(item.dependencies) ? item.dependencies : [];
-    if (!Array.isArray(item.dependencies)) checks.push({ id: `dependencies:${id}`, status: "FAIL", message: `The dependency list for ${id} is invalid.` });
-    if (new Set(dependencies).size !== dependencies.length) checks.push({ id: `dependencies:${id}`, status: "FAIL", message: `Duplicate dependency declared for ${id}.` });
+    if (!Array.isArray(item.dependencies)) checks.push({ id: `dependencies:${id}`, status: "FAIL", message: `La liste des dépendances de ${id} est invalide.` });
+    if (new Set(dependencies).size !== dependencies.length) checks.push({ id: `dependencies:${id}`, status: "FAIL", message: `Dépendance dupliquée pour ${id}.` });
     for (const dependency of dependencies) {
       const target = byId.get(dependency);
-      if (!target) checks.push({ id: `dependency:${id}:${dependency}`, status: item.required ? "FAIL" : "WARN", message: `Dependency ${dependency} is missing for ${id}.` });
-      else if (target.enabled === false || target.available === false) checks.push({ id: `dependency:${id}:${dependency}`, status: item.required ? "FAIL" : "WARN", message: `Dependency ${dependency} is unavailable for ${id}.` });
-      else checks.push({ id: `dependency:${id}:${dependency}`, status: "PASS", message: `Dependency ${dependency} is declared available for ${id}.` });
+      if (!target) checks.push({ id: `dependency:${id}:${dependency}`, status: item.required ? "FAIL" : "WARN", message: `Dépendance ${dependency} absente pour ${id}.` });
+      else if (target.enabled === false || target.available === false) checks.push({ id: `dependency:${id}:${dependency}`, status: item.required ? "FAIL" : "WARN", message: `Dépendance ${dependency} indisponible pour ${id}.` });
+      else checks.push({ id: `dependency:${id}:${dependency}`, status: "PASS", message: `Dépendance ${dependency} déclarée disponible pour ${id}.` });
     }
-    if (item.required && (item.enabled === false || item.available === false)) checks.push({ id: `processor:${id}`, status: "FAIL", message: `Required processor ${id} is disabled or unavailable.` });
-    else if (item.enabled === false || item.available === false) checks.push({ id: `processor:${id}`, status: "WARN", message: `Processor ${id} is unavailable; no operational capability is certified.` });
-    else checks.push({ id: `processor:${id}`, status: "PASS", message: `Processor ${id} declaration is consistent; this is not functional certification.` });
+    if (item.required && (item.enabled === false || item.available === false)) checks.push({ id: `processor:${id}`, status: "FAIL", message: `Processeur requis ${id} désactivé ou indisponible.` });
+    else if (item.enabled === false || item.available === false) checks.push({ id: `processor:${id}`, status: "WARN", message: `Processeur ${id} non disponible ; aucune capacité opérationnelle n'est certifiée.` });
+    else checks.push({ id: `processor:${id}`, status: "PASS", message: `Déclaration du processeur ${id} cohérente ; cela ne constitue pas une certification fonctionnelle.` });
 
     const verification = item.verification || {};
     for (const stage of ["codePresence", "configuration", "connectivity", "functional"]) {
       if (typeof verification[stage] !== "string" || !verification[stage].trim()) {
-        checks.push({ id: `evidence:${id}:${stage}`, status: "WARN", message: `${stage} evidence is missing for ${id}.` });
+        checks.push({ id: `evidence:${id}:${stage}`, status: "WARN", message: `Preuve ${stage} absente pour ${id}.` });
       } else if (/not_tested|not_certified|not_confirmed|requires_|unverified|planned/i.test(verification[stage])) {
-        checks.push({ id: `evidence:${id}:${stage}`, status: "WARN", message: `${stage} stage is not certified for ${id}.` });
+        checks.push({ id: `evidence:${id}:${stage}`, status: "WARN", message: `Étape ${stage} non certifiée pour ${id}.` });
       }
     }
   }
@@ -60,7 +60,7 @@ export function validateProcessorRegistry(registry) {
   const visiting = new Set(), visited = new Set();
   function visit(id, chain = []) {
     if (visiting.has(id)) {
-      checks.push({ id: `dependency-cycle:${id}`, status: "FAIL", message: `Dependency cycle detected: ${[...chain, id].join(" -> ")}.` });
+      checks.push({ id: `dependency-cycle:${id}`, status: "FAIL", message: `Cycle de dépendances détecté : ${[...chain, id].join(" → ")}.` });
       return;
     }
     if (visited.has(id)) return;
@@ -70,12 +70,12 @@ export function validateProcessorRegistry(registry) {
   }
   for (const id of byId.keys()) visit(id);
 
-  if (!checks.length) checks.push({ id: "processor-registry", status: "WARN", message: "No processors are declared in the registry." });
+  if (!checks.length) checks.push({ id: "processor-registry", status: "WARN", message: "Aucun processeur déclaré dans le registre." });
   return checks;
 }
 
 function safeText(value) {
-  return String(value ?? "").replace(/(FAL_KEY|API_KEY|TOKEN|SECRET)\s*[:=]\s*[^\s,;]+/gi, "$1=[REDACTED]").slice(0, 220);
+  return String(value ?? "").replace(/(FAL_KEY|API_KEY|TOKEN|SECRET)\s*[:=]\s*[^\s,;]+/gi, "$1=[MASQUÉ]").slice(0, 220);
 }
 
 export function detectRuntime({ documentRef = globalThis.document, windowRef = globalThis.window } = {}) {
@@ -91,23 +91,11 @@ export function detectRuntime({ documentRef = globalThis.document, windowRef = g
     fetchAvailable: typeof windowRef?.fetch === "function" || typeof globalThis.fetch === "function",
     webAudioAvailable: !!(windowRef?.AudioContext || windowRef?.webkitAudioContext)
   };
-  const audioEngine = windowRef?.MELOVA_ENGINE;
-  const centralAudioEngine = {
-    present: !!audioEngine,
-    hasInitializer: typeof audioEngine?.init === "function",
-    state: typeof audioEngine?.state === "string" ? audioEngine.state : "unknown",
-    contextState: typeof audioEngine?.context?.state === "string" ? audioEngine.context.state : "unavailable"
-  };
   const interventions = [];
-  if (!centralAudioEngine.present || !centralAudioEngine.hasInitializer) {
-    interventions.push("The central MELOVA ENGINE runtime is missing or has no initializer.");
-  } else if (centralAudioEngine.state !== "ready" || centralAudioEngine.contextState !== "running") {
-    interventions.push("MELOVA ENGINE is loaded but not initialized. Use the audio initialization button; browser audio requires a user gesture.");
-  }
-  if (!limits.secureContext) interventions.push("Use HTTPS to enable secure browser features.");
-  if (!limits.fetchAvailable) interventions.push("Fetch API is unavailable; check browser compatibility.");
-  if (!limits.webAudioAvailable) interventions.push("Web Audio API is unavailable; local audio analysis cannot start.");
-  return { modules, limits, centralAudioEngine, interventions };
+  if (!limits.secureContext) interventions.push("Utiliser HTTPS pour activer les fonctions sécurisées du navigateur.");
+  if (!limits.fetchAvailable) interventions.push("API fetch absente : vérifier la compatibilité du navigateur.");
+  if (!limits.webAudioAvailable) interventions.push("Web Audio API indisponible : l'analyse audio locale ne peut pas démarrer.");
+  return { modules, limits, interventions };
 }
 
 /**
@@ -121,15 +109,6 @@ export async function runAutoConfig(options = {}) {
   const checks = [...checkModuleRegistry(runtime.modules.map(({ id, required, available, enabled }) => ({ id, required, available, enabled })))];
   checks.push(...validateProcessorRegistry(options.processorRegistry ?? options.windowRef?.MELOVA_PROCESSOR_REGISTRY));
 
-  const audioEngine = runtime.centralAudioEngine;
-  if (!audioEngine.present || !audioEngine.hasInitializer) {
-    checks.push({ id: "central-audio-engine", status: "FAIL", message: "The central MELOVA ENGINE runtime or its initializer is missing." });
-  } else if (audioEngine.state === "ready" && audioEngine.contextState === "running") {
-    checks.push({ id: "central-audio-engine", status: "PASS", message: "The central MELOVA ENGINE is initialized and its audio context is running.", details: audioEngine });
-  } else {
-    checks.push({ id: "central-audio-engine", status: "WARN", message: "The central MELOVA ENGINE is loaded but awaits explicit user initialization. This is required by browser audio security policies.", details: audioEngine });
-  }
-
   // Read-only verification of the real central instrument-library API.
   // list() reads IndexedDB; it does not add, alter, or delete samples.
   const instrumentLibrary = options.windowRef?.MelovaInstrumentLibrary;
@@ -140,25 +119,25 @@ export async function runAutoConfig(options = {}) {
         checks.push({
           id: "instrument-library:read",
           status: "PASS",
-          message: `Instrument library is readable (${samples.length} sample(s)).`,
+          message: `Bibliothèque instrumentale accessible en lecture (${samples.length} échantillon(s)).`,
           details: { sampleCount: samples.length, readOnly: true }
         });
       } else {
-        checks.push({ id: "instrument-library:read", status: "FAIL", message: "The library returned an unexpected data format." });
+        checks.push({ id: "instrument-library:read", status: "FAIL", message: "La bibliothèque a répondu avec un format inattendu." });
       }
     } catch {
-      checks.push({ id: "instrument-library:read", status: "FAIL", message: "Reading the instrument library failed." });
+      checks.push({ id: "instrument-library:read", status: "FAIL", message: "La lecture de la bibliothèque instrumentale a échoué." });
     }
   } else {
-    checks.push({ id: "instrument-library:read", status: "FAIL", message: "MelovaInstrumentLibrary.list API is unavailable; IndexedDB access is not confirmed." });
+    checks.push({ id: "instrument-library:read", status: "FAIL", message: "API MelovaInstrumentLibrary.list indisponible ; liaison IndexedDB non confirmée." });
   }
 
   for (const module of runtime.modules) {
     for (const elementId of module.foundIds) {
-      checks.push({ id: `dom:${module.id}:${elementId}`, status: "PASS", message: `${module.label} interface detected.` });
+      checks.push({ id: `dom:${module.id}:${elementId}`, status: "PASS", message: `Interface ${module.label} détectée.` });
     }
     if (!module.available) {
-      checks.push({ id: `dom:${module.id}`, status: module.required ? "FAIL" : "WARN", message: `${module.label} interface not detected.` });
+      checks.push({ id: `dom:${module.id}`, status: module.required ? "FAIL" : "WARN", message: `Interface ${module.label} non détectée.` });
     }
   }
 
@@ -175,38 +154,14 @@ export async function runAutoConfig(options = {}) {
   });
   checks.push(...endpointReport.checks);
 
-  // Optional live connection to the separate MELOVA RÉA Worker.
-  // Only public GET health/metadata routes are queried; no audio or paid job is submitted.
-  const reaWorkerUrl = String(options.reaWorkerUrl || "").trim();
-  if (reaWorkerUrl) {
-    const reaReport = await runQualityControl({
-      baseUrl: reaWorkerUrl,
-      fetchImpl,
-      timeoutMs: options.timeoutMs || 5000,
-      endpoints: [
-        { id: "rea-health", path: "/health", critical: false, expectJson: true },
-        { id: "rea-version", path: "/api/version", critical: false, expectJson: true },
-        { id: "rea-engine-status", path: "/api/engines/status", critical: false, expectJson: true },
-        { id: "rea-autoconfig-diagnostics", path: "/api/autoconfig/diagnostics", critical: false, expectJson: true }
-      ]
-    });
-    checks.push(...reaReport.checks.map(check => ({ ...check, id: `rea-worker:${check.id}` })));
-  } else {
-    checks.push({
-      id: "rea-worker:url",
-      status: "WARN",
-      message: "MELOVA RÉA Worker URL not provided; remote engine connectivity was not tested."
-    });
-  }
-
   if (typeof fetchImpl === "function" && baseUrl) {
     for (const spec of MODULES.filter(item => item.assetPaths)) {
       for (const path of spec.assetPaths) {
         try {
           const response = await fetchImpl(new URL(path, baseUrl).toString(), { method: "GET", cache: "no-store", redirect: "error" });
-          checks.push({ id: `asset:${spec.id}`, status: response.ok ? "PASS" : "WARN", message: response.ok ? `${spec.label} file is accessible.` : `${spec.label} file could not be confirmed (${response.status}).`, details: { httpStatus: response.status } });
+          checks.push({ id: `asset:${spec.id}`, status: response.ok ? "PASS" : "WARN", message: response.ok ? `Fichier ${spec.label} accessible.` : `Fichier ${spec.label} non confirmé (${response.status}).`, details: { httpStatus: response.status } });
         } catch {
-          checks.push({ id: `asset:${spec.id}`, status: "WARN", message: `${spec.label} file is inaccessible or the check was blocked.` });
+          checks.push({ id: `asset:${spec.id}`, status: "WARN", message: `Fichier ${spec.label} inaccessible ou contrôle bloqué.` });
         }
       }
     }
@@ -224,10 +179,9 @@ export async function runAutoConfig(options = {}) {
     summary: { passed: gate.passed, warnings: gate.warnings, failed: gate.failed, total: gate.total },
     modules: runtime.modules,
     limits: runtime.limits,
-    centralAudioEngine: runtime.centralAudioEngine,
     interventions: runtime.interventions,
-    safeActions: ["Detect application interfaces", "Validate processor registry and dependencies", "Verify engine assets", "Check API routes with GET requests", "Prepare a preproduction report"],
-    forbiddenAutomaticActions: ["Read or display FAL_KEY or other secrets", "Modify Cloudflare variables", "Create or modify Worker routes", "Submit paid fal.ai jobs", "Deploy to production"],
+    safeActions: ["Détection des interfaces", "Validation du registre des processeurs et de leurs dépendances", "Vérification des fichiers moteurs", "Contrôle GET des routes", "Préparation du rapport de préproduction"],
+    forbiddenAutomaticActions: ["Lecture ou affichage de FAL_KEY et autres secrets", "Modification des variables Cloudflare", "Création ou modification de routes Worker", "Lancement de jobs payants fal.ai", "Déploiement en production"],
     deploymentDecision: "PREPRODUCTION_ONLY",
     productionDeploymentAuthorized: false,
     checks

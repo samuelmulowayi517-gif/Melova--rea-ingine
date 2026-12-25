@@ -17,7 +17,7 @@ test('health endpoint responds with JSON and no secret access', async () => {
 
 test('version endpoint identifies the deployed application', async () => {
   const body = await (await version(get('/api/version'))).json();
-  assert.equal(body.version, 'V955');
+  assert.equal(body.version, 'V959');
 });
 
 test('engine status endpoint does not falsely certify processor execution', async () => {

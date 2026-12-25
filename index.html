@@ -1836,7 +1836,7 @@ Amina retrouve son frère devant la maison." style="width:100%;box-sizing:border
  <div class="status" id="hubIntegrationReport" role="status" aria-live="polite">Le test vérifiera le bus de communication local, les interfaces présentes et l'état du service Cloudflare.</div>
  <div class="filebox" id="melovaAutoConfigCard" style="margin-top:12px;border:1px solid #8a713b;scroll-margin-top:18px">
   <strong>🤖 MELOVA AUTO CONFIG ENGINE</strong>
-  <p class="hint">Détecte les modules, vérifie les fichiers moteurs, les routes GET de diagnostic et les prérequis navigateur. Ne lit pas FAL_KEY, ne teste pas l’authentification fal.ai et ne lance aucun traitement audio. Les secrets et ressources Cloudflare manquants restent des interventions humaines protégées.</p>
+  <p class="hint">Détecte les modules, vérifie les fichiers moteurs et contrôle les routes GET du Worker RÉA. Les secrets restent protégés ; la certification fal.ai exige un traitement audio réel.</p>
   <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
    <button class="btn primary" id="hubRunAutoConfig" type="button">⚙️ Lancer l’auto-diagnostic</button>
    <span class="pill" id="hubAutoConfigState">En attente</span>
@@ -1853,7 +1853,7 @@ Amina retrouve son frère devant la maison." style="width:100%;box-sizing:border
    </ul>
    <p class="hint"><strong>Cycle :</strong> Détecter → Analyser → Recommander → Configurer → Tester → Valider.</p>
   </div>
-  <div class="status" id="hubAutoConfigReport" role="status" aria-live="polite">Le diagnostic vérifiera les interfaces, les fichiers moteurs, les routes GET de diagnostic et les prérequis navigateur. Il ne vérifie ni FAL_KEY, ni l’authentification fal.ai, ni les routes de traitement audio.</div>
+  <div class="status" id="hubAutoConfigReport" role="status" aria-live="polite">Le diagnostic vérifie les interfaces, les fichiers moteurs et les routes GET du Worker RÉA. La clé fal.ai reste secrète ; son authentification et un vrai traitement audio nécessitent un test réel.</div>
  </div>
  <div class="divider" style="height:1px;background:var(--line);margin:16px 0"></div>
  <h3>🔐 Administration MELOVA SERVICES</h3>
@@ -4341,55 +4341,17 @@ renderPercussionInstruments();
  'use strict';
  const byId=id=>document.getElementById(id);
  const Engine={
-  version:'0.1.1', state:'idle', context:null, master:null, analyser:null, initPromise:null,
+  version:'0.1.0', state:'idle', context:null, master:null, analyser:null,
   tracks:new Map(), activeSource:null, activeUrl:null, tempo:96, masterVolume:.85,
   mediaNodes:new Map(), listeners:new Map(),
   emit(name,detail={}){(this.listeners.get(name)||[]).forEach(fn=>{try{fn(detail)}catch(e){console.error(e)}});},
   on(name,fn){if(!this.listeners.has(name))this.listeners.set(name,new Set());this.listeners.get(name).add(fn);return()=>this.listeners.get(name).delete(fn);},
   async init(){
-   if(this.initPromise)return this.initPromise;
-   const task=(async()=>{
-    const Ctx=window.AudioContext||window.webkitAudioContext;
-    if(!Ctx)throw new Error('Web Audio API indisponible dans ce navigateur.');
-    const previousState=this.state;
-    this.state='initializing';
-    try{
-     if(!this.context||this.context.state==='closed'){
-      const context=new Ctx();
-      const master=context.createGain();
-      const analyser=context.createAnalyser();
-      analyser.fftSize=256;
-      master.gain.value=this.masterVolume;
-      master.connect(analyser);
-      analyser.connect(context.destination);
-      this.context=context;
-      this.master=master;
-      this.analyser=analyser;
-      this.mediaNodes.clear();
-     }else if(!this.master){
-      const master=this.context.createGain();
-      const analyser=this.context.createAnalyser();
-      analyser.fftSize=256;
-      master.gain.value=this.masterVolume;
-      master.connect(analyser);
-      analyser.connect(this.context.destination);
-      this.master=master;
-      this.analyser=analyser;
-     }
-     if(this.context.state==='suspended')await this.context.resume();
-     if(this.context.state!=='running')throw new Error('Le contexte audio ne passe pas à l’état running (état actuel : '+this.context.state+').');
-     this.state='ready';
-     const routed=this.routeAllMedia();
-     if(previousState!=='ready')this.emit('ready',{sampleRate:this.context.sampleRate,routedMedia:routed});
-     return this;
-    }catch(error){
-     this.state=this.context&&this.context.state==='suspended'?'awaiting_user_gesture':'error';
-     this.emit('initializationerror',{message:error&&error.message?error.message:String(error),state:this.state});
-     throw error;
-    }
-   })();
-   this.initPromise=task;
-   try{return await task;}finally{if(this.initPromise===task)this.initPromise=null;}
+   if(this.context){if(this.context.state==='suspended')await this.context.resume();return this;}
+   const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw new Error('Web Audio API indisponible dans ce navigateur.');
+   this.context=new Ctx();this.master=this.context.createGain();this.analyser=this.context.createAnalyser();this.analyser.fftSize=256;
+   this.master.gain.value=this.masterVolume;this.master.connect(this.analyser);this.analyser.connect(this.context.destination);
+   await this.context.resume();this.state='ready';this.routeAllMedia();this.emit('ready',{sampleRate:this.context.sampleRate});return this;
   },
   attachMediaElement(elementOrId){
    if(!this.context||!this.master)throw new Error('Initialise d’abord MELOVA ENGINE.');
@@ -4423,7 +4385,7 @@ renderPercussionInstruments();
  if(!state||!status)return;
  function refreshTracks(){const t=Engine.tracks.get('source');list.textContent=t?`${t.name} — ${t.duration.toFixed(2)} s · ${t.channels} canal(aux) · ${t.sampleRate} Hz`:'Aucune piste audio décodée dans le moteur.';play.disabled=!t||Engine.state!=='ready';}
  init.addEventListener('click',async()=>{init.disabled=true;status.textContent='Initialisation du bus audio…';try{await Engine.init();state.textContent='Moteur audio prêt';status.textContent=`Bus principal actif · ${Engine.context.sampleRate} Hz · ${Engine.routeAllMedia()} lecteur(s) audio raccordé(s).`;stop.disabled=false;refreshTracks();}catch(e){status.textContent='Échec de l’initialisation : '+e.message;state.textContent='Indisponible';}finally{init.disabled=false;}});
- play.addEventListener('click',async()=>{try{await Engine.init();Engine.play('source');status.textContent='Lecture de la piste source à travers le bus principal MELOVA ENGINE.';stop.disabled=false;}catch(e){status.textContent=e.message;}});
+ play.addEventListener('click',async()=>{try{await Engine.context.resume();Engine.play('source');status.textContent='Lecture de la piste source à travers le bus principal MELOVA ENGINE.';stop.disabled=false;}catch(e){status.textContent=e.message;}});
  stop.addEventListener('click',()=>{Engine.stop();status.textContent='Lecture du moteur arrêtée.';});
  vol.addEventListener('input',()=>{Engine.setMasterVolume(Number(vol.value)/100);volLabel.textContent=vol.value+'%';});
  tempo.addEventListener('change',()=>{const bpm=Engine.setTempo(tempo.value);tempo.value=bpm;const main=byId('tempo');if(main)main.value=bpm;const rhythm=byId('melRhythmTempo');if(rhythm)rhythm.value=bpm;status.textContent='Tempo central MELOVA ENGINE : '+bpm+' BPM.';});
@@ -5840,7 +5802,7 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
   <h2>🔌 MELOVA CORE — Connection Test Engine V2</h2>
   <p>Contrôle en lecture seule des points d’entrée réellement présents et des routes GET du Worker RÉA. Aucun audio n’est envoyé et aucun job fal.ai n’est lancé.</p>
   <label for="melovaConnectionWorkerUrl">URL du Worker RÉA (facultatif)</label>
-  <input id="melovaConnectionWorkerUrl" type="url" placeholder="https://votre-worker.workers.dev" autocomplete="url" style="width:100%;box-sizing:border-box;margin:8px 0;padding:10px">
+  <input id="melovaConnectionWorkerUrl" type="url" value="https://melova--rea-ingine.samuelmulowayi517.workers.dev" placeholder="https://votre-worker.workers.dev" autocomplete="url" style="width:100%;box-sizing:border-box;margin:8px 0;padding:10px">
   <div class="row" style="gap:8px;flex-wrap:wrap">
     <button type="button" id="melovaConnectionRun">Lancer le diagnostic des connexions</button>
     <span class="badge" id="melovaConnectionState">NON TESTÉ</span>
@@ -5972,44 +5934,51 @@ function melovaFxUnavailable(name){const status=document.getElementById('fxStatu
   bind("hubRunAutoConfig", "autoConfigBound", async event => {
     const button = event.currentTarget, state = $("hubAutoConfigState"), reportNode = $("hubAutoConfigReport");
     button.disabled = true;
-    if (state) state.textContent = "AUTO CONFIG — initialisation du moteur central…";
-    if (reportNode) reportNode.textContent = "Démarrage de MELOVA ENGINE à partir de cette action utilisateur, puis vérification des modules…";
-
-    // IMPORTANT: invoke Web Audio initialization synchronously inside this trusted click
-    // handler, before awaiting module downloads. Browsers require a user gesture for resume().
-    // AUTO CONFIG must not report the core engine as initialized unless this promise succeeds.
-    const coreEngine = window.MELOVA_ENGINE;
-    const coreInitResult = coreEngine && typeof coreEngine.init === "function"
-      ? coreEngine.init().then(() => ({ ok: true, state: coreEngine.state }), error => ({ ok: false, state: coreEngine.state, message: safeError(error) }))
-      : Promise.resolve({ ok: false, state: "missing", message: "MELOVA_ENGINE or its init() entry point is not loaded." });
-
+    if (state) state.textContent = "AUTO CONFIG — diagnostic en cours…";
+    if (reportNode) reportNode.textContent = "Chargement du moteur AUTO CONFIG…";
     try {
       const engine = await loadEngine("/MELOVA_AUTO_CONFIG_ENGINE_V1/engines/auto-config/auto-config-engine.js");
-      const coreInit = await coreInitResult;
-      const report = await engine.runAutoConfig({
-        baseUrl: location.origin,
-        reaWorkerUrl: $("melovaConnectionWorkerUrl")?.value.trim() || "",
-        documentRef: document,
-        windowRef: window,
-        timeoutMs: 6000
+      const report = await engine.runAutoConfig({baseUrl:location.origin, documentRef:document, windowRef:window, timeoutMs:6000});
+      const connectionEngine = await loadEngine("/MELOVA_CONNECTION_TEST_ENGINE_V2/engines/connection-test/connection-test-engine.js");
+      const workerUrl = window.MELOVA_REA_API_BASE || "https://melova--rea-ingine.samuelmulowayi517.workers.dev";
+      const workerReport = await connectionEngine.testWorkerConnections({workerUrl, timeoutMs:6000});
+      for (const route of (workerReport.routes || [])) {
+        report.checks.push({
+          id: "rea-worker:" + route.path,
+          status: route.status === "PASS" ? "PASS" : "FAIL",
+          message: route.message
+        });
+      }
+      report.checks.push({
+        id: "rea-worker:fal-key",
+        status: workerReport.status === "PASS" ? "WARN" : "FAIL",
+        message: workerReport.status === "PASS"
+          ? "Routes Worker accessibles ; la clé fal.ai et un vrai job audio ne sont pas certifiés par un test GET."
+          : "Worker RÉA inaccessible ou routes absentes ; vérifier le déploiement du Worker."
       });
-      const recommendations = [];
       const failed = (report.checks||[]).filter(x=>x.status==="FAIL");
       const warnings = (report.checks||[]).filter(x=>x.status==="WARN");
+      report.summary = {
+        passed: (report.checks||[]).filter(x=>x.status==="PASS").length,
+        warnings: warnings.length,
+        failed: failed.length,
+        total: (report.checks||[]).length
+      };
+      report.status = failed.length ? "BLOCKED" : warnings.length ? "WARN" : "PASS";
+      report.releaseAllowed = false;
       if (failed.length) recommendations.push("Corriger d'abord les contrôles bloquants : "+failed.slice(0,5).map(x=>x.id).join(", "));
       if (warnings.length) recommendations.push("Examiner les avertissements et confirmer les interventions humaines.");
       if ((report.interventions||[]).length) recommendations.push("Compléter les interventions protégées dans Cloudflare/Worker sans exposer les secrets.");
       recommendations.push("Relancer les tests après chaque correction. La production reste verrouillée jusqu'à validation.");
       const lines = [
         `${report.engine} ${report.version} — ${report.status}`,
-        `MELOVA ENGINE : ${coreInit.ok ? "INITIALISÉ · " + coreInit.state : "NON INITIALISÉ · " + coreInit.state + " · " + coreInit.message}`,
         `Contrôles : ${report.summary.passed} réussis · ${report.summary.warnings} avertissements · ${report.summary.failed} échecs · ${report.summary.total} au total`, "",
         "DÉTAIL DES CONTRÔLES", ...(report.checks||[]).map(x=>`[${x.status}] ${x.id} — ${x.message}`), "",
         "INTERVENTIONS HUMAINES", ...((report.interventions||[]).length?report.interventions:["Aucune intervention navigateur signalée."]), "",
         "RECOMMANDATIONS", ...recommendations.map(x=>"• "+x), "",
         "SÉCURITÉ : aucun secret lu, aucun paramètre serveur modifié, aucun job payant lancé."
       ];
-      if (state) state.textContent = `Moteur ${coreInit.ok ? "INITIALISÉ" : "NON INITIALISÉ"} · Diagnostic ${report.status} · ${report.summary.passed}/${report.summary.total} contrôles réussis`;
+      if (state) state.textContent = `Diagnostic ${report.status} · ${report.summary.passed}/${report.summary.total} contrôles réussis`;
       if (reportNode) reportNode.textContent = lines.join("\n");
       window.MELOVA_AUTO_CONFIG_LAST_REPORT = report;
     } catch (error) {
