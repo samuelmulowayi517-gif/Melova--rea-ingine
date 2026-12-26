@@ -6,3 +6,11 @@ MELOVA SON FIN ENGINE V1 - STAGING UPDATE
 - The peak ceiling is a sample-peak check, not a true-peak or LUFS certification.
 - Requires real-audio listening tests on Android and desktop before production approval.
 - Existing R2 staging Worker, mix engine, and separation routes were not changed.
+
+
+## Professional Mastering integration (preproduction)
+- Added a dedicated Professional Mastering panel inside MELOVA SON FIN ENGINE.
+- Added `MELOVA_DSP_ENGINE.masterBuffer()` with high-pass filtering, low/high shelf EQ, dynamics compression, peak limiting, and output gain.
+- Added Auto and Manual modes, source/result preview, mastering report, and WAV PCM 16-bit export.
+- The original source file is never overwritten. Integrated LUFS metering and oversampled true-peak measurement are explicitly not claimed in this build.
+- Real-browser listening and device validation remain required; no production readiness is certified.

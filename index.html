@@ -1181,6 +1181,21 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
 <div class="status" id="sonFinProcessStatus" role="status">Importe un fichier puis lance l’analyse ou le traitement.</div>
 <div class="hint">Aperçu du résultat traité</div><audio id="sonFinProcessedPreview" controls preload="metadata" style="display:none;width:100%"></audio>
 <div class="hint" id="sonFinAfterMetrics">Les mesures après traitement apparaîtront ici.</div>
+</div>
+<div class="card" id="sonFinProfessionalMastering" style="margin-top:12px;background:#17140f;border:1px solid var(--gold)">
+<strong>🎚️ MELOVA SON FIN — PROFESSIONAL MASTERING</strong>
+<p class="hint">Mastering local via MELOVA DSP ENGINE : filtre infrasonique, égalisation tonale, compression contrôlée, limiteur et plafond de crête. Le fichier source reste intact. Le contrôle LUFS intégré et la mesure true-peak suréchantillonnée ne sont pas encore certifiés dans cette version.</p>
+<div class="filebox"><label for="sonFinMasterFile">🎧 Importer le mix final à masteriser</label><input id="sonFinMasterFile" type="file" accept="audio/*"><div class="hint" id="sonFinMasterFileName">Aucun fichier chargé</div></div>
+<div class="grid">
+<div class="filebox"><label for="sonFinMasterMode">Mode</label><select id="sonFinMasterMode" style="width:100%;padding:10px;border-radius:9px;background:#15130f;color:var(--white);border:1px solid var(--line)"><option value="auto">AUTO MASTERING — équilibré</option><option value="manual">PRO MASTERING — manuel</option></select></div>
+<div class="filebox"><label for="sonFinMasterStrength">Intensité : <span id="sonFinMasterStrengthLabel">45 %</span></label><input id="sonFinMasterStrength" type="range" min="0" max="100" value="45" style="width:100%"><label for="sonFinMasterGain">Gain sortie : <span id="sonFinMasterGainLabel">0 dB</span></label><input id="sonFinMasterGain" type="range" min="-6" max="6" step="0.5" value="0" style="width:100%"></div>
+<div class="filebox son-fin-master-manual"><label for="sonFinMasterBass">Basses : <span id="sonFinMasterBassLabel">0 dB</span></label><input id="sonFinMasterBass" type="range" min="-4" max="4" step="0.5" value="0" style="width:100%"><label for="sonFinMasterTreble">Aigus / présence : <span id="sonFinMasterTrebleLabel">0 dB</span></label><input id="sonFinMasterTreble" type="range" min="-4" max="4" step="0.5" value="0" style="width:100%"></div>
+<div class="filebox son-fin-master-manual"><label for="sonFinMasterCompression">Compression : <span id="sonFinMasterCompressionLabel">35 %</span></label><input id="sonFinMasterCompression" type="range" min="0" max="100" value="35" style="width:100%"><label for="sonFinMasterCeiling">Peak ceiling</label><select id="sonFinMasterCeiling" style="width:100%;padding:8px"><option value="-1">-1.0 dBFS</option><option value="-1.5">-1.5 dBFS</option><option value="-2">-2.0 dBFS</option></select></div>
+</div>
+<div class="compare"><div class="side"><strong>BEFORE — source</strong><audio id="sonFinMasterOriginal" controls preload="metadata"></audio></div><div class="side after"><strong>AFTER — mastered</strong><audio id="sonFinMasterPreview" controls preload="metadata"></audio></div></div>
+<div class="row" style="margin-top:10px"><button class="btn" id="sonFinRunMastering" type="button">🎚️ RUN PROFESSIONAL MASTERING</button><button class="btn secondary" id="sonFinExportMastering" type="button" disabled>⬇ EXPORT MASTERED WAV</button></div>
+<div class="status" id="sonFinMasterStatus" role="status">Importe le mix final pour commencer.</div>
+<div class="hint" id="sonFinMasterReport">Le rapport de mastering apparaîtra après traitement.</div>
 </div></div>
 </div>
 <div class="card" style="margin-top:12px;background:#15130f;border:1px solid var(--gold)">
@@ -7489,7 +7504,57 @@ async function runAutoConfig(options = {}) {
  downloadBtn.addEventListener('click',()=>{if(!outputBlob||!outputUrl)return;const a=document.createElement('a');a.href=outputUrl;a.download='MELOVA_SON_FIN.wav';document.body.appendChild(a);a.click();a.remove();});
  window.addEventListener('beforeunload',()=>{if(outputUrl)URL.revokeObjectURL(outputUrl);});
 })();
-</script>\n<script id="melovaMixStudioEngine">
+</script>\n
+<script id="melovaSonFinProfessionalMasteringV1">
+(()=>{
+ const $=id=>document.getElementById(id);
+ const fileInput=$('sonFinMasterFile'),run=$('sonFinRunMastering'),exportBtn=$('sonFinExportMastering');
+ if(!fileInput||!run||!exportBtn)return;
+ let sourceFile=null,masterBlob=null,masterUrl=null,sourceUrl=null;
+ const controls=['sonFinMasterStrength','sonFinMasterGain','sonFinMasterBass','sonFinMasterTreble','sonFinMasterCompression'];
+ const labels={sonFinMasterStrength:v=>v+' %',sonFinMasterGain:v=>v+' dB',sonFinMasterBass:v=>v+' dB',sonFinMasterTreble:v=>v+' dB',sonFinMasterCompression:v=>v+' %'};
+ controls.forEach(id=>{const el=$(id),out=$(id+'Label');if(el&&out)el.addEventListener('input',()=>out.textContent=labels[id](el.value));});
+ const mode=$('sonFinMasterMode');
+ function updateMode(){document.querySelectorAll('.son-fin-master-manual').forEach(el=>el.hidden=mode.value!=='manual');}
+ mode.addEventListener('change',updateMode);updateMode();
+ fileInput.addEventListener('change',()=>{
+  sourceFile=fileInput.files&&fileInput.files[0]||null;masterBlob=null;exportBtn.disabled=true;
+  if(masterUrl)URL.revokeObjectURL(masterUrl);masterUrl=null;
+  if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=null;
+  $('sonFinMasterFileName').textContent=sourceFile?sourceFile.name+' · '+(sourceFile.size/1048576).toFixed(1)+' MB':'Aucun fichier chargé';
+  if(sourceFile){sourceUrl=URL.createObjectURL(sourceFile);$('sonFinMasterOriginal').src=sourceUrl;$('sonFinMasterStatus').textContent='Fichier chargé. Prêt pour le mastering.';}
+  else {$('sonFinMasterOriginal').removeAttribute('src');$('sonFinMasterStatus').textContent='Importe le mix final pour commencer.';}
+  $('sonFinMasterPreview').removeAttribute('src');
+ });
+ function toWav(buffer){
+  const ch=buffer.numberOfChannels,len=buffer.length,rate=buffer.sampleRate,bytes=len*ch*2,ab=new ArrayBuffer(44+bytes),v=new DataView(ab);
+  const str=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+  str(0,'RIFF');v.setUint32(4,36+bytes,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,rate,true);v.setUint32(28,rate*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,bytes,true);
+  let o=44;for(let i=0;i<len;i++)for(let c=0;c<ch;c++){const x=Math.max(-1,Math.min(1,buffer.getChannelData(c)[i]));v.setInt16(o,x<0?x*32768:x*32767,true);o+=2;}
+  return new Blob([ab],{type:'audio/wav'});
+ }
+ run.addEventListener('click',async()=>{
+  if(!sourceFile){$('sonFinMasterStatus').textContent='Importe d’abord un fichier audio.';return;}
+  const dsp=window.MELOVA_DSP_ENGINE;if(!dsp||typeof dsp.masterBuffer!=='function'){$('sonFinMasterStatus').textContent='MELOVA DSP ENGINE ou module mastering non chargé. Recharge la page et vérifie le déploiement.';return;}
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC){$('sonFinMasterStatus').textContent='Web Audio API indisponible.';return;}
+  run.disabled=true;exportBtn.disabled=true;$('sonFinMasterStatus').textContent='Décodage et mastering professionnel en cours…';
+  let ctx=null;
+  try{
+   ctx=new AC();const decoded=await ctx.decodeAudioData((await sourceFile.arrayBuffer()).slice(0));await ctx.close();ctx=null;
+   const result=await dsp.masterBuffer(decoded,{mode:mode.value,strength:Number($('sonFinMasterStrength').value),outputGainDb:Number($('sonFinMasterGain').value),bassDb:Number($('sonFinMasterBass').value),trebleDb:Number($('sonFinMasterTreble').value),compression:Number($('sonFinMasterCompression').value),peakCeilingDb:Number($('sonFinMasterCeiling').value)});
+   masterBlob=toWav(result.buffer);if(masterUrl)URL.revokeObjectURL(masterUrl);masterUrl=URL.createObjectURL(masterBlob);
+   $('sonFinMasterPreview').src=masterUrl;exportBtn.disabled=false;
+   const r=result.report;$('sonFinMasterReport').textContent='Rapport : pic échantillon '+r.peakDbfs.toFixed(2)+' dBFS · RMS '+r.rmsDbfs.toFixed(2)+' dBFS · '+r.sampleRate+' Hz · '+r.channels+' canal(aux) · WAV PCM 16 bits. Limitation de crête appliquée. LUFS intégré et true-peak suréchantillonné non mesurés.';
+   $('sonFinMasterStatus').textContent='Mastering terminé. Compare source et résultat à volume égal avant validation.';
+  }catch(error){console.error('MELOVA professional mastering',error);$('sonFinMasterStatus').textContent='Mastering impossible : '+(error&&error.message||String(error));}
+  finally{if(ctx)try{await ctx.close();}catch(_){}run.disabled=false;}
+ });
+ exportBtn.addEventListener('click',()=>{if(!masterBlob)return;const a=document.createElement('a');a.href=masterUrl;a.download='MELOVA_SON_FIN_PRO_MASTER.wav';document.body.appendChild(a);a.click();a.remove();});
+ window.addEventListener('beforeunload',()=>{if(masterUrl)URL.revokeObjectURL(masterUrl);if(sourceUrl)URL.revokeObjectURL(sourceUrl);});
+})();
+</script>
+
+<script id="melovaMixStudioEngine">
 (()=>{const $=id=>document.getElementById(id),input=$('mixFiles'),list=$('mixTrackList'),status=$('mixStatus');if(!input||!list||!status)return;
 const tracks=[],AC=window.AudioContext||window.webkitAudioContext;let blob=null,url=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

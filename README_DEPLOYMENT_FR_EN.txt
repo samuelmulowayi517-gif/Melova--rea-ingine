@@ -27,3 +27,11 @@ The Worker is intentionally named `melova-rea-engine-r2-staging` to avoid overwr
 - The existing Son Fin process action now calls `MELOVA_DSP_ENGINE.processBuffer()` and retains its WAV export and preview workflow.
 - Use the `Tester CORE + DSP` button in the MELOVA IA CORE panel to run a local synthetic-audio self-test.
 - Browser/device testing with real audio is still required. This package does not certify production readiness.
+
+
+## SON FIN Professional Mastering (preproduction)
+- Dedicated mastering interface is embedded in the SON FIN ENGINE.
+- The DSP engine exposes `masterBuffer()` for offline local processing.
+- Features: high-pass, low/high shelf EQ, compressor, peak limiter, output gain, Auto/Manual modes, preview and WAV export.
+- This build reports sample peak and RMS only; integrated LUFS and oversampled true-peak compliance are not yet implemented.
+- Validate with real audio in supported browsers before production deployment.
