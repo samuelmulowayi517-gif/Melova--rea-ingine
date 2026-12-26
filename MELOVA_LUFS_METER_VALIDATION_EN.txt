@@ -20,3 +20,9 @@ Limitations / release gate
 - The implementation is EBU R128 / ITU-R BS.1770-style and is not certified.
 - Browser/device and certified reference-file validation remain mandatory.
 - Production authorization remains false. Do not treat the preproduction status as production approval.
+
+Additional corrective hardening (V1.0.2)
+- Rejects non-positive or non-finite sample rates before filter coefficient calculation.
+- Returns null for Momentary and Short-Term loudness on digital silence instead of displaying an artificial -200.7 LUFS floor.
+- Added repeatable Node.js regression tests in tests/lufs-engine-validation.mjs for mono, stereo, silence, LRA response, malformed samples, unsupported channel count, invalid sample rate, and the engine self-test.
+- Validation command: node tests/lufs-engine-validation.mjs

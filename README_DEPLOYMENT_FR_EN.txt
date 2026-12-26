@@ -51,3 +51,9 @@ The Worker is intentionally named `melova-rea-engine-r2-staging` to avoid overwr
 - Contrôle explicite des tableaux d'échantillons et des valeurs non finies.
 - Les autres moteurs et interfaces du ZIP sont conservés.
 - Préproduction uniquement : aucune autorisation de mise en production.
+
+## LUFS corrective hardening V1.0.2
+- Invalid/non-positive sample rates are rejected.
+- Silence returns unavailable Momentary and Short-Term values rather than a fabricated finite LUFS reading.
+- Run `node tests/lufs-engine-validation.mjs` in a Node.js 22+ environment to execute the included LUFS regression checks.
+- This automated test suite is not a substitute for Android/desktop browser playback, certified EBU reference WAV comparisons, or true-peak validation.

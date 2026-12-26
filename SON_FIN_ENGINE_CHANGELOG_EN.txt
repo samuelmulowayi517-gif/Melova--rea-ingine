@@ -28,3 +28,8 @@ MELOVA SON FIN ENGINE V1 - STAGING UPDATE
 - Added explicit validation for missing, malformed, and non-finite channel samples.
 - Preserved mono/stereo scope and the explicit true-peak limitation.
 - Production authorization remains false pending browser and certified reference-file validation.
+
+## MELOVA LUFS Meter Engine V1.0.2 corrective hardening
+- Rejects invalid sample rates before measurement.
+- Digital silence now reports unavailable Momentary and Short-Term values (null), avoiding misleading finite loudness values.
+- Added repeatable regression coverage for mono/stereo references, silence, LRA dynamics, malformed samples, unsupported channel counts, and invalid sample rates.

@@ -9,7 +9,8 @@ const toDb = value => 10 * Math.log10(Math.max(value, EPSILON));
 
 function validateBuffer(buffer) {
   if (!buffer || !Number.isInteger(buffer.numberOfChannels) || buffer.numberOfChannels < 1 ||
-      !Number.isInteger(buffer.length) || buffer.length < 1 || !Number.isFinite(buffer.sampleRate)) {
+      !Number.isInteger(buffer.length) || buffer.length < 1 ||
+      !Number.isFinite(buffer.sampleRate) || buffer.sampleRate <= 0) {
     throw new TypeError("A valid decoded AudioBuffer is required.");
   }
   if (buffer.numberOfChannels > 2) {
@@ -114,9 +115,11 @@ function analyzeLoudness(buffer) {
   const integrated = integratedEnergy > 0 ? loudnessFromEnergy(integratedEnergy) : null;
 
   const momentaryStart = Math.max(0, frameCount - blockFrames);
-  const momentary = loudnessFromEnergy(energy(momentaryStart, frameCount));
+  const momentaryEnergy = energy(momentaryStart, frameCount);
+  const momentary = momentaryEnergy > EPSILON ? loudnessFromEnergy(momentaryEnergy) : null;
   const shortStart = Math.max(0, frameCount - shortFrames);
-  const shortTerm = loudnessFromEnergy(energy(shortStart, frameCount));
+  const shortTermEnergy = energy(shortStart, frameCount);
+  const shortTerm = shortTermEnergy > EPSILON ? loudnessFromEnergy(shortTermEnergy) : null;
 
   const shortBlocks = [];
   const shortHop = Math.max(1, Math.round(rate));
