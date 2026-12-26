@@ -1,0 +1,13 @@
+MELOVA BREAKDOWN ENGINE V1.0.0 — PREPRODUCTION
+
+- Added a dedicated BREAKDOWN_ENGINE without removing or replacing existing processors.
+- Added a Breakdown control per mix track. Drop and Breakdown are mutually exclusive on each track to prevent conflicting gain automation.
+- Added configurable section start, duration, target level, and fade-in/fade-out time.
+- Unselected tracks remain unchanged, allowing the lead vocal to continue while selected instrumental tracks are reduced.
+- Default start is 237 seconds (03:57), matching the musical moment discussed by the user; adjust it to the actual timeline of the imported stems.
+- Added CORE registry and self-test visibility plus a dedicated validation test.
+
+LIMITATIONS
+- This is a stem-based arrangement effect. It cannot isolate instruments from a single stereo master; import separated stems to control individual instruments.
+- Static tests do not replace browser playback and export checks on Android and desktop.
+- Production and Cloudflare deployment are not authorized by this preproduction package.

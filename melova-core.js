@@ -4,6 +4,8 @@
  */
 import { MELOVA_DSP_ENGINE } from "./melova-dsp-engine.js";
 import { MELOVA_LUFS_METER_ENGINE } from "./melova-lufs-meter-engine.js";
+import { MELOVA_RHYTHMIC_DROP_ENGINE } from "./melova-rhythmic-drop-engine.js";
+import { MELOVA_BREAKDOWN_ENGINE } from "./melova-breakdown-engine.js";
 
 const VERSION = "1.1.0";
 const listeners = new Map();
@@ -55,6 +57,8 @@ function getStatus() {
     core: { id: "MELOVA_CORE", version: VERSION, ready: true },
     processors: [...processors.keys()],
     lufsMeter: { id: MELOVA_LUFS_METER_ENGINE.id, version: MELOVA_LUFS_METER_ENGINE.version, ready: true },
+    rhythmicDrop: { id: MELOVA_RHYTHMIC_DROP_ENGINE.id, version: MELOVA_RHYTHMIC_DROP_ENGINE.version, ready: MELOVA_RHYTHMIC_DROP_ENGINE.ready },
+    breakdown: { id: MELOVA_BREAKDOWN_ENGINE.id, version: MELOVA_BREAKDOWN_ENGINE.version, ready: MELOVA_BREAKDOWN_ENGINE.ready },
     dsp: { id: MELOVA_DSP_ENGINE.id, version: MELOVA_DSP_ENGINE.version, ready: processors.has("DSP_ENGINE") },
     productionAuthorized: false
   });
@@ -66,9 +70,11 @@ async function selfTest() {
   const coreDeclared = processors.has("MELOVA_CORE");
   const dspDeclared = processors.has("DSP_ENGINE");
   const lufsDeclared = processors.has("LUFS_METER_ENGINE");
+  const rhythmicDropDeclared = processors.has("RHYTHMIC_DROP_ENGINE");
+  const breakdownDeclared = processors.has("BREAKDOWN_ENGINE");
   const result = {
-    passed: coreDeclared && dspDeclared && lufsDeclared && dsp.passed && lufsMeter.passed,
-    coreDeclared, dspDeclared, lufsDeclared, dsp, lufsMeter,
+    passed: coreDeclared && dspDeclared && lufsDeclared && rhythmicDropDeclared && breakdownDeclared && dsp.passed && lufsMeter.passed,
+    coreDeclared, dspDeclared, lufsDeclared, rhythmicDropDeclared, breakdownDeclared, dsp, lufsMeter,
     productionAuthorized: false,
     checkedAt: new Date().toISOString()
   };
@@ -78,9 +84,13 @@ async function selfTest() {
 
 registerProcessor(MELOVA_DSP_ENGINE);
 registerProcessor(MELOVA_LUFS_METER_ENGINE);
+registerProcessor(MELOVA_RHYTHMIC_DROP_ENGINE);
+registerProcessor(MELOVA_BREAKDOWN_ENGINE);
 
 window.MELOVA_DSP_ENGINE = MELOVA_DSP_ENGINE;
 window.MELOVA_LUFS_METER_ENGINE = MELOVA_LUFS_METER_ENGINE;
+window.MELOVA_RHYTHMIC_DROP_ENGINE = MELOVA_RHYTHMIC_DROP_ENGINE;
+window.MELOVA_BREAKDOWN_ENGINE = MELOVA_BREAKDOWN_ENGINE;
 if (existingHub && typeof existingHub === "object" && Object.isExtensible(existingHub)) {
   if (typeof existingHub.registerProcessor !== "function") existingHub.registerProcessor = registerProcessor;
   if (typeof existingHub.getStatus !== "function") existingHub.getStatus = getStatus;
@@ -95,7 +105,7 @@ window.MELOVA_CORE = Object.freeze({
 registerProcessor(window.MELOVA_CORE);
 
 const runtime = document.getElementById("melovaCoreRuntime");
-if (runtime) runtime.textContent = "CORE initialisé · DSP ENGINE et LUFS METER enregistrés · diagnostic local disponible.";
+if (runtime) runtime.textContent = "CORE initialisé · DSP, LUFS, RHYTHMIC DROP et BREAKDOWN enregistrés · diagnostic local disponible.";
 const dspStatus = document.getElementById("melovaDspRuntime");
 if (dspStatus) dspStatus.textContent = "DSP ENGINE chargé · LUFS METER enregistré · traitement et mesure locale prêts pour test navigateur.";
 const selfTestButton = document.getElementById("melovaCoreSelfTest");

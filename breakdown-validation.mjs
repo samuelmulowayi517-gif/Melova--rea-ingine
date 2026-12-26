@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+const calls=[];
+const param={setValueAtTime:(...args)=>calls.push(['set',...args]),linearRampToValueAtTime:(...args)=>calls.push(['ramp',...args])};
+globalThis.window={};
+const {MELOVA_BREAKDOWN_ENGINE}=await import('../engines/melova-breakdown-engine.js');
+const result=MELOVA_BREAKDOWN_ENGINE.scheduleBreakdown(param,{baseGain:0.8,duration:300,startAt:237,sectionDuration:8,targetLevel:0.15,fadeSeconds:0.5});
+assert.equal(result.start,237);assert.equal(result.sectionDuration,8);assert.equal(result.targetLevel,0.15);
+assert.deepEqual(calls,[['set',0.8,0],['set',0.8,237],['ramp',0.12,237.5],['set',0.12,244.5],['ramp',0.8,245]]);
+assert.equal(MELOVA_BREAKDOWN_ENGINE.ready,true);
+assert.throws(()=>MELOVA_BREAKDOWN_ENGINE.scheduleBreakdown(param,{duration:0}),/positive render duration/);
+console.log('PASS: BREAKDOWN engine registration, section timing, smooth fades, target level, and validation.');

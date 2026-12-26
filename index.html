@@ -1998,6 +1998,30 @@ Amina retrouve son frère devant la maison." style="width:100%;box-sizing:border
 <div class="row" style="margin:12px 0"><div class="filebox"><label for="mixFiles">Importer les pistes audio</label><input id="mixFiles" type="file" accept="audio/*" multiple></div><button class="btn secondary" id="mixClear" type="button">Vider les pistes</button></div>
 <div id="mixTrackList" style="display:grid;gap:10px"></div>
 <div class="card" style="margin-top:14px;background:#17140f"><h3>🎛️ Master Bus</h3><label for="mixMaster">Volume général <strong id="mixMasterValue">100%</strong></label><input id="mixMaster" type="range" min="0" max="120" value="100" style="width:100%;accent-color:#d7ad53">
+<div class="card" id="mixRhythmicDrop" style="margin-top:14px;background:#211b11;border-color:#a98745">
+<h3>🥁 RHYTHMIC DROP — Coupures cadencées</h3>
+<p class="hint">Crée des coupures instrumentales synchronisées au tempo. Active « Drop » uniquement sur les pistes à découper ; la voix peut rester intacte.</p>
+<div class="mix-controls">
+<div><label for="mixDropBpm">Tempo (BPM)</label><input id="mixDropBpm" type="number" min="40" max="240" value="100" step="1"></div>
+<div><label for="mixDropStart">Départ (secondes)</label><input id="mixDropStart" type="number" min="0" max="3600" value="0" step="0.1"></div>
+<div><label for="mixDropGate">Durée de coupure <b id="mixDropGateValue">55%</b></label><input id="mixDropGate" type="range" min="10" max="90" value="55"></div>
+<div><label for="mixDropDepth">Profondeur</label><select id="mixDropDepth"><option value="hard">Coupure franche</option><option value="soft">Atténuation douce</option></select></div>
+</div>
+<div style="margin-top:10px"><strong>Motif sur 1 mesure — 16 doubles-croches</strong><div id="mixDropSteps" style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:8px"></div></div>
+<div class="row" style="margin-top:10px"><button class="btn secondary" type="button" id="mixDropAll">Tout sélectionner</button><button class="btn secondary" type="button" id="mixDropNone">Effacer le motif</button><button class="btn secondary" type="button" id="mixDropPreset">Motif ambiance</button></div>
+<p class="hint" id="mixDropStatus" role="status">Motif prêt. Coche les pistes instrumentales qui doivent suivre la cadence.</p>
+</div>
+<div class="card" id="mixBreakdown" style="margin-top:14px;background:#171b20;border-color:#647b91">
+<h3>🎬 BREAKDOWN — Passage musical allégé</h3>
+<p class="hint">Réduit temporairement le volume des pistes sélectionnées, avec une entrée et une sortie progressives. Laisse la voix ou les instruments que tu veux préserver sans coche.</p>
+<div class="mix-controls">
+<div><label for="mixBreakdownStart">Début (secondes)</label><input id="mixBreakdownStart" type="number" min="0" max="3600" value="237" step="0.1"></div>
+<div><label for="mixBreakdownDuration">Durée (secondes)</label><input id="mixBreakdownDuration" type="number" min="0.1" max="600" value="8" step="0.1"></div>
+<div><label for="mixBreakdownLevel">Volume pendant le breakdown <b id="mixBreakdownLevelValue">15%</b></label><input id="mixBreakdownLevel" type="range" min="0" max="100" value="15"></div>
+<div><label for="mixBreakdownFade">Fondu entrée/sortie (secondes)</label><input id="mixBreakdownFade" type="number" min="0.01" max="10" value="0.5" step="0.05"></div>
+</div>
+<p class="hint" id="mixBreakdownStatus" role="status">Prêt. Active « Breakdown » sur les pistes à alléger. Le réglage de départ 237 s correspond à 3:57.</p>
+</div>
 <div class="row" style="margin-top:12px"><button class="btn" id="mixRender" type="button">Générer le mix WAV</button><button class="btn secondary" id="mixPlay" type="button" disabled>Écouter le mix</button><button class="btn secondary" id="mixDownload" type="button" disabled>Exporter WAV</button></div>
 <audio id="mixPreview" controls style="width:100%;margin-top:10px;display:none"></audio><p id="mixStatus" class="status" role="status">En attente des pistes audio.</p></div>
 <p class="hint warning">Première version de mixage multipiste. Les effets avancés, bus partagés et automatisations restent à développer.</p></section>
@@ -7600,6 +7624,16 @@ async function runAutoConfig(options = {}) {
 const tracks=[],AC=window.AudioContext||window.webkitAudioContext;let blob=null,url=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>`${Math.floor(n/60)}:${(n%60).toFixed(1).padStart(4,'0')}`;
+const dropSteps=Array(16).fill(false);[0,4,8,12].forEach(i=>dropSteps[i]=true);
+$('mixBreakdownLevel')?.addEventListener('input',e=>$('mixBreakdownLevelValue').textContent=e.target.value+'%');
+const stepBox=$('mixDropSteps');
+if(stepBox){dropSteps.forEach((on,i)=>{const b=document.createElement('button');b.type='button';b.textContent=String(i+1).padStart(2,'0');b.dataset.step=i;b.setAttribute('aria-pressed',String(on));b.style.cssText='min-height:34px;border:1px solid #75602e;border-radius:7px;background:'+(on?'#d7ad53':'#17140f')+';color:'+(on?'#17120a':'#fff8e8')+';font-weight:700';b.addEventListener('click',()=>{dropSteps[i]=!dropSteps[i];b.setAttribute('aria-pressed',String(dropSteps[i]));b.style.background=dropSteps[i]?'#d7ad53':'#17140f';b.style.color=dropSteps[i]?'#17120a':'#fff8e8';});stepBox.appendChild(b);});}
+const paintDropSteps=()=>stepBox?.querySelectorAll('button').forEach((b,i)=>{b.setAttribute('aria-pressed',String(dropSteps[i]));b.style.background=dropSteps[i]?'#d7ad53':'#17140f';b.style.color=dropSteps[i]?'#17120a':'#fff8e8';});
+$('mixDropAll')?.addEventListener('click',()=>{dropSteps.fill(true);paintDropSteps();});
+$('mixDropNone')?.addEventListener('click',()=>{dropSteps.fill(false);paintDropSteps();});
+$('mixDropPreset')?.addEventListener('click',()=>{dropSteps.fill(false);[0,3,6,8,11,14].forEach(i=>dropSteps[i]=true);paintDropSteps();});
+$('mixDropGate')?.addEventListener('input',e=>$('mixDropGateValue').textContent=e.target.value+'%');
+
 function clearRender(){if(url)URL.revokeObjectURL(url);url=null;blob=null;$('mixPlay').disabled=true;$('mixDownload').disabled=true;$('mixPreview').style.display='none';}
 function draw(){list.innerHTML='';tracks.forEach((t,i)=>{const e=document.createElement('div');e.className='mix-track';e.dataset.index=i;e.innerHTML=`<div class="mix-track-head"><strong>${esc(t.name)}</strong><span class="hint">${fmt(t.buffer.duration)} · ${t.buffer.numberOfChannels} ch.</span><button type="button" data-remove="${i}">Retirer</button></div><div class="mix-controls">
 <div><label>Volume <b data-val="gain">${Math.round(t.gain*100)}%</b></label><input data-param="gain" type="range" min="0" max="150" value="${t.gain*100}"></div>
@@ -7607,15 +7641,32 @@ function draw(){list.innerHTML='';tracks.forEach((t,i)=>{const e=document.create
 <div><label>Basses <b data-val="low">${t.low} dB</b></label><input data-param="low" type="range" min="-12" max="12" value="${t.low}"></div>
 <div><label>Aigus <b data-val="high">${t.high} dB</b></label><input data-param="high" type="range" min="-12" max="12" value="${t.high}"></div>
 <div><label>Médiums <b data-val="mid">${t.mid} dB</b></label><input data-param="mid" type="range" min="-12" max="12" value="${t.mid}"></div>
-<div style="display:flex;align-items:end;gap:12px"><label><input data-param="mute" type="checkbox" ${t.mute?'checked':''}> Mute</label><label><input data-param="solo" type="checkbox" ${t.solo?'checked':''}> Solo</label></div></div>`;list.appendChild(e);});}
-input.addEventListener('change',async()=>{if(!input.files.length)return;if(!AC){status.textContent='Web Audio API indisponible.';return;}let c;try{c=new AC();for(const f of [...input.files])if(f.type.startsWith('audio/')){const b=await c.decodeAudioData(await f.arrayBuffer());tracks.push({name:f.name,buffer:b,gain:1,pan:0,low:0,mid:0,high:0,mute:false,solo:false});}draw();clearRender();status.textContent=`${tracks.length} piste(s) chargée(s).`;}catch(e){status.textContent='Import impossible : '+e.message;}finally{if(c)try{await c.close()}catch{}input.value='';}});
-list.addEventListener('input',e=>{const c=e.target.closest('[data-param]');if(!c)return;const row=c.closest('.mix-track'),t=tracks[+row.dataset.index],p=c.dataset.param;t[p]=(p==='mute'||p==='solo')?c.checked:Number(c.value)/(p==='gain'||p==='pan'?100:1);const label=row.querySelector(`[data-val="${p}"]`);if(label)label.textContent=p==='gain'?Math.round(t.gain*100)+'%':p==='pan'?Math.round(t.pan*100):t[p]+' dB';clearRender();});
+<div style="display:flex;align-items:end;gap:12px"><label><input data-param="mute" type="checkbox" ${t.mute?'checked':''}> Mute</label><label><input data-param="solo" type="checkbox" ${t.solo?'checked':''}> Solo</label><label><input data-param="drop" type="checkbox" ${t.drop?'checked':''}> Drop</label><label><input data-param="breakdown" type="checkbox" ${t.breakdown?'checked':''}> Breakdown</label></div></div>`;list.appendChild(e);});}
+input.addEventListener('change',async()=>{if(!input.files.length)return;if(!AC){status.textContent='Web Audio API indisponible.';return;}let c;try{c=new AC();for(const f of [...input.files])if(f.type.startsWith('audio/')){const b=await c.decodeAudioData(await f.arrayBuffer());tracks.push({name:f.name,buffer:b,gain:1,pan:0,low:0,mid:0,high:0,mute:false,solo:false,drop:false,breakdown:false});}draw();clearRender();status.textContent=`${tracks.length} piste(s) chargée(s).`;}catch(e){status.textContent='Import impossible : '+e.message;}finally{if(c)try{await c.close()}catch{}input.value='';}});
+list.addEventListener('input',e=>{const c=e.target.closest('[data-param]');if(!c)return;const row=c.closest('.mix-track'),t=tracks[+row.dataset.index],p=c.dataset.param;t[p]=(p==='mute'||p==='solo'||p==='drop'||p==='breakdown')?c.checked:Number(c.value)/(p==='gain'||p==='pan'?100:1);if(c.checked&&p==='drop'){t.breakdown=false;const other=row.querySelector('[data-param="breakdown"]');if(other)other.checked=false;}if(c.checked&&p==='breakdown'){t.drop=false;const other=row.querySelector('[data-param="drop"]');if(other)other.checked=false;}const label=row.querySelector(`[data-val="${p}"]`);if(label)label.textContent=p==='gain'?Math.round(t.gain*100)+'%':p==='pan'?Math.round(t.pan*100):t[p]+' dB';clearRender();});
 list.addEventListener('click',e=>{const b=e.target.closest('[data-remove]');if(!b)return;tracks.splice(+b.dataset.remove,1);draw();clearRender();status.textContent='Piste retirée.';});
 $('mixClear').addEventListener('click',()=>{tracks.length=0;draw();clearRender();status.textContent='Toutes les pistes ont été retirées.';});
 $('mixMaster').addEventListener('input',()=>{$('mixMasterValue').textContent=$('mixMaster').value+'%';clearRender();});
 function toWav(b){const ch=b.numberOfChannels,n=b.length,r=b.sampleRate,ab=new ArrayBuffer(44+n*ch*2),v=new DataView(ab),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};w(0,'RIFF');v.setUint32(4,36+n*ch*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,r,true);v.setUint32(28,r*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*ch*2,true);const d=Array.from({length:ch},(_,i)=>b.getChannelData(i));let o=44;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const x=Math.max(-1,Math.min(1,d[c][i]));v.setInt16(o,x<0?x*32768:x*32767,true);o+=2;}return new Blob([ab],{type:'audio/wav'});}
 $('mixRender').addEventListener('click',async()=>{if(!tracks.length){status.textContent='Importe au moins une piste.';return;}const solo=tracks.some(t=>t.solo),active=tracks.filter(t=>!t.mute&&(!solo||t.solo));if(!active.length){status.textContent='Aucune piste audible : vérifie Mute et Solo.';return;}const rate=Math.max(...active.map(t=>t.buffer.sampleRate)),duration=Math.max(...active.map(t=>t.buffer.duration)),Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!Offline){status.textContent='OfflineAudioContext indisponible.';return;}$('mixRender').disabled=true;status.textContent='Calcul du mixage…';try{const ctx=new Offline(2,Math.ceil(duration*rate),rate),master=ctx.createGain(),comp=ctx.createDynamicsCompressor();master.gain.value=+$('mixMaster').value/100;comp.threshold.value=-1;comp.knee.value=3;comp.ratio.value=2;comp.attack.value=.01;comp.release.value=.18;master.connect(comp);comp.connect(ctx.destination);
-for(const t of active){const s=ctx.createBufferSource();s.buffer=t.buffer;const lo=ctx.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=180;lo.gain.value=t.low;const md=ctx.createBiquadFilter();md.type='peaking';md.frequency.value=1200;md.Q.value=.8;md.gain.value=t.mid;const hi=ctx.createBiquadFilter();hi.type='highshelf';hi.frequency.value=6500;hi.gain.value=t.high;const g=ctx.createGain();g.gain.value=t.gain;const p=ctx.createStereoPanner();p.pan.value=t.pan;s.connect(lo);lo.connect(md);md.connect(hi);hi.connect(g);g.connect(p);p.connect(master);s.start(0);}
+for(const t of active){const s=ctx.createBufferSource();s.buffer=t.buffer;const lo=ctx.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=180;lo.gain.value=t.low;const md=ctx.createBiquadFilter();md.type='peaking';md.frequency.value=1200;md.Q.value=.8;md.gain.value=t.mid;const hi=ctx.createBiquadFilter();hi.type='highshelf';hi.frequency.value=6500;hi.gain.value=t.high;const g=ctx.createGain();g.gain.value=t.gain;const p=ctx.createStereoPanner();p.pan.value=t.pan;s.connect(lo);lo.connect(md);md.connect(hi);hi.connect(g);g.connect(p);p.connect(master);
+if(t.breakdown){
+ const breakdownEngine=window.MELOVA_BREAKDOWN_ENGINE;
+ if(!breakdownEngine||!breakdownEngine.ready)throw new Error('BREAKDOWN ENGINE not loaded.');
+ breakdownEngine.scheduleBreakdown(g.gain,{baseGain:t.gain,duration,startAt:Number($('mixBreakdownStart').value)||0,sectionDuration:Number($('mixBreakdownDuration').value)||8,targetLevel:(Number($('mixBreakdownLevel').value)||0)/100,fadeSeconds:Number($('mixBreakdownFade').value)||0.5});
+}
+if(t.drop&&dropSteps.some(Boolean)){
+ const dropEngine=window.MELOVA_RHYTHMIC_DROP_ENGINE;
+ if(!dropEngine||!dropEngine.ready)throw new Error('RHYTHMIC DROP ENGINE not loaded.');
+ dropEngine.scheduleGain(g.gain,{
+  baseGain:t.gain,duration,bpm:Number($('mixDropBpm').value)||100,
+  startAt:Number($('mixDropStart').value)||0,
+  gate:(Number($('mixDropGate').value)||55)/100,
+  depth:$('mixDropDepth').value,
+  steps:dropSteps.map((enabled,index)=>enabled?index:-1).filter(index=>index>=0)
+ });
+}
+s.start(0);}
 const result=await ctx.startRendering();clearRender();blob=toWav(result);url=URL.createObjectURL(blob);$('mixPreview').src=url;$('mixPreview').style.display='block';$('mixPlay').disabled=false;$('mixDownload').disabled=false;status.textContent=`Mix WAV généré · ${fmt(result.duration)} · stéréo.`;}catch(e){status.textContent='Erreur de mixage : '+e.message;}finally{$('mixRender').disabled=false;}});
 $('mixPlay').addEventListener('click',()=>$('mixPreview').play().catch(()=>{status.textContent='Utilise le lecteur audio pour démarrer.';}));
 $('mixDownload').addEventListener('click',()=>{if(!blob)return;const a=document.createElement('a');a.href=url;a.download='MELOVA_Mix_Studio.wav';a.click();});
@@ -7623,5 +7674,7 @@ window.addEventListener('beforeunload',()=>{if(url)URL.revokeObjectURL(url);});}
 </script>
 
 <script type="module" src="./engines/melova-core.js"></script>
+<script type="module" src="./engines/melova-rhythmic-drop-engine.js"></script>
+<script type="module" src="./engines/melova-breakdown-engine.js"></script>
 <script type="module" src="./engines/melova-remix-engine.js"></script>
 </body></html>

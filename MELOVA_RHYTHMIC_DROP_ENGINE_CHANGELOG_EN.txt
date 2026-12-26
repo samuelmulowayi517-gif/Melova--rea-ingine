@@ -1,0 +1,8 @@
+MELOVA RHYTHMIC DROP ENGINE V1.0.0 — PREPRODUCTION
+- Added tempo-synchronised 16-step rhythmic instrument cuts to MELOVA MIX STUDIO.
+- Each imported track has an independent Drop checkbox. Unselected tracks (including the lead vocal) remain unchanged.
+- Controls: BPM (40–240), start offset, gate duration, hard/soft cut depth, editable 16-step pattern and ambience preset.
+- Added dedicated engine module and MELOVA CORE processor registration/diagnostic reporting.
+- Offline WAV rendering applies the rhythmic gain automation locally in the browser.
+- No existing processor, R2 route, fal.ai route, or source-separation behavior was removed or replaced.
+- Preproduction only: browser playback/export and real audio tests on Android and desktop are still required before production authorization.

@@ -8,3 +8,19 @@ Boundaries:
 - Audio is processed locally in the browser; this module does not upload audio.
 - Existing R2 Worker and fal.ai separation routes were not changed.
 - Validate on Android and desktop browsers with real audio before production deployment.
+
+
+RHYTHMIC DROP ENGINE V1.0.0
+- Integrated as a separate CORE-registered processor.
+- Per-track Drop enable, manual BPM, start offset, 16-step bar pattern, gate length, and hard/soft depth.
+- Unselected tracks remain unchanged; lead vocal can be preserved by leaving its Drop checkbox off.
+- BPM is user-entered in this preproduction build; automatic tempo detection is not included.
+- Run tests/rhythmic-drop-validation.mjs and tests/core-registry-validation.mjs before deployment.
+
+BREAKDOWN ENGINE V1.0.0
+- Added per-track Breakdown mode alongside Rhythmic Drop.
+- The two automation modes are mutually exclusive per track to avoid competing AudioParam schedules.
+- Breakdown offers start time, section duration, reduced level, and smooth fade-in/out.
+- Keep the lead vocal unchecked when the intended effect is an instrumental breakdown.
+- Use separated stems for true per-instrument control; a single stereo file cannot independently mute instruments.
+- Default breakdown start is 237 s (03:57) as an editable starting point, not an automatic detection.
