@@ -1,0 +1,25 @@
+MELOVA REMIX ENGINE V1.0.0 — PREPRODUCTION
+
+Integration:
+- Added a dedicated Stem Remix Studio panel to the existing application.
+- Added engines/melova-remix-engine.js and loaded it as an ES module.
+- Existing CORE, DSP, LUFS, SON FIN, MIX, Worker and existing Remix Studio files are preserved.
+
+Working capabilities:
+- Import an already-separated vocal stem and instrumental stem.
+- Rebuild both stems into a stereo WAV using Web Audio OfflineAudioContext.
+- Adjust vocal and instrumental levels independently.
+- Apply subtle instrumental EQ profiles for selected musical colors.
+- Preview and download the rendered WAV.
+
+Not implemented:
+- Automatic source separation from a full stereo song.
+- AI generation or replacement of instruments.
+- Automatic beat detection, tempo synchronization or pitch-preserving time stretch.
+- Certified mastering or production readiness.
+
+Validation required:
+- Deploy to staging only.
+- Test imports and rendering with real WAV/MP3 files on Android and desktop browsers.
+- Compare vocal integrity, synchronization, clipping and exported WAV playback.
+- Keep production authorization disabled until validation is complete.

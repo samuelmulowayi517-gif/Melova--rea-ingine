@@ -820,6 +820,25 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
 <div class="status" id="remixStatus" role="status">Prêt. Importe une chanson originale pour commencer.</div>
 <p class="hint warning">Limite technique transparente : cette première version traite le fichier complet. Elle ne sépare pas encore la voix, ne remplace pas les instruments et ne recrée pas une orchestration complète dans le style choisi. La synchronisation du nouveau groove et la génération de pistes instrumentales nécessiteront un moteur d’arrangement/remix dédié.</p>
 </section>
+
+<section class="card" id="melovaRemixEnginePanel" style="border-color:#9b7b3d;background:linear-gradient(145deg,#211b11,#15130f)">
+<h2>🎚️ MELOVA REMIX ENGINE — Stem Remix Studio</h2>
+<p>Préproduction : importe séparément la voix isolée et l'accompagnement isolé pour reconstruire un remix en conservant la voix originale. La séparation automatique IA n'est pas activée dans ce paquet.</p>
+<div class="grid">
+<div class="filebox"><label for="melovaRemixVocal">1. Voix isolée (WAV conseillé)</label><input id="melovaRemixVocal" type="file" accept="audio/*"><div class="hint" id="melovaRemixVocalName">Aucune voix chargée.</div></div>
+<div class="filebox"><label for="melovaRemixMusic">2. Accompagnement / stems instrumentaux</label><input id="melovaRemixMusic" type="file" accept="audio/*"><div class="hint" id="melovaRemixMusicName">Aucun accompagnement chargé.</div></div>
+</div>
+<div class="grid">
+<div class="filebox"><label for="melovaRemixPreset">Couleur musicale de traitement</label><select id="melovaRemixPreset" style="width:100%;padding:10px;border-radius:9px"><option value="neutral">Neutre</option><option value="afro">Afro-pop</option><option value="zouk">Zouk love</option><option value="rumba">Rumba congolaise</option><option value="ndom">Ndombolo</option><option value="amapiano">Amapiano</option><option value="hiphop">Hip-hop / R&amp;B</option><option value="club">Dance / Électro</option></select></div>
+<div class="filebox"><label for="melovaRemixVocalGain">Niveau voix : <b id="melovaRemixVocalGainValue">100%</b></label><input id="melovaRemixVocalGain" type="range" min="0" max="150" value="100" style="width:100%"></div>
+<div class="filebox"><label for="melovaRemixMusicGain">Niveau instrumental : <b id="melovaRemixMusicGainValue">100%</b></label><input id="melovaRemixMusicGain" type="range" min="0" max="150" value="100" style="width:100%"></div>
+</div>
+<div class="row"><button class="btn" id="melovaRemixRender" type="button" disabled>🎛️ Construire le remix</button><button class="btn secondary" id="melovaRemixPlay" type="button" disabled>▶ Écouter</button><button class="btn secondary" id="melovaRemixDownload" type="button" disabled>⬇ Exporter WAV</button></div>
+<audio id="melovaRemixPreview" controls style="width:100%;margin-top:10px"></audio>
+<div class="status" id="melovaRemixStatus" role="status">En attente des deux pistes séparées.</div>
+<p class="hint warning">Limite technique : ce moteur reconstruit et rééquilibre des stems déjà séparés. Il n'extrait pas lui-même la voix d'un morceau complet et ne compose pas automatiquement de nouveaux instruments. Les stems doivent être synchronisés avant import. Utilise uniquement des fichiers que tu as le droit de remixer.</p>
+</section>
+
 <section class="card" id="instrumentCard"><h2>④ Préparer ton arrangement</h2><p>Choisis les sons et le style que tu souhaites pour ta chanson.</p>
 <div class="filebox" id="arrangementModePanel" style="margin:12px 0;border-color:var(--gold)">
 <strong>🎼 Mode d’arrangement — commande unique</strong>
@@ -7604,4 +7623,5 @@ window.addEventListener('beforeunload',()=>{if(url)URL.revokeObjectURL(url);});}
 </script>
 
 <script type="module" src="./engines/melova-core.js"></script>
+<script type="module" src="./engines/melova-remix-engine.js"></script>
 </body></html>

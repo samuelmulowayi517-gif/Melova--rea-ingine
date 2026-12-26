@@ -57,3 +57,6 @@ The Worker is intentionally named `melova-rea-engine-r2-staging` to avoid overwr
 - Silence returns unavailable Momentary and Short-Term values rather than a fabricated finite LUFS reading.
 - Run `node tests/lufs-engine-validation.mjs` in a Node.js 22+ environment to execute the included LUFS regression checks.
 - This automated test suite is not a substitute for Android/desktop browser playback, certified EBU reference WAV comparisons, or true-peak validation.
+
+
+MELOVA REMIX ENGINE V1.0.0: deploy the ZIP contents to staging. The new remix engine is a browser ES module at engines/melova-remix-engine.js. No secrets or Cloudflare Worker configuration are required. See MELOVA_REMIX_ENGINE_PREPRODUCTION_EN.txt.
