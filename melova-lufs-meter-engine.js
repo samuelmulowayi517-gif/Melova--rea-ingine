@@ -1,9 +1,9 @@
 /**
- * MELOVA LUFS METER ENGINE V1.0.1
+ * MELOVA LUFS METER ENGINE V1.0.2
  * Browser-local EBU R128 / ITU-R BS.1770-style loudness analysis.
  * Mono/stereo only until explicit multichannel channel mapping is supplied.
  */
-const VERSION = "1.0.1";
+const VERSION = "1.0.2";
 const EPSILON = 1e-20;
 const toDb = value => 10 * Math.log10(Math.max(value, EPSILON));
 

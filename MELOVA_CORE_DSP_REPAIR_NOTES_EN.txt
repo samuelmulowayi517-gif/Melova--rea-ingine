@@ -1,23 +1,28 @@
-MELOVA CORE + DSP ENGINE — REPAIR STEP 1
+MELOVA CORE + DSP ENGINE — REPAIR STEP 1 (CORRECTIVE PACKAGE)
 
 Package scope
-- MELOVA CORE V1.1.0: local runtime, processor registration, status reporting, self-test, event coordination.
-- MELOVA DSP ENGINE V1.0.0: offline browser audio processing, high-pass filter, gentle compression, peak ceiling.
-- Son Fin: existing UI and WAV export retained; processing now delegates to the DSP engine.
-- Existing MELOVA_ENGINE_HUB: preserved and extended only where safe.
+- Preserves the existing application interface and engine files.
+- CORE now synchronizes its processor Map with window.MELOVA_PROCESSOR_REGISTRY.
+- CORE self-test now checks the actual local processor registry rather than relying on an externally populated array.
+- CORE registers itself alongside DSP and LUFS processors.
+- LUFS Meter source version is aligned to V1.0.2, matching the corrective validation notes and regression suite.
+- No secrets, API keys, remote services, or production settings are changed.
 
 Validation performed
-- JavaScript syntax checks passed for the two new modules and the existing R2 Worker.
-- Automated Node.js harness passed for CORE initialization, DSP registration, self-test flow, stereo buffer handling, and preservation of the existing event hub.
-- The harness uses a simulated OfflineAudioContext. It is not a substitute for browser audio-device validation.
+- JavaScript syntax checks passed for all packaged JavaScript modules and Worker source.
+- LUFS regression suite passed: mono, stereo, digital silence, LRA dynamics, malformed samples, unsupported channel count, invalid sample rate, and self-test.
+- Reference test output: mono -23.26 LUFS; dual-mono stereo -20.25 LUFS.
+
+Important validation boundary
+- Automated tests do not certify browser audio quality or production readiness.
+- Real-browser tests on Android Chrome and desktop Chrome remain required.
+- The mastering meter remains mono/stereo only and does not implement oversampled true peak.
+- The remix engine rebuilds from two already-separated stems; automatic separation is not included in this module.
 
 Required before production
-1. Deploy only to a staging preview.
+1. Deploy only to a staging preview after backing up the current deployment.
 2. Open the page in Android Chrome and desktop Chrome.
-3. Run 'Tester CORE + DSP'.
-4. Import a copy of a real WAV file and test Son Fin preview/export.
-5. Listen to original and processed files at matched playback level.
-6. Verify stereo image, duration, sample rate, clipping, and absence of new artifacts.
-7. Keep production locked until all tests pass and the owner approves deployment.
-
-No production deployment or remote configuration was changed.
+3. Run the CORE + DSP self-test and confirm the three processors are listed.
+4. Import test WAV files and validate Son Fin processing, mastering, and remix rendering.
+5. Compare source and output at matched playback level; verify duration, synchronization, stereo image, clipping, and exported WAV playback.
+6. Keep production locked until all functional tests pass and the owner approves deployment.

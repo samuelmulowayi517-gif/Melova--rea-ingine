@@ -9,6 +9,11 @@ const VERSION = "1.1.0";
 const listeners = new Map();
 const processors = new Map();
 
+// Keep the public registry synchronized for the application diagnostics.
+if (!Array.isArray(window.MELOVA_PROCESSOR_REGISTRY)) {
+  window.MELOVA_PROCESSOR_REGISTRY = [];
+}
+
 const existingHub = window.MELOVA_ENGINE_HUB || null;
 
 function emit(eventName, detail = {}) {
@@ -35,6 +40,12 @@ function registerProcessor(processor) {
     throw new TypeError("Processor requires a stable id.");
   }
   processors.set(processor.id, processor);
+  const registry = window.MELOVA_PROCESSOR_REGISTRY;
+  if (Array.isArray(registry)) {
+    const index = registry.findIndex(item => item && item.id === processor.id);
+    if (index >= 0) registry[index] = processor;
+    else registry.push(processor);
+  }
   emit("processor.registered", { id: processor.id, version: processor.version || "unknown" });
   return processor;
 }
@@ -52,11 +63,9 @@ function getStatus() {
 async function selfTest() {
   const dsp = await MELOVA_DSP_ENGINE.selfTest();
   const lufsMeter = MELOVA_LUFS_METER_ENGINE.selfTest();
-  const registry = Array.isArray(window.MELOVA_PROCESSOR_REGISTRY)
-    ? window.MELOVA_PROCESSOR_REGISTRY : [];
-  const coreDeclared = registry.some(item => item.id === "MELOVA_CORE");
-  const dspDeclared = registry.some(item => item.id === "DSP_ENGINE");
-  const lufsDeclared = registry.some(item => item.id === "LUFS_METER_ENGINE");
+  const coreDeclared = processors.has("MELOVA_CORE");
+  const dspDeclared = processors.has("DSP_ENGINE");
+  const lufsDeclared = processors.has("LUFS_METER_ENGINE");
   const result = {
     passed: coreDeclared && dspDeclared && lufsDeclared && dsp.passed && lufsMeter.passed,
     coreDeclared, dspDeclared, lufsDeclared, dsp, lufsMeter,
@@ -83,6 +92,7 @@ window.MELOVA_CORE = Object.freeze({
   id: "MELOVA_CORE", version: VERSION, ready: true,
   registerProcessor, getStatus, selfTest, on, emit
 });
+registerProcessor(window.MELOVA_CORE);
 
 const runtime = document.getElementById("melovaCoreRuntime");
 if (runtime) runtime.textContent = "CORE initialisé · DSP ENGINE et LUFS METER enregistrés · diagnostic local disponible.";
