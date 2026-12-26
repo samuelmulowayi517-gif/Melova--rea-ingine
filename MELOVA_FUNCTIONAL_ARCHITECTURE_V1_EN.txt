@@ -1,0 +1,97 @@
+MELOVA PROGRESSION 30 — FUNCTIONAL ARCHITECTURE V1
+Preproduction navigation and organization update
+
+SOURCE AND SCOPE
+- Source: MELOVA_PROGRESSION30_SON_FIN_TRUE_PEAK_INTEGRATION_V1_1_PREPRODUCTION.zip.
+- All 27 original files are preserved. index.html differs only by two includes for
+  navigation/functional-architecture.css and navigation/functional-architecture.js.
+- Nothing was removed from the existing engine code, worker code, scripts, controls,
+  API routes or source configuration. Original static IDs and attributes are retained.
+- The existing HTML and all engine files can be independently verified using SHA-256
+  against navigation/source-inventory.json.
+- The internal V955 identifiers remain intentionally unchanged. Functional Architecture
+  V1 is a navigation-layer revision, not a new certification of the engines.
+
+NEW FUNCTIONAL ORGANIZATION
+11 compartments including Home; 38 screens:
+  Home: overview and original shortcuts.
+  Studio: automatic workflow; import/speed; Studio Pro/sync; analysis/solfège;
+    source separation; cleanup/restoration; arrangement/library; rhythms/percussion;
+    remix; mix; FX; Son Fin/mastering; A/B and export; IA and project management.
+  RÉA: film/series; voice library; video analysis; clips; humour.
+  Services: requests; technical assistance; professional solutions.
+  Design; Digital (including Vocal Continuity); Écoute; Finance Guard; Security.
+  Engine Center: Hub, Auto Config, Core/DSP/registry, central audio, connections,
+    quality/audit, audio diagnostic and file integrity.
+  Administration: existing Services management.
+- Original shortcuts remain available in Home > Original shortcuts.
+- All existing controls are reused as the same DOM nodes. No mock copies of engine
+  controls, no invented capabilities. Contextual links navigate to related modules.
+- Rhythmic Drop and Breakdown stay in Mix Studio (where their track settings work),
+  with links from FX Studio. Son Fin retains its original clean-source dependency,
+  with an explicit link to the original source input. Professional mastering has
+  its independent existing input. No new audio pipeline was added.
+- The command search indexes actual control labels and IDs without reading input
+  values or secrets, and only navigates. It does not execute any engine command.
+- The complete view is accessible from Plus. Switching compartments does not
+  intentionally reset input or playback state.
+- If organization fails during startup, the original DOM is restored and the legacy
+  application remains available. The existing visible/disabled states remain managed
+  by original engine code. Old scroll shortcuts are adapted to reveal their target.
+
+VERIFICATION
+PASS — Original HTML exact SHA-256 when the two new includes are removed.
+PASS — SHA-256 for all other original files.
+PASS — 925 existing static controls retained: 452 buttons, 171 input elements,
+       50 selects, 29 audio players, 11 text areas, 6 canvases, 2 links, 204 labels.
+PASS — 52 unique panel/block assignments and no duplicate source IDs.
+PASS — Node syntax check of functional-architecture.js.
+PASS — DOM model simulation: 925 original nodes connected and assigned to 38
+       screens; navigation, cross-section scroll and complete view verified.
+       This is a model test, not a rendered browser test.
+PASS — All five supplied engine regression scripts: Breakdown, Core registry,
+       LUFS, Rhythmic Drop, True Peak.
+NOT RUN — Actual Chromium rendering: the local runtime contained no working
+       browser executable. Run the optional browser smoke test on a machine with
+       Playwright Chromium installed and complete a physical Android/audio test.
+NOT VERIFIED — Live Cloudflare routes, remote/paid processing, production status.
+No real musical file or external service was used during the reorganization.
+
+DEPLOYMENT — FR
+Cette archive est un nouveau paquet de préproduction indépendant. Elle contient
+index.html directement à la racine, avec les dossiers navigation, engines,
+worker-r2, MELOVA_CONNECTION_TEST_ENGINE_V2 et tests.
+Décompresser puis téléverser le dossier contenant index.html dans un déploiement
+de prévisualisation Cloudflare Pages (conserver le déploiement de production).
+Le Worker existant n'a pas été modifié ni déployé. Ne pas déployer worker-r2 par
+erreur dans le Worker de production ; son code est conservé à titre de référence.
+
+CONTRÔLES À EFFECTUER SUR ANDROID ET ORDINATEUR
+1. Ouvrir l'accueil, puis Studio, RÉA, Services et Plus ; tester tous les menus.
+2. Dans Plus, rechercher « mastering », « vitesse », « Auto Config ».
+3. Dans Plus, ouvrir la vue complète et vérifier les raccourcis historiques.
+4. Vérifier les imports tactiles, la vitesse 0 et +/-0,1, les trois lignes vocales,
+   les pistes instrumentales, les lecteurs, les commandes Annuler / Exporter.
+5. Utiliser un audio de test autorisé pour nettoyer, mixer, faire un rendu
+   Rhythmic Drop / Breakdown, et mesurer LUFS / True Peak dans Son Fin.
+6. Vérifier les connexions en préproduction ; ne pas lancer de service payant
+   sans validation. Comparer au paquet V955 d'origine avant toute production.
+
+REPRODUCIBLE TESTS
+From the extracted package root:
+  python tests/functional-architecture-validation.py
+  node --check navigation/functional-architecture.js
+  node tests/breakdown-validation.mjs
+  node tests/core-registry-validation.mjs
+  node tests/lufs-engine-validation.mjs
+  node tests/rhythmic-drop-validation.mjs
+  node tests/true-peak-engine-validation.mjs
+Optional real-browser test (requires Playwright Chromium):
+  python tests/functional-architecture-browser-check.py
+
+BROWSER CONSOLE (read-only navigation audit):
+  MELOVA_FUNCTIONAL_ARCHITECTURE.initialAudit
+  Expected at organization time: originalControls = connected = assigned, pages = 38.
+  The initial number may exceed 925 because existing scripts generate controls.
+  audit() reports subsequent DOM identity; dynamically regenerated controls may
+  legitimately change after an engine interaction.

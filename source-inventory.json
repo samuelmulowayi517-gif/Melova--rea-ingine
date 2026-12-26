@@ -1,0 +1,42 @@
+{
+  "source_archive": "MELOVA_PROGRESSION30_SON_FIN_TRUE_PEAK_INTEGRATION_V1_1_PREPRODUCTION.zip",
+  "original_index_sha256": "8842dde37f91131ccbd71ccf2c7d207582c4d2417a292a1c470d5714894b07ae",
+  "original_other_files_sha256": {
+    "README_DEPLOYMENT_FR_EN.txt": "6e0bb29ed91996bf550c173d0ec4d68f87d6a5ea40cede371a0447e8c3193b63",
+    "MELOVA_REMIX_ENGINE_PREPRODUCTION_EN.txt": "5a0d321cdd7481be6033c841196b4a69dbfa8e22ad64d4d1634000b72445fee8",
+    "MELOVA_TRUE_PEAK_INTEGRATION_EN.txt": "28a521d83093ae94cb99a38d22350562186e2a8085af1209fbec8a3d0db19496",
+    "SYNC_CHANGELOG.txt": "4f66d3cd559b5bd7f3540e5975d1a48f51ba030abef72b2ffa395f83a0dba7bd",
+    "MIX_ENGINE_STAGING_NOTES_EN.txt": "ce1ad177bf4c960c0504a6d0321af0467a99b2a5881b04be4eff4ecf87153c3c",
+    "MELOVA_LUFS_METER_VALIDATION_EN.txt": "f83db07adacd0310e548140023e3566a96ff5ed58ecc2474fb7f9ec6a8276c57",
+    "MELOVA_RHYTHMIC_DROP_ENGINE_CHANGELOG_EN.txt": "b9db6c50af28ed37b83cfe813694691a8b1e2f5998260022c46412ddc15fd1fc",
+    "MELOVA_BREAKDOWN_ENGINE_CHANGELOG_EN.txt": "dd0e22e5e86aa7432d5bf070b8f3c230264a9a3c241b032ce72c08452e840d3c",
+    "SON_FIN_ENGINE_CHANGELOG_EN.txt": "872f9e2901013a47ce45de7aaabd3afb808cd70a9228d02a093b612917b8beba",
+    "MELOVA_CORE_DSP_REPAIR_NOTES_EN.txt": "7dae80e21e897e7ca934825b3ec8960d8f0cafab8005074688a88a1f147d7163",
+    "_headers": "06f844fe489e28832d76de197b56ce1d9bb97231925190c3f3dbe650c218a27d",
+    "worker-r2/wrangler.toml": "0e8f417c1d09da7271eb08c2e8a45dae1aed97439e6b9269f73ef371de49d263",
+    "worker-r2/index.js": "bd053d81b910f38301b8e28803e89e2002df60cd89cfbaff6396ef4821522a18",
+    "worker-r2/README.md": "b7080a9366a0537827316ac3ec1e8b1f619d74dd4b7ad9b6b940207b48cd6008",
+    "tests/rhythmic-drop-validation.mjs": "1b4dc47ef20232a9b7b4db1d2598720ae279529b30d4e4e385de7a8bab35943f",
+    "tests/breakdown-validation.mjs": "8258cb635d55b313183822f0e1e9229709ed92fb821d55870b684e3f79c836e7",
+    "tests/lufs-engine-validation.mjs": "fd06f930ef7b5972183f3ccd4427e4852989e1013f8b019f025927d3b72de7f2",
+    "tests/core-registry-validation.mjs": "900719bd3477f1fd92c83d4ba05c1d85a3904633b1f7848b4f899cdb95166132",
+    "tests/true-peak-engine-validation.mjs": "2ffb09bee09c2b90bc98d890fe46279e6ddd01a593ca908db34928a88c3985a7",
+    "engines/melova-remix-engine.js": "e6c94ea93a8237befbf83f1e9524d802bd4591e55fdf7682724e22b98c598ec6",
+    "engines/melova-dsp-engine.js": "620c6519cd2bf74c5e27756c993dbee9952a459658c320b0fafb0d2da3927308",
+    "engines/melova-lufs-meter-engine.js": "88860bbbbe415223c894adca5d0eab8f04284001efd20bb4e498a6aa415a796a",
+    "engines/melova-breakdown-engine.js": "b1437f007fb9032fefec5014d15dc8ebd49d172ff26e31dbd9b202d451de812e",
+    "engines/melova-rhythmic-drop-engine.js": "0203d6c7def6311d79c3b4e86e6b8a69f89bf2f683d1784d0dfcd12e978d3186",
+    "engines/melova-core.js": "7217044f7c4723c1fcaf89cee543f5950edb42dc4f82831a9413eff8dc2dfb39",
+    "MELOVA_CONNECTION_TEST_ENGINE_V2/engines/connection-test/connection-test-engine.js": "49adcf8f4c6b3ddb167e581ec6fcd76dc52116a11c45165db8903b7c6a57c15b"
+  },
+  "static_controls": {
+    "button": 452,
+    "label": 204,
+    "input": 171,
+    "audio": 29,
+    "a": 2,
+    "select": 50,
+    "textarea": 11,
+    "canvas": 6
+  }
+}
