@@ -1,0 +1,23 @@
+MELOVA CORE + DSP ENGINE — REPAIR STEP 1
+
+Package scope
+- MELOVA CORE V1.1.0: local runtime, processor registration, status reporting, self-test, event coordination.
+- MELOVA DSP ENGINE V1.0.0: offline browser audio processing, high-pass filter, gentle compression, peak ceiling.
+- Son Fin: existing UI and WAV export retained; processing now delegates to the DSP engine.
+- Existing MELOVA_ENGINE_HUB: preserved and extended only where safe.
+
+Validation performed
+- JavaScript syntax checks passed for the two new modules and the existing R2 Worker.
+- Automated Node.js harness passed for CORE initialization, DSP registration, self-test flow, stereo buffer handling, and preservation of the existing event hub.
+- The harness uses a simulated OfflineAudioContext. It is not a substitute for browser audio-device validation.
+
+Required before production
+1. Deploy only to a staging preview.
+2. Open the page in Android Chrome and desktop Chrome.
+3. Run 'Tester CORE + DSP'.
+4. Import a copy of a real WAV file and test Son Fin preview/export.
+5. Listen to original and processed files at matched playback level.
+6. Verify stereo image, duration, sample rate, clipping, and absence of new artifacts.
+7. Keep production locked until all tests pass and the owner approves deployment.
+
+No production deployment or remote configuration was changed.

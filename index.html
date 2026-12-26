@@ -1292,6 +1292,7 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
  <div class="grid">
   <div class="filebox"><strong>État du noyau</strong><div class="status" id="melovaCoreRuntime">Initialisation…</div><span class="pill">Routage local V1</span></div>
   <div class="filebox"><strong>Fournisseurs externes</strong><div class="status" id="melovaCoreProviders">Non configurés — aucun fournisseur déclaré actif.</div><span class="pill">Clés conservées côté serveur</span></div>
+   <div class="filebox"><strong>MELOVA DSP ENGINE</strong><div class="status" id="melovaDspRuntime">Chargement du moteur DSP…</div><button class="btn secondary" id="melovaCoreSelfTest" type="button">Tester CORE + DSP</button><span class="pill">Traitement audio local · aucun secret externe</span></div>
  </div>
  <label for="melovaCoreTask">Décris la tâche à accomplir dans MELOVA</label>
  <textarea id="melovaCoreTask" rows="4" maxlength="2000" placeholder="Ex. : vérifier pourquoi le moteur de séparation ne répond pas…" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;background:#15130f;color:var(--white);border:1px solid var(--line);font:inherit;resize:vertical"></textarea>
@@ -6563,18 +6564,20 @@ const QUALITY_CONTROL_STATUS = STATUS;
   {
     "id": "DSP_ENGINE",
     "name": "MELOVA DSP ENGINE",
-    "required": false,
-    "enabled": false,
-    "available": false,
-    "status": "planned",
+    "version": "1.0.0",
+    "required": true,
+    "enabled": true,
+    "available": true,
+    "status": "integrated_local",
     "dependencies": [
       "MELOVA_CORE"
     ],
+    "execution": "browser_web_audio_offline",
     "verification": {
-      "codePresence": "not_confirmed_in_this_delivery",
-      "configuration": "not_configured",
-      "connectivity": "not_tested",
-      "functional": "not_tested"
+      "codePresence": "present_in_repaired_preproduction_package",
+      "configuration": "local_web_audio_api_no_external_secret",
+      "connectivity": "local_module_import",
+      "functional": "browser_runtime_self_test_required"
     }
   },
   {
@@ -7475,16 +7478,9 @@ async function runAutoConfig(options = {}) {
   const AC=window.AudioContext||window.webkitAudioContext,Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!AC||!Offline){$('sonFinProcessStatus').textContent='Web Audio API indisponible dans ce navigateur.';return;}
   processBtn.disabled=true;downloadBtn.disabled=true;$('sonFinProcessStatus').textContent='Traitement Son Fin en cours…';let ctx=null;
   try{ctx=new AC();const decoded=await ctx.decodeAudioData((await file.arrayBuffer()).slice(0));await ctx.close();ctx=null;
-   const rate=decoded.sampleRate,frames=decoded.length,off=new Offline(decoded.numberOfChannels,frames,rate);
-   const source=off.createBufferSource();source.buffer=decoded;
-   const hp=off.createBiquadFilter();hp.type='highpass';hp.frequency.value=25;hp.Q.value=.707;
-   const comp=off.createDynamicsCompressor();comp.threshold.value=-20;comp.knee.value=12;comp.ratio.value=1.35;comp.attack.value=.025;comp.release.value=.18;
-   const limiter=off.createDynamicsCompressor();limiter.threshold.value=-1.5;limiter.knee.value=1;limiter.ratio.value=12;limiter.attack.value=.003;limiter.release.value=.08;
-   source.connect(hp);hp.connect(comp);comp.connect(limiter);limiter.connect(off.destination);source.start(0);
-   const rendered=await off.startRendering();
-   // Conservative sample-peak safety ceiling at -1 dBFS; no loudness normalization.
-   const peak=peakDb(rendered),ceiling=-1,gain=peak>ceiling?Math.pow(10,(ceiling-peak)/20):1;
-   if(gain<1)for(let c=0;c<rendered.numberOfChannels;c++){const d=rendered.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=gain;}
+   const dsp=window.MELOVA_DSP_ENGINE;
+   if(!dsp||typeof dsp.processBuffer!=='function')throw new Error('MELOVA DSP ENGINE non chargé. Recharge la page puis relance le traitement.');
+   const rendered=await dsp.processBuffer(decoded,{profile:'son-fin',peakCeilingDb:-1});
    outputBlob=wav(rendered);if(outputUrl)URL.revokeObjectURL(outputUrl);outputUrl=URL.createObjectURL(outputBlob);const preview=$('sonFinProcessedPreview');preview.src=outputUrl;preview.style.display='block';downloadBtn.disabled=false;
    $('sonFinAfterMetrics').textContent='Pic échantillon après traitement : '+peakDb(rendered).toFixed(2)+' dBFS · '+rendered.sampleRate+' Hz · '+rendered.numberOfChannels+' canal(s) · WAV PCM 16 bits.';
    $('sonFinProcessStatus').textContent='Traitement terminé. Compare l’original et le résultat à volume d’écoute égal avant de valider.';
@@ -7519,4 +7515,6 @@ $('mixPlay').addEventListener('click',()=>$('mixPreview').play().catch(()=>{stat
 $('mixDownload').addEventListener('click',()=>{if(!blob)return;const a=document.createElement('a');a.href=url;a.download='MELOVA_Mix_Studio.wav';a.click();});
 window.addEventListener('beforeunload',()=>{if(url)URL.revokeObjectURL(url);});})();
 </script>
+
+<script type="module" src="./engines/melova-core.js"></script>
 </body></html>

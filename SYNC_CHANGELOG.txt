@@ -6,3 +6,13 @@ MELOVA V4 — R2 UPLOAD GATEWAY STAGING ADDITION
 - Added worker-r2/README.md with deployment and validation steps.
 - Separation route explicitly remains HTTP 501 until the fal.ai model configuration and queue lifecycle are verified.
 - No secrets, credentials, or live deployment changes included.
+
+MELOVA CORE + DSP ENGINE REPAIR — PREPRODUCTION STEP 1
+
+- Added MELOVA CORE V1.1.0 as a central local runtime and processor coordinator.
+- Added MELOVA DSP ENGINE V1.0.0 using Web Audio API / OfflineAudioContext.
+- Preserved the pre-existing MELOVA_ENGINE_HUB instance and its historical listeners/events.
+- Registered DSP_ENGINE in the processor registry as locally integrated; browser runtime self-test remains required.
+- Routed the existing Son Fin processing action through the DSP engine without removing its preview or WAV export.
+- Added a visible CORE + DSP self-test control.
+- Production remains locked. No Cloudflare deployment, external provider call, paid job, or secret access was performed.

@@ -19,3 +19,11 @@ The Worker is intentionally named `melova-rea-engine-r2-staging` to avoid overwr
 - fal.ai separation is NOT activated by this staging module. The exact model ID, request format, queue/status/result flow must be confirmed before enabling paid processing.
 - Keep `FAL_KEY` as a Cloudflare Worker secret. Never expose it in browser code or Pages assets.
 - No production deployment or live Cloudflare configuration change was performed.
+
+## MELOVA CORE + DSP repair (preproduction)
+- Added `engines/melova-core.js` and `engines/melova-dsp-engine.js`.
+- MELOVA CORE registers the DSP processor and extends the existing `MELOVA_ENGINE_HUB` without replacing its historical event bus.
+- DSP processing uses the browser Web Audio API and `OfflineAudioContext`; no API key or external provider is required for this local path.
+- The existing Son Fin process action now calls `MELOVA_DSP_ENGINE.processBuffer()` and retains its WAV export and preview workflow.
+- Use the `Tester CORE + DSP` button in the MELOVA IA CORE panel to run a local synthetic-audio self-test.
+- Browser/device testing with real audio is still required. This package does not certify production readiness.
