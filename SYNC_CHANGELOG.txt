@@ -16,3 +16,13 @@ MELOVA CORE + DSP ENGINE REPAIR — PREPRODUCTION STEP 1
 - Routed the existing Son Fin processing action through the DSP engine without removing its preview or WAV export.
 - Added a visible CORE + DSP self-test control.
 - Production remains locked. No Cloudflare deployment, external provider call, paid job, or secret access was performed.
+
+
+MELOVA LUFS METER ENGINE — PREPRODUCTION V1.0.0
+
+- Added a standalone K-weighted loudness meter module for mono/stereo AudioBuffers.
+- Registered LUFS_METER_ENGINE in the central processor registry and CORE runtime.
+- Added Integrated, Short-Term, Momentary loudness and LRA measurements to Professional Mastering before/after reports.
+- Synthetic 1 kHz / -20 dBFS sine self-test passed at approximately -23.3 LUFS; silence gating test returned no integrated loudness.
+- Oversampled true peak and multichannel layout mapping remain unimplemented.
+- No production deployment or remote configuration was changed.

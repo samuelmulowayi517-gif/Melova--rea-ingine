@@ -35,3 +35,12 @@ The Worker is intentionally named `melova-rea-engine-r2-staging` to avoid overwr
 - Features: high-pass, low/high shelf EQ, compressor, peak limiter, output gain, Auto/Manual modes, preview and WAV export.
 - This build reports sample peak and RMS only; integrated LUFS and oversampled true-peak compliance are not yet implemented.
 - Validate with real audio in supported browsers before production deployment.
+
+## MELOVA LUFS Meter Engine (preproduction V1.0.0)
+- Added `engines/melova-lufs-meter-engine.js` as a standalone local measurement module.
+- MELOVA CORE registers the LUFS meter and exposes it as `window.MELOVA_LUFS_METER_ENGINE`.
+- MELOVA DSP ENGINE also exposes `analyzeLoudness()` for shared access by Son Fin, Mix, and Mastering.
+- Professional Mastering now displays source and mastered Integrated, Short-Term, Momentary loudness and LRA when the input is mono/stereo.
+- Measurement uses K-weighting and absolute/relative gating in an EBU R128 / ITU-R BS.1770-style implementation. Validate against certified reference files before claiming standards conformance.
+- Multichannel layouts are explicitly rejected pending channel mapping. Oversampled true-peak measurement is not implemented and is not claimed.
+- This is preproduction only; browser/device and reference-file validation are required before production approval.

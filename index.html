@@ -1184,7 +1184,7 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
 </div>
 <div class="card" id="sonFinProfessionalMastering" style="margin-top:12px;background:#17140f;border:1px solid var(--gold)">
 <strong>🎚️ MELOVA SON FIN — PROFESSIONAL MASTERING</strong>
-<p class="hint">Mastering local via MELOVA DSP ENGINE : filtre infrasonique, égalisation tonale, compression contrôlée, limiteur et plafond de crête. Le fichier source reste intact. Le contrôle LUFS intégré et la mesure true-peak suréchantillonnée ne sont pas encore certifiés dans cette version.</p>
+<p class="hint">Mastering local via MELOVA DSP ENGINE. Mesure de loudness intégrée via MELOVA LUFS METER ENGINE (mono/stéréo) : Integrated, Momentary, Short-Term et LRA. Le fichier source reste intact. La mesure True Peak suréchantillonnée n’est pas incluse dans cette préproduction.</p>
 <div class="filebox"><label for="sonFinMasterFile">🎧 Importer le mix final à masteriser</label><input id="sonFinMasterFile" type="file" accept="audio/*"><div class="hint" id="sonFinMasterFileName">Aucun fichier chargé</div></div>
 <div class="grid">
 <div class="filebox"><label for="sonFinMasterMode">Mode</label><select id="sonFinMasterMode" style="width:100%;padding:10px;border-radius:9px;background:#15130f;color:var(--white);border:1px solid var(--line)"><option value="auto">AUTO MASTERING — équilibré</option><option value="manual">PRO MASTERING — manuel</option></select></div>
@@ -1195,6 +1195,7 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
 <div class="compare"><div class="side"><strong>BEFORE — source</strong><audio id="sonFinMasterOriginal" controls preload="metadata"></audio></div><div class="side after"><strong>AFTER — mastered</strong><audio id="sonFinMasterPreview" controls preload="metadata"></audio></div></div>
 <div class="row" style="margin-top:10px"><button class="btn" id="sonFinRunMastering" type="button">🎚️ RUN PROFESSIONAL MASTERING</button><button class="btn secondary" id="sonFinExportMastering" type="button" disabled>⬇ EXPORT MASTERED WAV</button></div>
 <div class="status" id="sonFinMasterStatus" role="status">Importe le mix final pour commencer.</div>
+<div class="filebox" style="margin-top:8px"><strong>📏 MELOVA LUFS METER — AVANT / APRÈS</strong><div class="hint" id="sonFinLufsBefore">Avant : mesure en attente.</div><div class="hint" id="sonFinLufsAfter">Après : mesure en attente.</div><div class="hint">Mesure K-weighted avec gating EBU R128 / ITU-R BS.1770-style. Mono/stéréo uniquement. True Peak suréchantillonné non mesuré.</div></div>
 <div class="hint" id="sonFinMasterReport">Le rapport de mastering apparaîtra après traitement.</div>
 </div></div>
 </div>
@@ -6740,6 +6741,23 @@ const QUALITY_CONTROL_STATUS = STATUS;
     }
   },
   {
+    "id": "LUFS_METER_ENGINE",
+    "name": "MELOVA LUFS METER ENGINE",
+    "version": "1.0.0",
+    "required": true,
+    "enabled": true,
+    "available": true,
+    "status": "integrated_local",
+    "dependencies": ["MELOVA_CORE", "DSP_ENGINE"],
+    "execution": "browser_local_k_weighted_loudness_analysis",
+    "verification": {
+      "codePresence": "present_in_preproduction_package",
+      "configuration": "local_module_no_external_secret",
+      "connectivity": "local_es_module_import",
+      "functional": "synthetic_self_test_passed_reference_audio_validation_required"
+    }
+  },
+  {
     "id": "UNIVERSAL_EXECUTION_ENGINE",
     "name": "MELOVA UNIVERSAL EXECUTION ENGINE",
     "required": false,
@@ -6772,7 +6790,7 @@ const QUALITY_CONTROL_STATUS = STATUS;
       }),
       dependencies: Object.freeze([...(item.dependencies || [])]), routes: item.routes ? Object.freeze(item.routes.map(route => Object.freeze({ ...route }))) : undefined, verification: Object.freeze({ ...(item.verification || {}) }), deployment: item.deployment ? Object.freeze({ ...item.deployment }) : undefined });
   });
-  root.MELOVA_PROCESSOR_REGISTRY_VERSION = "2.2.0";
+  root.MELOVA_PROCESSOR_REGISTRY_VERSION = "2.3.0";
   root.MELOVA_PROCESSOR_VERIFICATION_STAGES = stages;
   root.MELOVA_PROCESSOR_REGISTRY = Object.freeze(registry);
   root.MELOVA_PROCESSOR_REGISTRY_SUMMARY = Object.freeze({
@@ -7526,6 +7544,7 @@ async function runAutoConfig(options = {}) {
   else {$('sonFinMasterOriginal').removeAttribute('src');$('sonFinMasterStatus').textContent='Importe le mix final pour commencer.';}
   $('sonFinMasterPreview').removeAttribute('src');
  });
+ function formatLufs(label,m){const f=v=>v===null||!Number.isFinite(v)?'—':v.toFixed(1)+' LUFS';return label+' : Integrated '+f(m.integratedLufs)+' · Short-Term '+f(m.shortTermLufs)+' · Momentary '+f(m.momentaryLufs)+' · LRA '+(m.loudnessRangeLu===null?'—':m.loudnessRangeLu.toFixed(1)+' LU')+' · '+m.durationSeconds.toFixed(1)+' s.';}
  function toWav(buffer){
   const ch=buffer.numberOfChannels,len=buffer.length,rate=buffer.sampleRate,bytes=len*ch*2,ab=new ArrayBuffer(44+bytes),v=new DataView(ab);
   const str=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
@@ -7541,10 +7560,13 @@ async function runAutoConfig(options = {}) {
   let ctx=null;
   try{
    ctx=new AC();const decoded=await ctx.decodeAudioData((await sourceFile.arrayBuffer()).slice(0));await ctx.close();ctx=null;
+   const meter=window.MELOVA_LUFS_METER_ENGINE||dsp;
+   let beforeLufs=null;try{beforeLufs=meter.analyzeLoudness(decoded);$('sonFinLufsBefore').textContent=formatLufs('Avant',beforeLufs);}catch(meterError){$('sonFinLufsBefore').textContent='Avant : mesure LUFS indisponible — '+meterError.message;}
    const result=await dsp.masterBuffer(decoded,{mode:mode.value,strength:Number($('sonFinMasterStrength').value),outputGainDb:Number($('sonFinMasterGain').value),bassDb:Number($('sonFinMasterBass').value),trebleDb:Number($('sonFinMasterTreble').value),compression:Number($('sonFinMasterCompression').value),peakCeilingDb:Number($('sonFinMasterCeiling').value)});
+   let afterLufs=null;try{afterLufs=meter.analyzeLoudness(result.buffer);$('sonFinLufsAfter').textContent=formatLufs('Après',afterLufs);}catch(meterError){$('sonFinLufsAfter').textContent='Après : mesure LUFS indisponible — '+meterError.message;}
    masterBlob=toWav(result.buffer);if(masterUrl)URL.revokeObjectURL(masterUrl);masterUrl=URL.createObjectURL(masterBlob);
    $('sonFinMasterPreview').src=masterUrl;exportBtn.disabled=false;
-   const r=result.report;$('sonFinMasterReport').textContent='Rapport : pic échantillon '+r.peakDbfs.toFixed(2)+' dBFS · RMS '+r.rmsDbfs.toFixed(2)+' dBFS · '+r.sampleRate+' Hz · '+r.channels+' canal(aux) · WAV PCM 16 bits. Limitation de crête appliquée. LUFS intégré et true-peak suréchantillonné non mesurés.';
+   const r=result.report;$('sonFinMasterReport').textContent='Rapport : pic échantillon '+r.peakDbfs.toFixed(2)+' dBFS · RMS '+r.rmsDbfs.toFixed(2)+' dBFS · '+r.sampleRate+' Hz · '+r.channels+' canal(aux) · WAV PCM 16 bits. True Peak suréchantillonné non mesuré.';
    $('sonFinMasterStatus').textContent='Mastering terminé. Compare source et résultat à volume égal avant validation.';
   }catch(error){console.error('MELOVA professional mastering',error);$('sonFinMasterStatus').textContent='Mastering impossible : '+(error&&error.message||String(error));}
   finally{if(ctx)try{await ctx.close();}catch(_){}run.disabled=false;}

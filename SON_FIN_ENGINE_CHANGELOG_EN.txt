@@ -14,3 +14,10 @@ MELOVA SON FIN ENGINE V1 - STAGING UPDATE
 - Added Auto and Manual modes, source/result preview, mastering report, and WAV PCM 16-bit export.
 - The original source file is never overwritten. Integrated LUFS metering and oversampled true-peak measurement are explicitly not claimed in this build.
 - Real-browser listening and device validation remain required; no production readiness is certified.
+
+## LUFS Meter Engine integration (preproduction V1.0.0)
+- Added a standalone `MELOVA_LUFS_METER_ENGINE` module.
+- CORE registers the meter; DSP exposes its analysis method for reuse.
+- Professional Mastering displays before/after Integrated, Short-Term, Momentary LUFS and LRA for mono/stereo audio.
+- K-weighting and absolute/relative loudness gating are implemented locally.
+- Multichannel measurement and oversampled true peak are not implemented. No production certification is claimed.

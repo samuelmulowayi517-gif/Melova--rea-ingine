@@ -3,6 +3,7 @@
  * Central local runtime, processor registry access, and event coordination.
  */
 import { MELOVA_DSP_ENGINE } from "./melova-dsp-engine.js";
+import { MELOVA_LUFS_METER_ENGINE } from "./melova-lufs-meter-engine.js";
 
 const VERSION = "1.1.0";
 const listeners = new Map();
@@ -42,6 +43,7 @@ function getStatus() {
   return Object.freeze({
     core: { id: "MELOVA_CORE", version: VERSION, ready: true },
     processors: [...processors.keys()],
+    lufsMeter: { id: MELOVA_LUFS_METER_ENGINE.id, version: MELOVA_LUFS_METER_ENGINE.version, ready: true },
     dsp: { id: MELOVA_DSP_ENGINE.id, version: MELOVA_DSP_ENGINE.version, ready: processors.has("DSP_ENGINE") },
     productionAuthorized: false
   });
@@ -49,13 +51,15 @@ function getStatus() {
 
 async function selfTest() {
   const dsp = await MELOVA_DSP_ENGINE.selfTest();
+  const lufsMeter = MELOVA_LUFS_METER_ENGINE.selfTest();
   const registry = Array.isArray(window.MELOVA_PROCESSOR_REGISTRY)
     ? window.MELOVA_PROCESSOR_REGISTRY : [];
   const coreDeclared = registry.some(item => item.id === "MELOVA_CORE");
   const dspDeclared = registry.some(item => item.id === "DSP_ENGINE");
+  const lufsDeclared = registry.some(item => item.id === "LUFS_METER_ENGINE");
   const result = {
-    passed: coreDeclared && dspDeclared && dsp.passed,
-    coreDeclared, dspDeclared, dsp,
+    passed: coreDeclared && dspDeclared && lufsDeclared && dsp.passed && lufsMeter.passed,
+    coreDeclared, dspDeclared, lufsDeclared, dsp, lufsMeter,
     productionAuthorized: false,
     checkedAt: new Date().toISOString()
   };
@@ -64,8 +68,10 @@ async function selfTest() {
 }
 
 registerProcessor(MELOVA_DSP_ENGINE);
+registerProcessor(MELOVA_LUFS_METER_ENGINE);
 
 window.MELOVA_DSP_ENGINE = MELOVA_DSP_ENGINE;
+window.MELOVA_LUFS_METER_ENGINE = MELOVA_LUFS_METER_ENGINE;
 if (existingHub && typeof existingHub === "object" && Object.isExtensible(existingHub)) {
   if (typeof existingHub.registerProcessor !== "function") existingHub.registerProcessor = registerProcessor;
   if (typeof existingHub.getStatus !== "function") existingHub.getStatus = getStatus;
@@ -79,9 +85,9 @@ window.MELOVA_CORE = Object.freeze({
 });
 
 const runtime = document.getElementById("melovaCoreRuntime");
-if (runtime) runtime.textContent = "CORE initialisé · DSP ENGINE enregistré · diagnostic local disponible.";
+if (runtime) runtime.textContent = "CORE initialisé · DSP ENGINE et LUFS METER enregistrés · diagnostic local disponible.";
 const dspStatus = document.getElementById("melovaDspRuntime");
-if (dspStatus) dspStatus.textContent = "DSP ENGINE chargé · traitement local Web Audio prêt pour test navigateur.";
+if (dspStatus) dspStatus.textContent = "DSP ENGINE chargé · LUFS METER enregistré · traitement et mesure locale prêts pour test navigateur.";
 const selfTestButton = document.getElementById("melovaCoreSelfTest");
 if (selfTestButton) {
   selfTestButton.addEventListener("click", async () => {
@@ -90,7 +96,7 @@ if (selfTestButton) {
     try {
       const report = await selfTest();
       const message = report.passed
-        ? "TEST RÉUSSI · CORE + DSP · " + report.dsp.sampleRate + " Hz · " + report.dsp.channels + " canal"
+        ? "TEST RÉUSSI · CORE + DSP + LUFS · " + report.dsp.sampleRate + " Hz · LUFS " + report.lufsMeter.integratedLufs.toFixed(1)
         : "TEST INCOMPLET · consulter le diagnostic.";
       if (dspStatus) dspStatus.textContent = message;
       if (runtime) runtime.textContent = report.passed

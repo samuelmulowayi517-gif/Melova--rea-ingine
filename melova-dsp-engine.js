@@ -1,3 +1,4 @@
+import { MELOVA_LUFS_METER_ENGINE } from "./melova-lufs-meter-engine.js";
 /**
  * MELOVA DSP ENGINE V1.0.0
  * Local, deterministic Web Audio processing. No network calls or external secrets.
@@ -188,5 +189,6 @@ export const MELOVA_DSP_ENGINE = Object.freeze({
   runtime: "Web Audio API / OfflineAudioContext",
   processBuffer,
   masterBuffer,
-  selfTest
+  selfTest,
+  analyzeLoudness: MELOVA_LUFS_METER_ENGINE.analyzeLoudness
 });
