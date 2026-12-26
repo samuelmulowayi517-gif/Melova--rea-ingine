@@ -1,0 +1,8 @@
+MELOVA SON FIN ENGINE V1 - STAGING UPDATE
+
+- Added a separate local processing action to the existing Son Fin analysis panel.
+- Added conservative high-pass filtering, gentle dynamics compression, peak control, processed preview, and WAV PCM 16-bit export.
+- Original input remains unchanged; processing runs in the browser and does not upload audio.
+- The peak ceiling is a sample-peak check, not a true-peak or LUFS certification.
+- Requires real-audio listening tests on Android and desktop before production approval.
+- Existing R2 staging Worker, mix engine, and separation routes were not changed.

@@ -1173,7 +1173,15 @@ $(&#x27;newIncident&#x27;).onclick=()=&gt;$(&#x27;incidentDialog&#x27;).showModa
 <section class="card" id="cleanVoiceCard"><h2>⑦ Nettoyer la voix et le son</h2>
 <p>Le son original est protégé et n’est jamais écrasé. MELOVA privilégie les moteurs avancés disponibles ; si nécessaire, CLEAN FALLBACK prend le relais localement. Ce secours reste conservateur et ne garantit pas la séparation parfaite des artefacts.</p>
 <div class="filebox"><label for="cleanVoiceFile">🎧 Importer le son à nettoyer (15 minutes maximum)</label><input accept="audio/*" id="cleanVoiceFile" type="file"/><div class="hint" id="cleanVoiceName">Aucun fichier chargé</div>
-<div class="card" id="sonFinEngine" style="margin-top:12px;background:#15130f;border:1px solid var(--gold)"><strong>✨ MELOVA — SON FIN ENGINE</strong><p class="hint">Analyse avant traitement : mesure le niveau, les pics, les écrêtages et la dynamique. Le moteur formule des recommandations sans modifier le fichier original.</p><button class="btn secondary" id="sonFinAnalyze" type="button">✨ ANALYSER LE SON FIN</button><div class="status" id="sonFinStatus" role="status">Importe un audio puis lance l’analyse.</div><div class="grid" id="sonFinMetrics" style="margin-top:8px"><div class="filebox"><strong>Niveau RMS</strong><div id="sonFinRms">—</div></div><div class="filebox"><strong>Pic maximal</strong><div id="sonFinPeak">—</div></div><div class="filebox"><strong>Écrêtage détecté</strong><div id="sonFinClip">—</div></div><div class="filebox"><strong>Dynamique (crest)</strong><div id="sonFinCrest">—</div></div></div><div class="hint" id="sonFinAdvice">Les recommandations apparaîtront après analyse.</div></div>
+<div class="card" id="sonFinEngine" style="margin-top:12px;background:#15130f;border:1px solid var(--gold)"><strong>✨ MELOVA — SON FIN ENGINE</strong><p class="hint">Analyse avant traitement : mesure le niveau, les pics, les écrêtages et la dynamique. Le moteur formule des recommandations sans modifier le fichier original.</p><button class="btn secondary" id="sonFinAnalyze" type="button">✨ ANALYSER LE SON FIN</button><div class="status" id="sonFinStatus" role="status">Importe un audio puis lance l’analyse.</div><div class="grid" id="sonFinMetrics" style="margin-top:8px"><div class="filebox"><strong>Niveau RMS</strong><div id="sonFinRms">—</div></div><div class="filebox"><strong>Pic maximal</strong><div id="sonFinPeak">—</div></div><div class="filebox"><strong>Écrêtage détecté</strong><div id="sonFinClip">—</div></div><div class="filebox"><strong>Dynamique (crest)</strong><div id="sonFinCrest">—</div></div></div><div class="hint" id="sonFinAdvice">Les recommandations apparaîtront après analyse.</div>
+<div class="card" id="sonFinProcessPanel" style="margin-top:10px;background:#17140f;border:1px solid #75602e">
+<strong>🎚️ MELOVA SON FIN — TRAITEMENT AUDIO LOCAL</strong>
+<p class="hint">Applique un traitement conservateur non destructif : filtre infrasonique, compression douce et contrôle des crêtes. L’original reste intact. Le résultat doit être écouté et comparé avant validation.</p>
+<div class="row"><button class="btn" id="sonFinProcess" type="button">✨ APPLIQUER SON FIN</button><button class="btn secondary" id="sonFinDownload" type="button" disabled>⬇ EXPORTER SON FIN WAV</button></div>
+<div class="status" id="sonFinProcessStatus" role="status">Importe un fichier puis lance l’analyse ou le traitement.</div>
+<div class="hint">Aperçu du résultat traité</div><audio id="sonFinProcessedPreview" controls preload="metadata" style="display:none;width:100%"></audio>
+<div class="hint" id="sonFinAfterMetrics">Les mesures après traitement apparaîtront ici.</div>
+</div></div>
 </div>
 <div class="card" style="margin-top:12px;background:#15130f;border:1px solid var(--gold)">
 <strong>🧠 MELOVA IA — Séparation voix / instruments</strong>
@@ -7453,7 +7461,39 @@ async function runAutoConfig(options = {}) {
  byId('reaHumourReset').addEventListener('click',()=>{['reaHumourIdea','reaHumourCharacter'].forEach(id=>byId(id).value='');byId('reaHumourStyle').selectedIndex=0;byId('reaHumourLength').value='30 secondes';byId('reaHumourAudience').selectedIndex=0;byId('reaHumourResult').textContent='Ton scénario apparaîtra ici après préparation.';byId('reaHumourExport').disabled=true;byId('reaHumourStatus').textContent='Module réinitialisé.';lastBrief=null;});
 })();
 </script>
-<script id="melovaMixStudioEngine">
+\n<script id="melovaSonFinProcessingEngineV1">
+(()=>{
+ const $=id=>document.getElementById(id);
+ const processBtn=$('sonFinProcess'),downloadBtn=$('sonFinDownload');
+ if(!processBtn||!downloadBtn)return;
+ let outputBlob=null,outputUrl=null;
+ const getSource=()=>window.melovaVocalStemBlob||window.melovaVocalStemFile||((typeof cleanVoiceFile!=='undefined'&&cleanVoiceFile)?cleanVoiceFile:null);
+ function wav(buffer){const channels=buffer.numberOfChannels,length=buffer.length,rate=buffer.sampleRate,bytes=length*channels*2,ab=new ArrayBuffer(44+bytes),v=new DataView(ab);const str=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};str(0,'RIFF');v.setUint32(4,36+bytes,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,channels,true);v.setUint32(24,rate,true);v.setUint32(28,rate*channels*2,true);v.setUint16(32,channels*2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,bytes,true);const data=Array.from({length:channels},(_,c)=>buffer.getChannelData(c));let o=44;for(let i=0;i<length;i++)for(let c=0;c<channels;c++){const x=Math.max(-1,Math.min(1,data[c][i]));v.setInt16(o,x<0?x*32768:x*32767,true);o+=2;}return new Blob([ab],{type:'audio/wav'});}
+ function peakDb(buffer){let peak=0;for(let c=0;c<buffer.numberOfChannels;c++){const d=buffer.getChannelData(c);for(let i=0;i<d.length;i++)peak=Math.max(peak,Math.abs(d[i]));}return 20*Math.log10(Math.max(peak,1e-8));}
+ processBtn.addEventListener('click',async()=>{
+  const file=getSource();if(!file||typeof file.arrayBuffer!=='function'){$('sonFinProcessStatus').textContent='Importe d’abord un fichier dans « Nettoyer la voix et le son ». ';return;}
+  const AC=window.AudioContext||window.webkitAudioContext,Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!AC||!Offline){$('sonFinProcessStatus').textContent='Web Audio API indisponible dans ce navigateur.';return;}
+  processBtn.disabled=true;downloadBtn.disabled=true;$('sonFinProcessStatus').textContent='Traitement Son Fin en cours…';let ctx=null;
+  try{ctx=new AC();const decoded=await ctx.decodeAudioData((await file.arrayBuffer()).slice(0));await ctx.close();ctx=null;
+   const rate=decoded.sampleRate,frames=decoded.length,off=new Offline(decoded.numberOfChannels,frames,rate);
+   const source=off.createBufferSource();source.buffer=decoded;
+   const hp=off.createBiquadFilter();hp.type='highpass';hp.frequency.value=25;hp.Q.value=.707;
+   const comp=off.createDynamicsCompressor();comp.threshold.value=-20;comp.knee.value=12;comp.ratio.value=1.35;comp.attack.value=.025;comp.release.value=.18;
+   const limiter=off.createDynamicsCompressor();limiter.threshold.value=-1.5;limiter.knee.value=1;limiter.ratio.value=12;limiter.attack.value=.003;limiter.release.value=.08;
+   source.connect(hp);hp.connect(comp);comp.connect(limiter);limiter.connect(off.destination);source.start(0);
+   const rendered=await off.startRendering();
+   // Conservative sample-peak safety ceiling at -1 dBFS; no loudness normalization.
+   const peak=peakDb(rendered),ceiling=-1,gain=peak>ceiling?Math.pow(10,(ceiling-peak)/20):1;
+   if(gain<1)for(let c=0;c<rendered.numberOfChannels;c++){const d=rendered.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=gain;}
+   outputBlob=wav(rendered);if(outputUrl)URL.revokeObjectURL(outputUrl);outputUrl=URL.createObjectURL(outputBlob);const preview=$('sonFinProcessedPreview');preview.src=outputUrl;preview.style.display='block';downloadBtn.disabled=false;
+   $('sonFinAfterMetrics').textContent='Pic échantillon après traitement : '+peakDb(rendered).toFixed(2)+' dBFS · '+rendered.sampleRate+' Hz · '+rendered.numberOfChannels+' canal(s) · WAV PCM 16 bits.';
+   $('sonFinProcessStatus').textContent='Traitement terminé. Compare l’original et le résultat à volume d’écoute égal avant de valider.';
+  }catch(e){console.error('MELOVA Son Fin processing',e);$('sonFinProcessStatus').textContent='Traitement impossible : '+(e&&e.message?e.message:'erreur audio');}finally{if(ctx)try{await ctx.close();}catch(_){}processBtn.disabled=false;}
+ });
+ downloadBtn.addEventListener('click',()=>{if(!outputBlob||!outputUrl)return;const a=document.createElement('a');a.href=outputUrl;a.download='MELOVA_SON_FIN.wav';document.body.appendChild(a);a.click();a.remove();});
+ window.addEventListener('beforeunload',()=>{if(outputUrl)URL.revokeObjectURL(outputUrl);});
+})();
+</script>\n<script id="melovaMixStudioEngine">
 (()=>{const $=id=>document.getElementById(id),input=$('mixFiles'),list=$('mixTrackList'),status=$('mixStatus');if(!input||!list||!status)return;
 const tracks=[],AC=window.AudioContext||window.webkitAudioContext;let blob=null,url=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
