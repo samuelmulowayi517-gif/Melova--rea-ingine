@@ -44,3 +44,10 @@ The Worker is intentionally named `melova-rea-engine-r2-staging` to avoid overwr
 - Measurement uses K-weighting and absolute/relative gating in an EBU R128 / ITU-R BS.1770-style implementation. Validate against certified reference files before claiming standards conformance.
 - Multichannel layouts are explicitly rejected pending channel mapping. Oversampled true-peak measurement is not implemented and is not claimed.
 - This is preproduction only; browser/device and reference-file validation are required before production approval.
+
+
+## Mise à jour corrective LUFS V1.0.1
+- Correction du seuil relatif LRA : référence au loudness intégré du programme moins 20 LU.
+- Contrôle explicite des tableaux d'échantillons et des valeurs non finies.
+- Les autres moteurs et interfaces du ZIP sont conservés.
+- Préproduction uniquement : aucune autorisation de mise en production.

@@ -21,3 +21,10 @@ MELOVA SON FIN ENGINE V1 - STAGING UPDATE
 - Professional Mastering displays before/after Integrated, Short-Term, Momentary LUFS and LRA for mono/stereo audio.
 - K-weighting and absolute/relative loudness gating are implemented locally.
 - Multichannel measurement and oversampled true peak are not implemented. No production certification is claimed.
+
+
+## MELOVA LUFS Meter Engine V1.0.1 corrective update
+- Corrected the LRA relative gate to reference integrated programme loudness minus 20 LU.
+- Added explicit validation for missing, malformed, and non-finite channel samples.
+- Preserved mono/stereo scope and the explicit true-peak limitation.
+- Production authorization remains false pending browser and certified reference-file validation.

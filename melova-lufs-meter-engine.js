@@ -1,9 +1,9 @@
 /**
- * MELOVA LUFS METER ENGINE V1.0.0
+ * MELOVA LUFS METER ENGINE V1.0.1
  * Browser-local EBU R128 / ITU-R BS.1770-style loudness analysis.
  * Mono/stereo only until explicit multichannel channel mapping is supplied.
  */
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 const EPSILON = 1e-20;
 const toDb = value => 10 * Math.log10(Math.max(value, EPSILON));
 
@@ -67,6 +67,14 @@ function analyzeLoudness(buffer) {
   const shelf = highShelfCoefficients(rate), highPass = highPassCoefficients(rate);
   for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
     const source = buffer.getChannelData(channel);
+    if (!source || source.length !== buffer.length) {
+      throw new TypeError(`Audio channel ${channel} has an invalid sample array.`);
+    }
+    for (let i = 0; i < source.length; i++) {
+      if (!Number.isFinite(source[i])) {
+        throw new TypeError(`Audio channel ${channel} contains a non-finite sample at frame ${i}.`);
+      }
+    }
     channels.push(filterChannel(filterChannel(source, shelf), highPass));
   }
   const weights = buffer.numberOfChannels === 1 ? [1] : [1, 1];
@@ -118,8 +126,9 @@ function analyzeLoudness(buffer) {
   }
   let lra = null;
   if (shortBlocks.length) {
-    const preliminary = shortBlocks.reduce((sum, block) => sum + block.energy, 0) / shortBlocks.length;
-    const gate = Math.max(-70, loudnessFromEnergy(preliminary) - 20);
+    // EBU-style LRA relative gate: 20 LU below the integrated programme loudness.
+    // Use the already gated integrated loudness, not the mean of the short-term blocks.
+    const gate = integrated === null ? -70 : Math.max(-70, integrated - 20);
     const values = shortBlocks.filter(block => block.lufs >= gate).map(block => block.lufs);
     if (values.length) lra = Math.max(0, percentile(values, 0.95) - percentile(values, 0.10));
   }

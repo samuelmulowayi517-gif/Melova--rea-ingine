@@ -1,0 +1,22 @@
+MELOVA LUFS METER ENGINE — VALIDATION UPDATE V1.0.1
+=================================================
+
+Changes
+- Corrected the LRA relative gate to use integrated programme loudness minus 20 LU.
+- Added sample-array and non-finite sample validation to fail clearly instead of returning corrupted measurements.
+- Preserved the existing CORE, DSP, mastering UI, mix UI, and other application modules.
+- No remote service, API key, or paid endpoint is used by the LUFS meter.
+
+Deployment
+1. Back up the current MELOVA Progression 30 deployment.
+2. Upload the contents of this ZIP to the existing Cloudflare Pages project.
+3. Confirm that /engines/melova-lufs-meter-engine.js returns HTTP 200.
+4. Reload the application and run the CORE + DSP self-test.
+5. Import mono and stereo reference WAV files and compare results with a trusted EBU R128 meter.
+
+Limitations / release gate
+- Mono and stereo only. Multichannel channel mapping is not implemented.
+- Oversampled true-peak measurement is not implemented.
+- The implementation is EBU R128 / ITU-R BS.1770-style and is not certified.
+- Browser/device and certified reference-file validation remain mandatory.
+- Production authorization remains false. Do not treat the preproduction status as production approval.
