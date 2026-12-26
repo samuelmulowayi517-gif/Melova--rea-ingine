@@ -33,3 +33,15 @@ MELOVA SON FIN ENGINE V1 - STAGING UPDATE
 - Rejects invalid sample rates before measurement.
 - Digital silence now reports unavailable Momentary and Short-Term values (null), avoiding misleading finite loudness values.
 - Added repeatable regression coverage for mono/stereo references, silence, LRA dynamics, malformed samples, unsupported channel counts, and invalid sample rates.
+
+
+## True Peak Oversampling Integration V1.1.0 (preproduction)
+- Integrated oversampled True Peak analysis into the existing SON FIN Professional Mastering flow and DSP engine.
+- Added windowed-sinc polyphase interpolation analysis at 4x, 8x, and 16x selectable oversampling.
+- Added before/after True Peak (dBTP) and sample-peak (dBFS) reporting.
+- Added configurable True Peak ceiling presets (-1.0, -1.5, -2.0 dBTP).
+- Added a post-processing global safety gain trim when the measured oversampled True Peak exceeds the selected ceiling. This is not a look-ahead brickwall limiter; it preserves the waveform shape by applying a small uniform gain reduction.
+- The True Peak meter accepts multichannel buffers independently of the LUFS meter's current mono/stereo limitation.
+- Added regression tests for oversampling factors, invalid input, and malformed samples.
+- The interpolation meter is a browser-local engineering estimate and is not certified against official EBU/ITU reference vectors. Validate with trusted reference WAV files and multiple browsers before production approval.
+- Existing Remix, Rhythmic Drop, Breakdown, CORE, LUFS, R2 Worker, and separation modules are retained unchanged except for CORE registration/status metadata.

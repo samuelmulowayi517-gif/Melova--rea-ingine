@@ -1,0 +1,27 @@
+MELOVA SON FIN — TRUE PEAK OVERSAMPLING INTEGRATION
+Version: 1.1.0
+Status: PREPRODUCTION — NOT PRODUCTION AUTHORIZED
+
+INTEGRATION LOCATION
+The True Peak analyzer is part of the existing MELOVA DSP ENGINE and is surfaced inside MELOVA SON FIN — PROFESSIONAL MASTERING. It is not a standalone engine or separate application feature.
+
+CAPABILITIES
+- Windowed-sinc polyphase interpolation estimate at 4x, 8x, and 16x.
+- Before/after True Peak in dBTP.
+- Before/after sample peak in dBFS.
+- Selectable safety ceiling: -1.0, -1.5, or -2.0 dBTP.
+- Global post-render safety gain trim if the measured True Peak exceeds the selected ceiling.
+- Final True Peak re-measurement after the trim.
+
+IMPORTANT TECHNICAL LIMITATION
+The global safety trim preserves waveform shape but is not a dynamic look-ahead brickwall limiter. The interpolation method is an engineering estimate and has not been certified against official EBU/ITU reference vectors. Do not claim standards certification or production readiness.
+
+VALIDATION
+Automated tests:
+- tests/true-peak-engine-validation.mjs
+- tests/lufs-engine-validation.mjs
+- tests/rhythmic-drop-validation.mjs
+- tests/breakdown-validation.mjs
+- tests/core-registry-validation.mjs
+
+Browser/device validation remains required on Android Chrome and desktop, using trusted reference WAV files and real music material.

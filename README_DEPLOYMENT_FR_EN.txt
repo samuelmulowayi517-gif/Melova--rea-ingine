@@ -60,3 +60,13 @@ The Worker is intentionally named `melova-rea-engine-r2-staging` to avoid overwr
 
 
 MELOVA REMIX ENGINE V1.0.0: deploy the ZIP contents to staging. The new remix engine is a browser ES module at engines/melova-remix-engine.js. No secrets or Cloudflare Worker configuration are required. See MELOVA_REMIX_ENGINE_PREPRODUCTION_EN.txt.
+
+
+## SON FIN True Peak Oversampling Integration V1.1.0 (preproduction)
+- True Peak measurement is integrated into the existing Professional Mastering panel; it is not a separate application engine.
+- Selectable 4x, 8x, or 16x windowed-sinc polyphase interpolation.
+- Before/after dBTP and sample-peak readouts are displayed alongside LUFS results.
+- Selectable -1.0, -1.5, or -2.0 dBTP safety ceiling.
+- If the oversampled estimate exceeds the ceiling, DSP applies a uniform post-render gain trim and re-measures the output. This is a transparent global safety trim, not a look-ahead brickwall limiter.
+- Run `node --experimental-default-type=module tests/true-peak-engine-validation.mjs` plus the existing validation scripts. The True Peak meter tests run in Node; full mastering self-test requires a browser with OfflineAudioContext.
+- Preproduction only. Compare against official EBU/ITU reference files and validate on Android Chrome and desktop browsers before production authorization.

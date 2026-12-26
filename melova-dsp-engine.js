@@ -3,7 +3,7 @@ import { MELOVA_LUFS_METER_ENGINE } from "./melova-lufs-meter-engine.js";
  * MELOVA DSP ENGINE V1.0.0
  * Local, deterministic Web Audio processing. No network calls or external secrets.
  */
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 function getOfflineContext() {
@@ -11,6 +11,96 @@ function getOfflineContext() {
   if (!Ctor) throw new Error("OfflineAudioContext is not supported by this browser.");
   return Ctor;
 }
+
+
+function validateOversampling(value) {
+  const factor = Number(value ?? 4);
+  if (![4, 8, 16].includes(factor)) throw new RangeError("True-peak oversampling factor must be 4, 8, or 16.");
+  return factor;
+}
+
+// Windowed-sinc polyphase interpolation for an oversampled estimate of the
+// reconstructed waveform. This is a practical browser-local meter, not a
+// claim of certified BS.1770 conformance.
+function createInterpolationTable(factor, radius = 4) {
+  const taps = radius * 2;
+  const table = [];
+  for (let phase = 0; phase < factor; phase++) {
+    const fraction = phase / factor;
+    const coeffs = new Float64Array(taps);
+    let total = 0;
+    for (let t = 0; t < taps; t++) {
+      const offset = t - radius + 1;
+      const x = fraction - offset;
+      const sinc = Math.abs(x) < 1e-12 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x);
+      const normalized = Math.min(1, Math.abs(x) / radius);
+      const window = 0.42 + 0.5 * Math.cos(Math.PI * normalized) + 0.08 * Math.cos(2 * Math.PI * normalized);
+      const c = sinc * window;
+      coeffs[t] = c;
+      total += c;
+    }
+    for (let t = 0; t < taps; t++) coeffs[t] /= total || 1;
+    table.push(coeffs);
+  }
+  return { table, radius, taps };
+}
+
+function measureTruePeak(buffer, options = {}) {
+  if (!buffer || !Number.isInteger(buffer.numberOfChannels) || buffer.numberOfChannels < 1 ||
+      !Number.isInteger(buffer.length) || buffer.length < 1 ||
+      !Number.isFinite(buffer.sampleRate) || buffer.sampleRate <= 0) {
+    throw new TypeError("A valid decoded AudioBuffer is required for true-peak measurement.");
+  }
+  const factor = validateOversampling(options.oversampling);
+  const { table, radius, taps } = createInterpolationTable(factor);
+  let samplePeak = 0, truePeak = 0;
+  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+    const samples = buffer.getChannelData(channel);
+    if (!samples || samples.length !== buffer.length) throw new TypeError(`Audio channel ${channel} has an invalid sample array.`);
+    for (let i = 0; i < samples.length; i++) {
+      const sample = samples[i];
+      if (!Number.isFinite(sample)) throw new TypeError(`Audio channel ${channel} contains a non-finite sample at frame ${i}.`);
+      const absolute = Math.abs(sample);
+      if (absolute > samplePeak) samplePeak = absolute;
+    }
+    if (samples.length < 2) {
+      truePeak = Math.max(truePeak, samplePeak);
+      continue;
+    }
+    // Include original sample instants, then estimate intermediate instants.
+    truePeak = Math.max(truePeak, samplePeak);
+    for (let frame = 0; frame < samples.length - 1; frame++) {
+      for (let phase = 1; phase < factor; phase++) {
+        const coeffs = table[phase];
+        let value = 0;
+        for (let tap = 0; tap < taps; tap++) {
+          const sourceIndex = Math.max(0, Math.min(samples.length - 1, frame + tap - radius + 1));
+          value += samples[sourceIndex] * coeffs[tap];
+        }
+        const absolute = Math.abs(value);
+        if (absolute > truePeak) truePeak = absolute;
+      }
+    }
+  }
+  const toDb = value => 20 * Math.log10(Math.max(value, 1e-12));
+  return Object.freeze({
+    samplePeakDbfs: toDb(samplePeak),
+    truePeakDbtp: toDb(truePeak),
+    oversampling: factor,
+    channels: buffer.numberOfChannels,
+    sampleRate: buffer.sampleRate,
+    method: "Windowed-sinc polyphase interpolation estimate"
+  });
+}
+
+function applyPeakTrim(buffer, gainDb) {
+  const gain = Math.pow(10, gainDb / 20);
+  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+    const samples = buffer.getChannelData(channel);
+    for (let i = 0; i < samples.length; i++) samples[i] *= gain;
+  }
+}
+
 
 async function processBuffer(input, options = {}) {
   if (!input || !Number.isInteger(input.numberOfChannels) || !input.numberOfChannels ||
@@ -127,30 +217,39 @@ async function masterBuffer(input, options = {}) {
   source.start(0);
 
   const rendered = await output.startRendering();
-  let peak = 0, sumSquares = 0, sampleCount = 0, clipped = 0;
+  const oversampling = validateOversampling(options.truePeakOversampling ?? 4);
+  const truePeakBefore = measureTruePeak(rendered, { oversampling });
+  const samplePeakBeforeDbfs = truePeakBefore.samplePeakDbfs;
+  const truePeakCeilingDbtp = clamp(Number(options.truePeakCeilingDbtp ?? ceilingDb), -6, -0.1);
+  let truePeakTrimDb = 0;
+  if (truePeakBefore.truePeakDbtp > truePeakCeilingDbtp) {
+    truePeakTrimDb = truePeakCeilingDbtp - truePeakBefore.truePeakDbtp;
+    applyPeakTrim(rendered, truePeakTrimDb);
+  }
+  const truePeakAfter = measureTruePeak(rendered, { oversampling });
+  let sumSquares = 0, sampleCount = 0, clipped = 0, samplePeakAfter = 0;
   for (let channel = 0; channel < rendered.numberOfChannels; channel++) {
     const samples = rendered.getChannelData(channel);
     for (let i = 0; i < samples.length; i++) {
       const value = samples[i];
-      peak = Math.max(peak, Math.abs(value));
+      samplePeakAfter = Math.max(samplePeakAfter, Math.abs(value));
       sumSquares += value * value;
       sampleCount++;
       if (Math.abs(value) >= 0.999) clipped++;
     }
   }
-  const peakDb = 20 * Math.log10(Math.max(peak, 1e-8));
   const rmsDb = 20 * Math.log10(Math.max(Math.sqrt(sumSquares / Math.max(sampleCount, 1)), 1e-8));
-  if (peakDb > ceilingDb) {
-    const trim = Math.pow(10, (ceilingDb - peakDb) / 20);
-    for (let channel = 0; channel < rendered.numberOfChannels; channel++) {
-      const samples = rendered.getChannelData(channel);
-      for (let i = 0; i < samples.length; i++) samples[i] *= trim;
-    }
-  }
   return {
     buffer: rendered,
     report: {
-      peakDbfs: Math.min(peakDb, ceilingDb),
+      peakDbfs: 20 * Math.log10(Math.max(samplePeakAfter, 1e-8)),
+      samplePeakBeforeDbfs,
+      truePeakBeforeDbtp: truePeakBefore.truePeakDbtp,
+      truePeakAfterDbtp: truePeakAfter.truePeakDbtp,
+      truePeakOversampling: oversampling,
+      truePeakCeilingDbtp,
+      truePeakTrimDb,
+      truePeakMethod: truePeakAfter.method,
       rmsDbfs: rmsDb,
       clippedSamples: clipped,
       sampleRate: rendered.sampleRate,
@@ -171,14 +270,19 @@ async function selfTest() {
   oscillator.connect(context.destination);
   oscillator.start(0);
   const source = await context.startRendering();
-  const processed = await processBuffer(source, { peakCeilingDb: -1 });
+  const processed = await processBuffer(source, { peakCeilingDb: -1, truePeakCeilingDbtp: -1, truePeakOversampling: 4 });
+  const truePeak = measureTruePeak(processed, { oversampling: 4 });
   return {
     passed: processed.length === source.length &&
       processed.numberOfChannels === source.numberOfChannels &&
-      processed.sampleRate === source.sampleRate,
+      processed.sampleRate === source.sampleRate &&
+      Number.isFinite(truePeak.truePeakDbtp) &&
+      truePeak.truePeakDbtp <= -0.95,
     sampleRate: processed.sampleRate,
     channels: processed.numberOfChannels,
-    frames: processed.length
+    frames: processed.length,
+    truePeakDbtp: truePeak.truePeakDbtp,
+    truePeakOversampling: truePeak.oversampling
   };
 }
 
@@ -189,6 +293,7 @@ export const MELOVA_DSP_ENGINE = Object.freeze({
   runtime: "Web Audio API / OfflineAudioContext",
   processBuffer,
   masterBuffer,
+  measureTruePeak,
   selfTest,
   analyzeLoudness: MELOVA_LUFS_METER_ENGINE.analyzeLoudness
 });
